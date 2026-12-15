@@ -6,11 +6,11 @@ MCP Assurance is an open-source security engineering toolkit for assessing MCP d
 
 > **Project status:** Early development. The initial release is not a security certification tool and must not be treated as proof that an MCP deployment is secure.
 
-## Current capability
+## Current capabilities
 
 ### Static MCP configuration scanner
 
-The first working scanner accepts JSON and JSONC configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
+The scanner accepts JSON and JSONC configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
 - literal credential-like values in server environment settings (values are redacted and never emitted);
 - shell interpreters used with command-string switches;
 - non-loopback remote HTTP endpoints;
@@ -19,6 +19,26 @@ The first working scanner accepts JSON and JSONC configurations using either the
 The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB. JSONC comments and trailing commas are supported.
 
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
+
+### Offline inventory and integrity snapshots
+
+MCP Assurance can build a deterministic inventory snapshot from a user-supplied JSON manifest and compare two snapshots for additions, removals, and metadata changes.
+
+Create a snapshot:
+
+```bash
+uv run mcp-assurance inventory tests/fixtures/inventory-minimal.json --output baseline.json
+```
+
+Compare it with a later snapshot:
+
+```bash
+uv run mcp-assurance diff baseline.json current.json --output drift.json
+```
+
+This capability is currently **offline and fixture-driven**. It does not connect to MCP servers, discover live tools, invoke tools, or verify remote runtime behavior. Tool input/output schemas are fingerprinted; raw schemas are not retained in snapshots. A detected difference indicates drift, not malicious activity.
+
+See [Offline Inventory and Integrity Snapshots](docs/INVENTORY.md) for the manifest contract, determinism guarantees, and limitations.
 
 ## Project goals
 
@@ -44,6 +64,8 @@ Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 uv sync --all-groups
 uv run mcp-assurance --help
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
+uv run mcp-assurance inventory tests/fixtures/inventory-minimal.json --output baseline.json
+uv run mcp-assurance diff baseline.json current.json --output drift.json
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -55,6 +77,7 @@ uv run ruff format --check .
 - [Threat model](docs/THREAT_MODEL.md)
 - [Product specification](docs/SPECIFICATION.md)
 - [Static configuration scanner](docs/CONFIG_SCANNER.md)
+- [Offline inventory and integrity snapshots](docs/INVENTORY.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

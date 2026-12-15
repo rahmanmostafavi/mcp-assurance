@@ -18,7 +18,10 @@ def test_inventory_command_creates_snapshot(tmp_path) -> None:
     )
     result = CliRunner().invoke(app, ["inventory", str(manifest), "--output", str(output)])
     assert result.exit_code == 0
-    assert '"name": "lookup"' in output.read_text(encoding="utf-8")
+    rendered = output.read_text(encoding="utf-8")
+    assert '"name": "lookup"' in rendered
+    assert rendered.endswith("\n")
+    assert not rendered.endswith("\\n")
 
 
 def test_diff_command_reports_added_tool(tmp_path) -> None:
@@ -26,6 +29,7 @@ def test_diff_command_reports_added_tool(tmp_path) -> None:
 
     before = tmp_path / "before.json"
     after = tmp_path / "after.json"
+    output = tmp_path / "diff.json"
     before_snapshot = build_snapshot(InventoryManifest(servers=[]))
     before.write_text(before_snapshot.model_dump_json(), encoding="utf-8")
     after.write_text(
@@ -36,6 +40,9 @@ def test_diff_command_reports_added_tool(tmp_path) -> None:
         ).model_dump_json(),
         encoding="utf-8",
     )
-    result = CliRunner().invoke(app, ["diff", str(before), str(after)])
+    result = CliRunner().invoke(app, ["diff", str(before), str(after), "--output", str(output)])
     assert result.exit_code == 0
-    assert '"change": "added"' in result.stdout
+    rendered = output.read_text(encoding="utf-8")
+    assert '"change": "added"' in rendered
+    assert rendered.endswith("\n")
+    assert not rendered.endswith("\\n")

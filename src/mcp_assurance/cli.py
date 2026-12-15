@@ -126,7 +126,7 @@ def inventory(
     report = json.dumps(snapshot.model_dump(mode="json"), indent=2, ensure_ascii=False)
     if output is not None:
         try:
-            output.write_text(report + "\\n", encoding="utf-8")
+            output.write_text(report + "\n", encoding="utf-8")
         except OSError as exc:
             console.print(f"[red]Cannot write snapshot:[/red] {exc}")
             raise typer.Exit(code=2) from exc
@@ -151,7 +151,7 @@ def diff(
     report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
     if output is not None:
         try:
-            output.write_text(report + "\\n", encoding="utf-8")
+            output.write_text(report + "\n", encoding="utf-8")
         except OSError as exc:
             console.print(f"[red]Cannot write diff:[/red] {exc}")
             raise typer.Exit(code=2) from exc

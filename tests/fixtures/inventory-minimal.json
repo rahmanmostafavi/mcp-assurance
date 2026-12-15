@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "servers": [
+    {
+      "name": "example-server",
+      "transport": "stdio",
+      "capabilities": {
+        "tools": true,
+        "resources": false
+      },
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Look up a public record",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "resources": [],
+      "prompts": []
+    }
+  ]
+}
