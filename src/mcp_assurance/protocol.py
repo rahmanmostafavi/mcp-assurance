@@ -10,7 +10,7 @@ import json
 import math
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeGuard
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -107,7 +107,7 @@ def load_transcript(path: Path) -> ProtocolTranscript:
         ) from exc
 
 
-def _valid_id(value: Any) -> bool:
+def _valid_id(value: Any) -> TypeGuard[str | int | float]:
     if isinstance(value, bool):
         return False
     if isinstance(value, str):
@@ -123,14 +123,14 @@ def _id_key(value: str | int | float) -> tuple[str, str | int | float]:
     return ("number", value)
 
 
-def _is_mapping(value: Any) -> bool:
+def _is_mapping(value: Any) -> TypeGuard[Mapping[str, Any]]:
     return isinstance(value, Mapping)
 
 
 def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationResult:
     """Validate JSON-RPC request/response pairing and the MCP initialization lifecycle."""
     issues: list[ProtocolIssue] = []
-    pending: dict[tuple[str, tuple[str, str | float]], int] = {}
+    pending: dict[tuple[str, tuple[str, str | int | float]], int] = {}
     checks_run = 0
 
     def add_issue(index: int, code: str, message: str) -> None:
