@@ -579,7 +579,6 @@ def test_vscode_dev_watch_and_debug_options_are_validated() -> None:
     [
         ({"command": "python", "dev": []}, "dev"),
         ({"command": "python", "dev": {"watch": 42}}, "dev.watch"),
-        ({"command": "python", "dev": {"watch": []}}, "dev.watch"),
         ({"command": "python", "dev": {"watch": ["src", 3]}}, "dev.watch"),
         ({"command": "python", "dev": {"debug": True}}, "dev.debug"),
         ({"command": "python", "dev": {"debug": {"type": "python"}}}, "dev.debug.type"),
@@ -643,3 +642,62 @@ def test_vscode_stdio_sandbox_accepts_omitted_transport_type() -> None:
     }
     document = parse_config_text(json.dumps(payload))
     assert document.servers["demo"]["sandboxEnabled"] is True
+
+
+def test_vscode_dev_watch_accepts_empty_schema_valid_values() -> None:
+    payload = {
+        "servers": {
+            "empty_string": {"command": "python", "dev": {"watch": ""}},
+            "empty_array": {"command": "python", "dev": {"watch": []}},
+        }
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.servers["empty_array"]["dev"]["watch"] == []
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (
+            {"type": "http", "url": "https://example.test/mcp", "sandboxEnabled": False},
+            "sandboxEnabled",
+        ),
+        ({"command": "python", "oauth": {"clientId": "client"}}, "oauth"),
+        ({"type": "http", "url": "https://example.test/mcp", "oauth": {}}, "oauth"),
+        (
+            {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "oauth": {"clientId": "client", "unexpected": True},
+            },
+            "oauth",
+        ),
+        (
+            {
+                "command": "python",
+                "dev": {"debug": {"type": "debugpy", "unexpected": True}},
+            },
+            "dev.debug",
+        ),
+    ],
+)
+def test_rejects_vscode_fields_outside_the_pinned_schema(
+    entry: dict[str, object],
+    message: str,
+) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps({"servers": {"demo": entry}}))
+
+
+def test_vscode_remote_oauth_accepts_enterprise_managed_option() -> None:
+    payload = {
+        "servers": {
+            "remote": {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "oauth": {"enterpriseManaged": True},
+            }
+        }
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.servers["remote"]["oauth"]["enterpriseManaged"] is True
