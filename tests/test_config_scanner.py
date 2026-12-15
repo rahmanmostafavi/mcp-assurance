@@ -266,7 +266,12 @@ def test_docker_non_sensitive_bind_mount_is_not_reported() -> None:
         "mcpServers": {
             "docker": {
                 "command": "docker",
-                "args": ["run", "--mount", "type=bind,source=/workspace/data,target=/data", "image"],
+                "args": [
+                    "run",
+                    "--mount",
+                    "type=bind,source=/workspace/data,target=/data",
+                    "image",
+                ],
             }
         }
     }
