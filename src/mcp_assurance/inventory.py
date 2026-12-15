@@ -269,7 +269,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
         old_server = before_servers[server_name]
         new_server = after_servers[server_name]
         if old_server.fingerprint != new_server.fingerprint:
-            changed_fields = [
+            server_changed_fields = [
                 field
                 for field in ("transport", "capabilities")
                 if getattr(old_server, field) != getattr(new_server, field)
@@ -282,7 +282,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                     change="changed",
                     before_digest=old_server.fingerprint,
                     after_digest=new_server.fingerprint,
-                    changed_fields=changed_fields,
+                    changed_fields=server_changed_fields,
                 )
             )
         for category in ("tools", "resources", "prompts"):
