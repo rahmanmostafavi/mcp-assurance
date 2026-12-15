@@ -283,7 +283,6 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             invalid("dev", "an object")
 
 
-
 def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False) -> None:
     if not isinstance(value, list):
         raise ConfigParseError(f"VS Code '{field}' must be an array.")

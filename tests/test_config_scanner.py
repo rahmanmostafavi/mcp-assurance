@@ -427,7 +427,7 @@ def test_editor_managed_remote_server_can_omit_optional_type() -> None:
     )
     assert document.servers["demo"]["url"] == "https://example.test/mcp"
 
- 
+
 def test_parses_vscode_root_inputs_and_sandbox_rules() -> None:
     payload = {
         "servers": {"demo": {"type": "stdio", "command": "python"}},
