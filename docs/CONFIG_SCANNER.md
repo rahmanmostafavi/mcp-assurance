@@ -101,3 +101,27 @@ documented forms and recognizes `type: local` only in the bare Copilot project f
 Discovery checks `.github/mcp.json` only when an explicit workspace is supplied; it
 remains read-only and applies the same resolved-path boundary checks as every other
 candidate.
+
+
+## Versioned parser profile registry
+
+Every parsed document now carries a stable `profile_id`, a `profile_revision`, and a
+`profile_status`. These fields describe the parser's selected format and the provenance
+of its validation rules; they are not a client-version compatibility certification.
+
+| Parser format | Profile ID | Revision | Status |
+|---|---|---|---|
+| `mcpServers` | `portable-mcpservers` | `unversioned` | Documentation-reviewed; the portable format has no single vendor schema revision. |
+| `servers` | `vscode-editor-managed` | `0695d91131628a77143182333b5bf2a7a57245f4` | Source-pinned to VS Code's runtime schema implementation; the complete schema is not yet vendored or fully enforced. |
+| Copilot bare map | `copilot-cli-bare` | `documentation-reviewed-2026-12-16` | Documentation-reviewed; no standalone pinned JSON Schema is claimed. |
+
+The VS Code profile revision is the immutable upstream commit containing
+`mcpServerSchema`. That implementation defines the `vscode://schemas/mcp` runtime
+schema, including root-level `servers`, `inputs`, and `sandbox`, and stdio/remote
+server variants. This repository currently records the source identity but does not
+claim complete conformance: full schema snapshot import, validation of all root and
+nested fields, and automated upstream-drift review remain release work.
+
+Profile metadata is available on the parsed `ConfigDocument`. The parser continues
+to treat configuration as data: it does not resolve variables, read env files, or
+execute server commands.

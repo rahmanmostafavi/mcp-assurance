@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mcp_assurance.config_profiles import get_config_profile
+
 MAX_CONFIG_BYTES = 1_048_576
 
 
@@ -17,6 +19,9 @@ class ConfigDocument(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source: str = Field(min_length=1)
     format: str
+    profile_id: str
+    profile_revision: str
+    profile_status: str
     servers: dict[str, dict[str, Any]]
 
 
@@ -331,9 +336,13 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
         _validate_server_shape(name, value, key)
         servers[name] = value
 
+    profile = get_config_profile(key)
     return ConfigDocument(
         source=source,
         format=key,
+        profile_id=profile.profile_id,
+        profile_revision=profile.revision,
+        profile_status=profile.status,
         servers=servers,
     )
 

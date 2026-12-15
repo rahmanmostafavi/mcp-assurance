@@ -11,6 +11,9 @@ def test_parses_portable_mcp_servers_format() -> None:
     payload = {"mcpServers": {"demo": {"command": "python"}}}
     document = parse_config_text(json.dumps(payload))
     assert document.format == "mcpServers"
+    assert document.profile_id == "portable-mcpservers"
+    assert document.profile_revision == "unversioned"
+    assert document.profile_status == "documentation-reviewed"
     assert list(document.servers) == ["demo"]
 
 
@@ -18,6 +21,9 @@ def test_parses_editor_servers_format() -> None:
     payload = {"servers": {"demo": {"type": "stdio", "command": "python"}}}
     document = parse_config_text(json.dumps(payload))
     assert document.format == "servers"
+    assert document.profile_id == "vscode-editor-managed"
+    assert document.profile_revision == "0695d91131628a77143182333b5bf2a7a57245f4"
+    assert document.profile_status == "source-pinned-runtime-schema"
 
 
 def test_parses_copilot_cli_bare_project_server_map() -> None:
@@ -36,6 +42,9 @@ def test_parses_copilot_cli_bare_project_server_map() -> None:
     }
     document = parse_config_text(json.dumps(payload))
     assert document.format == "copilotBare"
+    assert document.profile_id == "copilot-cli-bare"
+    assert document.profile_revision == "documentation-reviewed-2026-12-16"
+    assert document.profile_status == "documentation-reviewed"
     assert set(document.servers) == {"localTool", "remoteTool"}
 
 
