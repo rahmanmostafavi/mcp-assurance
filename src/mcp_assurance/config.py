@@ -147,6 +147,7 @@ def _parse_finite_float(value: str) -> float:
 
 def _validate_server_shape(name: str, server: dict[str, Any], config_format: str) -> None:
     """Validate known fields while preserving unknown client-specific extensions."""
+
     def invalid(field: str, expected: str) -> None:
         raise ConfigParseError(
             f"Server '{name}' has an invalid '{field}' field; expected {expected}."
@@ -171,10 +172,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     value = server.get("headers")
     if "headers" in server and (
         not isinstance(value, dict)
-        or any(
-            not isinstance(key, str) or not isinstance(item, str)
-            for key, item in value.items()
-        )
+        or any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items())
     ):
         invalid("headers", "an object containing string values")
 
@@ -192,8 +190,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             if any(not isinstance(value, str) for value in env.values()):
                 invalid("env", "an object containing string values")
         elif any(
-            value is not None and type(value) not in {str, int, float}
-            for value in env.values()
+            value is not None and type(value) not in {str, int, float} for value in env.values()
         ):
             invalid("env", "an object containing string, number, or null values")
 
