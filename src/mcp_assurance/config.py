@@ -132,6 +132,7 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _reject_non_finite(value: str) -> None:
     raise ConfigParseError(f"Non-standard numeric value '{value}' is not valid JSON.")
 
+
 def _parse_finite_float(value: str) -> float:
     import math
 
