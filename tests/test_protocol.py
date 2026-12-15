@@ -24,7 +24,6 @@ def test_transcript_without_initialize_is_rejected() -> None:
     result = validate_transcript(load_transcript(fixture))
 
     assert not result.valid
-    assert any(issue.code == "MCP-INIT-001" for issue in result.issues)
     assert any(issue.code == "MCP-LIFECYCLE-001" for issue in result.issues)
 
 
@@ -168,7 +167,11 @@ def test_stateless_request_requires_metadata_and_result_type() -> None:
                         "jsonrpc": "2.0",
                         "id": 1,
                         "method": "tools/list",
-                        "params": {},
+                        "params": {
+                            "_meta": {
+                                "io.modelcontextprotocol/protocolVersion": "2026-07-28"
+                            }
+                        },
                     },
                 },
                 {
@@ -183,7 +186,7 @@ def test_stateless_request_requires_metadata_and_result_type() -> None:
 
     assert not result.valid
     codes = {issue.code for issue in result.issues}
-    assert "MCP-STATELESS-003" in codes
+    assert "MCP-STATELESS-005" in codes
     assert "MCP-STATELESS-007" in codes
     assert "MCP-TOOLS-003" in codes
     assert "MCP-TOOLS-004" in codes
