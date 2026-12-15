@@ -21,7 +21,7 @@ def test_parses_editor_servers_format() -> None:
 
 
 def test_parses_vscode_style_jsonc_comments_and_trailing_commas() -> None:
-    content = '''
+    content = """
     {
       // VS Code editor-managed MCP configuration
       "servers": {
@@ -32,14 +32,14 @@ def test_parses_vscode_style_jsonc_comments_and_trailing_commas() -> None:
         },
       },
     }
-    '''
+    """
     document = parse_config_text(content, "mcp.jsonc")
     assert document.format == "servers"
     assert document.servers["demo"]["args"] == ["server.py"]
 
 
 def test_jsonc_comment_markers_inside_strings_are_preserved() -> None:
-    content = r'''
+    content = r"""
     {
       "mcpServers": {
         "demo": {
@@ -48,7 +48,7 @@ def test_jsonc_comment_markers_inside_strings_are_preserved() -> None:
         }
       }
     }
-    '''
+    """
     document = parse_config_text(content)
     assert document.servers["demo"]["args"] == [
         "https://example.test/a//b",
