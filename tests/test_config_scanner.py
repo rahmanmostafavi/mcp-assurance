@@ -759,3 +759,12 @@ def test_rejects_vscode_input_properties_outside_pinned_schema(
 ) -> None:
     with pytest.raises(ConfigParseError, match=message):
         parse_config_text(json.dumps({"servers": {}, "inputs": [item]}))
+
+
+def test_vscode_runtime_schema_snapshot_matches_parser_profile() -> None:
+    schema_path = Path(__file__).parents[1] / "schemas" / "vscode-mcp-runtime-subset.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    document = parse_config_text(json.dumps({"servers": {}}))
+    assert schema["x-source-revision"] == document.profile_revision
+    assert schema["x-source-schema-id"] == "vscode://schemas/mcp"
+    assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
