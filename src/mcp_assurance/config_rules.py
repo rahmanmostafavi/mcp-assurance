@@ -78,9 +78,12 @@ def _has_risky_docker_access(args: list[str]) -> bool:
             return True
         if argument == "--pid" and index + 1 < len(args) and args[index + 1] == "host":
             return True
-        if argument in {"-v", "--volume"} and index + 1 < len(args):
-            if _is_sensitive_docker_mount(args[index + 1].split(":", 1)[0]):
-                return True
+        if (
+            argument in {"-v", "--volume"}
+            and index + 1 < len(args)
+            and _is_sensitive_docker_mount(args[index + 1].split(":", 1)[0])
+        ):
+            return True
         if argument.startswith("--volume="):
             mount = argument.removeprefix("--volume=")
             if _is_sensitive_docker_mount(mount.split(":", 1)[0]):
