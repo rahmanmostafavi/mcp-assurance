@@ -94,11 +94,7 @@ def test_secret_value_is_never_in_finding() -> None:
     ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"],
 )
 def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> None:
-    payload = {
-        "mcpServers": {
-            "demo": {"command": "python", "env": {"API_KEY": placeholder}}
-        }
-    }
+    payload = {"mcpServers": {"demo": {"command": "python", "env": {"API_KEY": placeholder}}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
