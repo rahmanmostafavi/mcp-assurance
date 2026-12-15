@@ -91,7 +91,6 @@ def test_unknown_platform_is_rejected(tmp_path: Path) -> None:
         discover_config_paths(tmp_path, platform="plan9", environ={})
 
 
-
 def test_does_not_follow_symlinked_parent_outside_boundary(tmp_path: Path) -> None:
     home = tmp_path / "home"
     outside = tmp_path / "outside"
