@@ -269,15 +269,18 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             response_id = message.get("id")
             if _valid_id(response_id):
                 opposite = "server" if item.direction == "client" else "client"
-                key = (opposite, _id_key(response_id))
-                if key not in pending:
+                response_key: tuple[str, tuple[str, str | int | float]] = (
+                    opposite,
+                    _id_key(response_id),
+                )
+                if response_key not in pending:
                     add_issue(
                         index,
                         "JSONRPC-010",
                         "Response id does not match an outstanding request.",
                     )
                 else:
-                    del pending[key]
+                    del pending[response_key]
 
         if (
             item.direction == "client"
