@@ -24,7 +24,10 @@ def discover_config_paths(
             claude_path = Path(appdata) / "Claude" / "claude_desktop_config.json"
             candidates.append(("Claude Desktop", claude_path, Path(appdata)))
         candidates.append(("Cursor (global)", home / ".cursor" / "mcp.json", home))
-        candidates.append(("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home))
+        candidates.append(("Windsurf (legacy)", home / ".codeium" / "windsurf" / "mcp_config.json", home))
+        devin_home = env.get("APPDATA")
+        if devin_home:
+            candidates.append(("Windsurf / Devin Local", Path(devin_home) / "devin" / "mcp_config.json", Path(devin_home)))
     elif platform == "darwin":
         claude_path = home.joinpath(
             "Library",
@@ -36,7 +39,8 @@ def discover_config_paths(
             [
                 ("Claude Desktop", claude_path, home),
                 ("Cursor (global)", home / ".cursor" / "mcp.json", home),
-                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home),
+                ("Windsurf (legacy)", home / ".codeium" / "windsurf" / "mcp_config.json", home),
+                ("Windsurf / Devin Local", home / ".config" / "devin" / "mcp_config.json", home / ".config"),
             ]
         )
     elif platform.startswith("linux"):
@@ -49,7 +53,8 @@ def discover_config_paths(
                     xdg_config,
                 ),
                 ("Cursor (global)", home / ".cursor" / "mcp.json", home),
-                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home),
+                ("Windsurf (legacy)", home / ".codeium" / "windsurf" / "mcp_config.json", home),
+                ("Windsurf / Devin Local", home / ".config" / "devin" / "mcp_config.json", home / ".config"),
             ]
         )
     else:
@@ -65,6 +70,8 @@ def discover_config_paths(
                 ("VS Code / Copilot (workspace)", workspace / ".mcp.json", workspace),
                 ("Cursor (workspace)", workspace / ".cursor" / "mcp.json", workspace),
                 ("VS Code Local (legacy workspace)", workspace / ".vscode" / "mcp.json", workspace),
+                ("Windsurf / Devin Local (workspace)", workspace / ".devin" / "mcp_config.json", workspace),
+                ("Windsurf / Devin Local (private workspace)", workspace / ".devin" / "mcp_config.local.json", workspace),
             ]
         )
 

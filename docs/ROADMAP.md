@@ -17,8 +17,10 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
 - [x] Redact credential values and emit JSON reports
 - [x] Add initial portable and VS Code field-shape validation plus JSONC parsing
-- [ ] Expand to versioned, client-published JSON Schemas and schema conformance fixtures
+- [x] Add versioned client-format profiles based on published field references where no machine-readable schema is published
+- [ ] Import and pin client-published JSON Schemas when vendors publish stable machine-readable schemas
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
+- [x] Track current Devin Local/Windsurf user and workspace configuration paths plus legacy path compatibility
 - [x] Add reviewed false-positive fixtures for secret placeholders, local HTTP, shell invocation, and Docker mounts
 
 ## 0.3 — Inventory and integrity

@@ -8,7 +8,7 @@ The scanner accepts bounded UTF-8 JSON and JSONC files with either:
 
 JSONC line/block comments and trailing commas are supported. Comment markers inside quoted strings are preserved. Duplicate object properties, non-standard numeric constants, and malformed known fields are rejected rather than silently interpreted. The parser applies separate field-shape checks to portable `mcpServers` entries and VS Code editor-managed `servers` entries, while preserving unknown extension fields for forward compatibility. A file containing both supported root keys is rejected as ambiguous.
 
-Known checks include transport-specific command/URL consistency, absolute HTTP(S) endpoints without embedded credentials, argument arrays, environment object/value types, HTTP header maps, tool allowlists, and VS Code-specific `envFile`, `sandboxEnabled`, `sandbox`, `dev`, and `oauth.clientId` shapes. This is a conservative structural validator, not a complete implementation of every client JSON Schema; unrecognized properties are retained and are not certified. A command and URL cannot coexist in one server entry; stdio requires a command, while HTTP/SSE requires an absolute HTTP(S) URL. Embedded URL credentials are rejected.
+Known checks include transport/type consistency, command/URL exclusivity, absolute HTTP(S) endpoints without embedded credentials, argument arrays, environment object/value types, HTTP header maps, tool allowlists, Devin Local OAuth/disabled-server options, and VS Code-specific `envFile`, `sandboxEnabled`, `sandbox`, `dev`, and `oauth.clientId` shapes. This is a conservative structural validator, not a complete implementation of every client JSON Schema; unrecognized properties are retained and are not certified. A command and URL cannot coexist in one server entry; stdio requires a command, while HTTP/SSE requires an absolute HTTP(S) URL. The portable `mcpServers` format may infer the transport from command or URL; VS Code editor-managed `servers` entries require an explicit `type`. Devin Local's optional `transport`, OAuth, disabled-server, and disabled-tool fields receive type checks. Embedded URL credentials are rejected.
 
 ## Safety guarantees
 
@@ -25,7 +25,7 @@ Known checks include transport-specific command/URL consistency, absolute HTTP(S
 The initial discovery matrix follows documented client configuration references:
 - Claude Desktop: Windows `%APPDATA%/Claude/claude_desktop_config.json`; macOS `~/Library/Application Support/Claude/claude_desktop_config.json`; Linux `$XDG_CONFIG_HOME/Claude/claude_desktop_config.json` or `~/.config/Claude/claude_desktop_config.json`.
 - Cursor global: `~/.cursor/mcp.json`.
-- Windsurf: `~/.codeium/windsurf/mcp_config.json`.
+- Windsurf / Devin Local (current): `~/.config/devin/mcp_config.json` on macOS/Linux and `%APPDATA%/devin/mcp_config.json` on Windows. Project config: `<workspace>/.devin/mcp_config.json`; private override: `<workspace>/.devin/mcp_config.local.json`. The previous Windsurf path `~/.codeium/windsurf/mcp_config.json` remains a legacy discovery candidate.
 - GitHub Copilot CLI: `$COPILOT_HOME/mcp-config.json`, or `~/.copilot/mcp-config.json` when the variable is unset.
 - Workspace paths are checked only when `--workspace` is explicitly supplied: VS Code/Copilot native `<workspace>/.mcp.json`, Cursor `<workspace>/.cursor/mcp.json`, and the legacy VS Code Local `<workspace>/.vscode/mcp.json`.
 
@@ -67,4 +67,4 @@ A successful scan means the file was parsed and the configured static rules ran;
 
 ## Discovery boundaries
 
-The `discover` command checks only documented candidate locations; it does not recursively search disks. Each candidate is resolved and required to remain within its configured root (home, APPDATA, XDG_CONFIG_HOME, COPILOT_HOME, or the explicitly supplied workspace). A candidate whose resolved path escapes that boundary through a symlink is skipped. Discovery remains read-only and does not execute configured commands.
+The `discover` command checks only documented candidate locations; it does not recursively search disks. Windsurf's current Devin Local configuration locations are included alongside the legacy Codeium-era path. Each candidate is resolved and required to remain within its configured root (home, APPDATA, XDG_CONFIG_HOME, COPILOT_HOME, or the explicitly supplied workspace). A candidate whose resolved path escapes that boundary through a symlink is skipped. Discovery remains read-only and does not execute configured commands.

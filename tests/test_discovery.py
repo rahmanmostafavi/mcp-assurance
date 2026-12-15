@@ -126,3 +126,66 @@ def test_discovers_native_vscode_workspace_config(tmp_path: Path) -> None:
     )
 
     assert ("VS Code / Copilot (workspace)", target.resolve()) in found
+
+
+@pytest.mark.parametrize(
+    ("platform", "relative", "environment"),
+    [
+        (
+            "linux",
+            Path(".config/devin/mcp_config.json"),
+            {},
+        ),
+        (
+            "darwin",
+            Path(".config/devin/mcp_config.json"),
+            {},
+        ),
+        (
+            "win32",
+            Path("devin/mcp_config.json"),
+            {"APPDATA": "APPDATA_ROOT"},
+        ),
+    ],
+)
+def test_discovers_current_windsurf_devin_user_config(
+    tmp_path: Path,
+    platform: str,
+    relative: Path,
+    environment: dict[str, str],
+) -> None:
+    if platform == "win32":
+        root = tmp_path / "roaming"
+        env = {"APPDATA": str(root)}
+    else:
+        root = tmp_path
+        env = environment
+    target = root / relative
+    target.parent.mkdir(parents=True)
+    target.write_text(
+        '{"mcpServers": {"remote": {"url": "https://example.test/mcp"}}}',
+        encoding="utf-8",
+    )
+
+    found = discover_config_paths(tmp_path, platform=platform, environ=env)
+
+    assert ("Windsurf / Devin Local", target.resolve()) in found
+
+
+def test_discovers_devin_workspace_and_local_override(tmp_path: Path) -> None:
+    workspace = tmp_path / "project"
+    shared = workspace / ".devin" / "mcp_config.json"
+    private = workspace / ".devin" / "mcp_config.local.json"
+    shared.parent.mkdir(parents=True)
+    shared.write_text('{"mcpServers": {}}', encoding="utf-8")
+    private.write_text('{"mcpServers": {}}', encoding="utf-8")
+
+    found = discover_config_paths(
+        tmp_path,
+        platform="linux",
+        environ={},
+        workspace=workspace,
+    )
+
+    assert ("Windsurf / Devin Local (workspace)", shared.resolve()) in found
+    assert ("Windsurf / Devin Local (private workspace)", private.resolve()) in found

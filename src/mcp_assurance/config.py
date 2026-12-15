@@ -159,17 +159,31 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     ):
         invalid("type", "'stdio', 'http', or 'sse'")
 
+    connection_type = server.get("transport")
+    if "transport" in server and (
+        not isinstance(connection_type, str) or connection_type not in {"stdio", "http", "sse"}
+    ):
+        invalid("transport", "'stdio', 'http', or 'sse'")
+
+    if config_format == "servers" and "type" not in server:
+        invalid("type", "a required connection type for editor-managed configurations")
+    if transport is not None and connection_type is not None and transport != connection_type:
+        invalid("type/transport", "matching connection types when both are supplied")
+
+    effective_transport = transport or connection_type
     has_command = "command" in server
     has_url = "url" in server
+    if not has_command and not has_url:
+        invalid("command/url", "a command for stdio or a URL for a remote server")
     if has_command and has_url:
         invalid("command/url", "exactly one of command (stdio) or url (remote)")
-    if transport == "stdio" and not has_command:
+    if effective_transport == "stdio" and not has_command:
         invalid("command", "a command when type is 'stdio'")
-    if transport in {"http", "sse"} and not has_url:
+    if effective_transport in {"http", "sse"} and not has_url:
         invalid("url", "a URL when type is 'http' or 'sse'")
-    if transport in {"http", "sse"} and has_command:
+    if effective_transport in {"http", "sse"} and has_command:
         invalid("command", "omitted for remote transports")
-    if transport == "stdio" and has_url:
+    if effective_transport == "stdio" and has_url:
         invalid("url", "omitted for the 'stdio' transport")
     if has_command and (not isinstance(server["command"], str) or not server["command"].strip()):
         invalid("command", "a non-empty string")
@@ -215,6 +229,21 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         or any(not isinstance(item, str) for item in server["tools"])
     ):
         invalid("tools", "an array of strings")
+
+    for field in ("oauthClientSecret", "oauthResource"):
+        if field in server and not isinstance(server[field], str):
+            invalid(field, "a string")
+
+    for field in ("oauthScopes", "disabledTools"):
+        if field in server and (
+            not isinstance(server[field], list)
+            or any(not isinstance(item, str) for item in server[field])
+        ):
+            invalid(field, "an array of strings")
+
+    for field in ("disabled",):
+        if field in server and not isinstance(server[field], bool):
+            invalid(field, "a boolean")
 
     if "env" in server:
         env = server["env"]

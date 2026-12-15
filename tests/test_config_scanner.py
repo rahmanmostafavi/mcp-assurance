@@ -333,3 +333,43 @@ def test_accepts_remote_http_url_without_explicit_transport_type() -> None:
         json.dumps({"mcpServers": {"demo": {"url": "https://example.test/mcp"}}})
     )
     assert document.servers["demo"]["url"] == "https://example.test/mcp"
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ({"command": "python", "transport": "http"}, "type/transport"),
+        ({"url": "https://example.test/mcp", "transport": "stdio"}, "type/transport"),
+        ({"url": "https://example.test/mcp", "transport": "grpc"}, "transport"),
+        ({"disabled": "false", "command": "python"}, "disabled"),
+        ({"disabledTools": "delete", "command": "python"}, "disabledTools"),
+        ({"oauthScopes": "read", "url": "https://example.test/mcp"}, "oauthScopes"),
+        ({"oauthClientSecret": 123, "url": "https://example.test/mcp"}, "oauthClientSecret"),
+        ({"name": "missing-connection"}, "command/url"),
+    ],
+)
+def test_rejects_malformed_devin_or_portable_server_options(
+    entry: dict[str, object],
+    message: str,
+) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps({"mcpServers": {"demo": entry}}))
+
+
+def test_accepts_devin_http_transport_and_oauth_options() -> None:
+    entry = {
+        "url": "https://example.test/mcp",
+        "transport": "http",
+        "oauthClientId": "client-id",
+        "oauthClientSecret": "${env:CLIENT_SECRET}",
+        "oauthScopes": ["read"],
+        "disabledTools": ["delete_record"],
+        "disabled": False,
+    }
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": entry}}))
+    assert document.servers["demo"]["transport"] == "http"
+
+
+def test_editor_managed_servers_require_explicit_type() -> None:
+    with pytest.raises(ConfigParseError, match="required connection type"):
+        parse_config_text(json.dumps({"servers": {"demo": {"command": "python"}}}))
