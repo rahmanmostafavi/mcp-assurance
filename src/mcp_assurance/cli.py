@@ -11,8 +11,14 @@ from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.scanner import scan_file
 
-app = typer.Typer(name="mcp-assurance", help="Security assessment and protocol testing for MCP environments.", no_args_is_help=True)
+app = typer.Typer(
+    name="mcp-assurance",
+    help="Security assessment and protocol testing for MCP environments.",
+    no_args_is_help=True,
+)
 console = Console()
+_CONFIG_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
+_OUTPUT_OPTION = typer.Option(None, "--output", "-o", help="Write JSON report to this path.")
 
 
 @app.callback()
@@ -28,8 +34,8 @@ def version() -> None:
 
 @app.command()
 def scan(
-    config: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
-    output: Path | None = typer.Option(None, "--output", "-o", help="Write JSON report to this path."),
+    config: Path = _CONFIG_ARGUMENT,
+    output: Path | None = _OUTPUT_OPTION,
 ) -> None:
     """Statically assess one MCP JSON configuration file."""
     try:
@@ -37,6 +43,7 @@ def scan(
     except ConfigParseError as exc:
         console.print(f"[red]Configuration error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
+
     report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
     if output is not None:
         try:
