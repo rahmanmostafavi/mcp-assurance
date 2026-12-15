@@ -1,4 +1,5 @@
 """Evidence-backed static rules for MCP server configuration."""
+
 from __future__ import annotations
 
 import re
@@ -37,9 +38,7 @@ def _finding(
         asset=asset,
         evidence=evidence,
         remediation=remediation,
-        references=[
-            "https://code.visualstudio.com/docs/agents/reference/mcp-configuration"
-        ],
+        references=["https://code.visualstudio.com/docs/agents/reference/mcp-configuration"],
     )
 
 
@@ -145,9 +144,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
         risky_docker_args = [
             item
             for item in args
-            if item == "--privileged"
-            or item.startswith("--pid=host")
-            or item in {"-v", "/:/host"}
+            if item == "--privileged" or item.startswith("--pid=host") or item in {"-v", "/:/host"}
         ]
         if executable == "docker" and risky_docker_args:
             yield _finding(

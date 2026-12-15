@@ -1,4 +1,5 @@
 """High-level static MCP configuration scanning."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -15,8 +16,12 @@ def scan_document(document: ConfigDocument) -> ScanResult:
     started = datetime.now(UTC)
     findings = list(evaluate_config(document))
     return ScanResult(
-        scanner_version=__version__, target=document.source, started_at=started,
-        completed_at=datetime.now(UTC), findings=findings, checks_run=4 * len(document.servers),
+        scanner_version=__version__,
+        target=document.source,
+        started_at=started,
+        completed_at=datetime.now(UTC),
+        findings=findings,
+        checks_run=4 * len(document.servers),
     )
 
 

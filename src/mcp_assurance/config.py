@@ -1,4 +1,5 @@
 """Safe, bounded parsing for supported MCP JSON configuration formats."""
+
 from __future__ import annotations
 
 import json
@@ -65,9 +66,7 @@ def load_config(path: Path) -> ConfigDocument:
         size = path.stat().st_size
     except OSError as exc:
         detail = exc.strerror or "I/O error"
-        raise ConfigParseError(
-            f"Cannot access configuration file: {detail}."
-        ) from exc
+        raise ConfigParseError(f"Cannot access configuration file: {detail}.") from exc
 
     if size > MAX_CONFIG_BYTES:
         raise ConfigParseError(f"Configuration exceeds the {MAX_CONFIG_BYTES}-byte size limit.")
@@ -75,8 +74,6 @@ def load_config(path: Path) -> ConfigDocument:
     try:
         content = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
-        raise ConfigParseError(
-            "Configuration must be a readable UTF-8 text file."
-        ) from exc
+        raise ConfigParseError("Configuration must be a readable UTF-8 text file.") from exc
 
     return parse_config_text(content, str(path))
