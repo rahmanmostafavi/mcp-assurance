@@ -768,3 +768,51 @@ def test_vscode_runtime_schema_snapshot_matches_parser_profile() -> None:
     assert schema["x-source-revision"] == document.profile_revision
     assert schema["x-source-schema-id"] == "vscode://schemas/mcp"
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+
+
+def test_http_header_secret_values_are_redacted() -> None:
+    secret = "Bearer do-not-leak-this-header-token"
+    payload = {
+        "mcpServers": {
+            "remote": {
+                "url": "https://example.test/mcp",
+                "headers": {"Authorization": secret, "X-API-Key": "private-api-key"},
+            }
+        }
+    }
+    rendered = scan_document(parse_config_text(json.dumps(payload))).model_dump_json()
+    assert "MCP-CFG-005" in rendered
+    assert "Authorization" in rendered
+    assert "X-API-Key" in rendered
+    assert secret not in rendered
+    assert "private-api-key" not in rendered
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    ["${TOKEN}", "${input:api-token}", "${env:API_KEY}", "Bearer ${TOKEN}", "$API_TOKEN"],
+)
+def test_http_header_secret_placeholders_are_not_reported(placeholder: str) -> None:
+    payload = {
+        "mcpServers": {
+            "remote": {
+                "url": "https://example.test/mcp",
+                "headers": {"Authorization": placeholder},
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-005" not in {item.rule_id for item in findings}
+
+
+def test_non_sensitive_http_headers_are_not_reported() -> None:
+    payload = {
+        "mcpServers": {
+            "remote": {
+                "url": "https://example.test/mcp",
+                "headers": {"Accept": "application/json", "Content-Type": "application/json"},
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-005" not in {item.rule_id for item in findings}

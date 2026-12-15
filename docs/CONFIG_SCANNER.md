@@ -20,7 +20,7 @@ The pinned VS Code runtime schema subset is snapshotted at `schemas/vscode-mcp-r
 - Discovery is read-only. It does not resolve variables, read referenced environment files, access the network, start processes, or invoke MCP tools.
 - Symlinked candidate files are skipped. Missing and non-file candidates are ignored.
 - Files and in-memory input larger than 1 MiB are rejected.
-- Credential-like environment values are never copied into findings. Evidence contains only the variable name and the fact that a non-empty literal was present.
+- Credential-like environment values and sensitive HTTP header values are never copied into findings. Evidence contains only the variable/header name and the fact that a non-empty literal was present.
 - Common placeholder forms such as `${NAME}`, `${env:NAME}`, `${input:NAME}`, `$NAME`, and `%NAME%` are not treated as literal credentials.
 
 ## Supported discovery locations
@@ -42,6 +42,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-002 | Shell interpreter combined with a command-string switch | Medium | Shell use is not automatically exploitable. |
 | MCP-CFG-003 | Non-loopback HTTP URL endpoint | High | IPv4/IPv6 loopback addresses and localhost names are excluded; HTTPS certificate validity is not tested. |
 | MCP-CFG-004 | Docker privileged mode, host PID namespace, root bind mounts, or Docker socket mounts | High | Ordinary named volumes and non-sensitive bind mounts are not treated as host-root access. |
+| MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization` and `X-API-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
 
 ## Usage
 
