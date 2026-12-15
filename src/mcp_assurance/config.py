@@ -176,7 +176,9 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     if transport is not None and connection_type is not None and transport != connection_type:
         invalid("type/transport", "matching connection types when both are supplied")
 
-    effective_transport = transport or connection_type
+    effective_transport = transport or connection_type or (
+        "stdio" if "command" in server else "http" if "url" in server else None
+    )
     if effective_transport == "local":
         effective_transport = "stdio"
     has_command = "command" in server
@@ -302,7 +304,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 if not isinstance(debug, dict):
                     invalid("dev.debug", "an object")
                 debug_type = debug.get("type")
-                if debug_type not in {"node", "debugpy"}:
+                if not isinstance(debug_type, str) or debug_type not in {"node", "debugpy"}:
                     invalid("dev.debug.type", "'node' or 'debugpy'")
                 if "debugpyPath" in debug and (
                     debug_type != "debugpy"

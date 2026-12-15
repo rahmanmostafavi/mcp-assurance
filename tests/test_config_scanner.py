@@ -614,3 +614,31 @@ def test_rejects_malformed_vscode_dev_and_server_sandbox_options(
 ) -> None:
     with pytest.raises(ConfigParseError, match=message):
         parse_config_text(json.dumps({"servers": {"demo": entry}}))
+
+
+@pytest.mark.parametrize("debug_type", [[], {}, None, 1])
+def test_vscode_dev_debug_type_rejects_non_string_values(debug_type: object) -> None:
+    payload = {
+        "servers": {
+            "demo": {
+                "command": "python",
+                "dev": {"debug": {"type": debug_type}},
+            }
+        }
+    }
+    with pytest.raises(ConfigParseError, match="dev.debug.type"):
+        parse_config_text(json.dumps(payload))
+
+
+def test_vscode_stdio_sandbox_accepts_omitted_transport_type() -> None:
+    payload = {
+        "servers": {
+            "demo": {
+                "command": "python",
+                "sandboxEnabled": True,
+                "sandbox": {"filesystem": {"denyRead": ["/private"]}},
+            }
+        }
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.servers["demo"]["sandboxEnabled"] is True
