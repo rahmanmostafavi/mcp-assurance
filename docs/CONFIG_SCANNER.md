@@ -68,3 +68,26 @@ A successful scan means the file was parsed and the configured static rules ran;
 ## Discovery boundaries
 
 The `discover` command checks only documented candidate locations; it does not recursively search disks. Windsurf's current Devin Local configuration locations are included alongside the legacy Codeium-era path. Each candidate is resolved and required to remain within its configured root (home, APPDATA, XDG_CONFIG_HOME, COPILOT_HOME, or the explicitly supplied workspace). A candidate whose resolved path escapes that boundary through a symlink is skipped. Discovery remains read-only and does not execute configured commands.
+
+## Client format references and schema status
+
+The following vendor references were reviewed on 2026-12-15. These are documentation-derived validation profiles, not claims of complete runtime compatibility.
+
+| Client / format | Documented root and notable fields | Schema availability in this project |
+|---|---|---|
+| Claude Desktop | `mcpServers`; local `command`, `args`, and `env` | No standalone vendor JSON Schema located; structural checks use published examples and field documentation. |
+| Cursor | `mcpServers`; stdio `command`/`args`/`env`, remote `url`/`headers` | No standalone vendor JSON Schema located; structural checks follow Cursor's published configuration guide. |
+| GitHub Copilot CLI | `mcpServers`; command-based entries, remote transport fields, `tools`, and environment expansion | Official field documentation is available; no downloadable standalone schema was identified in the reviewed reference. |
+| VS Code / Copilot native | Portable `mcpServers` in workspace `.mcp.json` or Copilot user `mcp-config.json` | Uses the portable format; do not confuse it with the editor-managed `servers` format. |
+| VS Code editor-managed | `servers`, optional root `inputs` and `sandbox`; stdio and remote entry variants | VS Code defines a runtime schema at `vscode://schemas/mcp` in its source. This is not currently vendored as a pinned JSON Schema file here. |
+| Devin Local (current Windsurf successor) | `mcpServers`; stdio `command`/`args`/`env`, remote `url`/`transport`/`headers`, OAuth and disabled-server options | Official field reference is available; no standalone downloadable JSON Schema was identified. The legacy Windsurf config path remains a discovery compatibility target. |
+
+References:
+- Claude Desktop configuration example: https://modelcontextprotocol.io/docs/develop/build-server
+- Cursor MCP configuration guide: https://cursor.com/guides/coding-agent-mcp
+- GitHub Copilot CLI configuration: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference
+- VS Code MCP configuration reference: https://code.visualstudio.com/docs/agents/reference/mcp-configuration
+- VS Code runtime schema implementation: https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/mcp/common/mcpConfiguration.ts
+- Devin Local / Windsurf MCP configuration: https://docs.devin.ai/cli/extensibility/mcp/configuration
+
+A profile is considered documentation-reviewed only. It is not marked schema-certified unless a stable, machine-readable schema is pinned and conformance tests are run against that exact artifact. Client application versions are not inferred from the date on which documentation was reviewed.
