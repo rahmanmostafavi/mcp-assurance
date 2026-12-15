@@ -14,8 +14,7 @@ def test_policy_defaults_to_no_gate() -> None:
 def test_load_policy_reads_severity_and_rule_ids(tmp_path) -> None:
     path = tmp_path / "policy.json"
     path.write_text(
-        '{"schema_version": 1, "fail_on_severity": "high", '
-        '"fail_on_rule_ids": ["MCP-CFG-001"]}',
+        '{"schema_version": 1, "fail_on_severity": "high", "fail_on_rule_ids": ["MCP-CFG-001"]}',
         encoding="utf-8",
     )
 
