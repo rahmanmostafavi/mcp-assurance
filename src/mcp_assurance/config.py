@@ -287,7 +287,8 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             ):
                 invalid(
                     "oauth",
-                    "a non-empty remote-server object with string clientId and boolean enterpriseManaged",
+                    "a non-empty remote-server object with string clientId "
+                    "and boolean enterpriseManaged",
                 )
         if "sandboxEnabled" in server and effective_transport != "stdio":
             invalid("sandboxEnabled", "a boolean used only for stdio servers")
