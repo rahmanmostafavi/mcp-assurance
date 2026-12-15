@@ -12,6 +12,7 @@ MCP Assurance is an open-source security engineering toolkit for assessing MCP d
 
 The scanner accepts JSON and JSONC configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
 - literal credential-like values in server environment settings (values are redacted and never emitted);
+- literal credentials in sensitive HTTP headers such as `Authorization` and `X-API-Key` (values are redacted and never emitted);
 - shell interpreters used with command-string switches;
 - non-loopback remote HTTP endpoints;
 - selected Docker host-privilege arguments.

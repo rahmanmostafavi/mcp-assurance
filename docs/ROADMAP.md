@@ -16,6 +16,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Normalize server entries and detect supported transport patterns
 - [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
 - [x] Redact credential values and emit JSON reports
+- [x] Detect and redact literal credentials in sensitive HTTP headers
 - [x] Add initial portable, VS Code, and Copilot CLI field-shape validation plus JSONC parsing
 - [x] Add documented client-format validation profiles and regression fixtures
 - [x] Add stable parser profile IDs, source revisions, and schema-status metadata
