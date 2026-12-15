@@ -145,6 +145,68 @@ def _parse_finite_float(value: str) -> float:
     return parsed
 
 
+def _validate_server_shape(name: str, server: dict[str, Any], config_format: str) -> None:
+    """Validate known fields while preserving unknown client-specific extensions."""
+    def invalid(field: str, expected: str) -> None:
+        raise ConfigParseError(
+            f"Server '{name}' has an invalid '{field}' field; expected {expected}."
+        )
+
+    transport = server.get("type")
+    if transport is not None and transport not in {"stdio", "http", "sse"}:
+        invalid("type", "'stdio', 'http', or 'sse'")
+
+    for field in ("command", "cwd", "url", "envFile", "oauthClientId"):
+        if field in server and not isinstance(server[field], str):
+            invalid(field, "a string")
+
+    if "args" in server and (
+        not isinstance(server["args"], list)
+        or any(not isinstance(item, str) for item in server["args"])
+    ):
+        invalid("args", "an array of strings")
+
+    for field in ("headers",):
+        value = server.get(field)
+        if value is not None and (
+            not isinstance(value, dict)
+            or any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items())
+        ):
+            invalid(field, "an object containing string values")
+
+    if "tools" in server and (
+        not isinstance(server["tools"], list)
+        or any(not isinstance(item, str) for item in server["tools"])
+    ):
+        invalid("tools", "an array of strings")
+
+    if "env" in server:
+        env = server["env"]
+        if not isinstance(env, dict) or any(not isinstance(key, str) for key in env):
+            invalid("env", "an object with string keys")
+        if config_format == "mcpServers":
+            if any(not isinstance(value, str) for value in env.values()):
+                invalid("env", "an object containing string values")
+        elif any(
+            value is not None and type(value) not in {str, int, float}
+            for value in env.values()
+        ):
+            invalid("env", "an object containing string, number, or null values")
+
+    if config_format == "servers":
+        if "sandboxEnabled" in server and not isinstance(server["sandboxEnabled"], bool):
+            invalid("sandboxEnabled", "a boolean")
+        if "oauth" in server:
+            oauth = server["oauth"]
+            if not isinstance(oauth, dict) or (
+                "clientId" in oauth and not isinstance(oauth["clientId"], str)
+            ):
+                invalid("oauth", "an object with an optional string clientId")
+        for field in ("sandbox", "dev"):
+            if field in server and not isinstance(server[field], dict):
+                invalid(field, "an object")
+
+
 def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
     """Parse JSON or JSONC as data; never resolve variables or execute commands."""
     try:
@@ -192,6 +254,7 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
     for name, value in raw_servers.items():
         if not isinstance(name, str) or not isinstance(value, dict):
             raise ConfigParseError("Each server must have a string name and an object definition.")
+        _validate_server_shape(name, value, key)
         servers[name] = value
 
     return ConfigDocument(

@@ -197,3 +197,51 @@ def test_rejects_non_finite_overflowing_json_float() -> None:
 def test_rejects_integer_too_large_for_runtime_parser() -> None:
     with pytest.raises(ConfigParseError, match="Invalid JSON number"):
         parse_config_text('{"mcpServers":{"demo":{"value":' + "9" * 5000 + "}}}")
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"type": "http", "url": "https://example.test/mcp", "headers": {"Authorization": "${TOKEN}"}},
+        {"type": "stdio", "command": "python", "args": ["server.py"], "env": {"TOKEN": "${TOKEN}"}},
+    ],
+)
+def test_accepts_portable_client_server_shapes(entry: dict[str, object]) -> None:
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": entry}}))
+    assert "demo" in document.servers
+
+
+def test_accepts_vscode_editor_managed_environment_values() -> None:
+    entry = {
+        "type": "stdio",
+        "command": "python",
+        "args": ["server.py"],
+        "env": {"PORT": 3000, "OPTIONAL": None, "API_KEY": "${input:api-key}"},
+        "envFile": "${workspaceFolder}/.env",
+        "sandboxEnabled": True,
+        "sandbox": {"filesystem": {"allowWrite": ["${workspaceFolder}"]}},
+        "dev": {"watch": ["src/**/*.py"]},
+    }
+    document = parse_config_text(json.dumps({"servers": {"demo": entry}}))
+    assert document.servers["demo"]["env"]["PORT"] == 3000
+
+
+@pytest.mark.parametrize(
+    ("root", "entry"),
+    [
+        ("mcpServers", {"type": "grpc", "command": "python"}),
+        ("mcpServers", {"command": "python", "args": "server.py"}),
+        ("mcpServers", {"command": "python", "env": {"PORT": 3000}}),
+        ("mcpServers", {"type": "http", "url": 42}),
+        ("mcpServers", {"type": "http", "headers": {"Authorization": 42}}),
+        ("servers", {"type": "stdio", "command": "python", "env": {"FLAG": True}}),
+        ("servers", {"type": "stdio", "command": "python", "sandboxEnabled": "yes"}),
+        ("servers", {"type": "http", "oauth": "invalid"}),
+    ],
+)
+def test_rejects_malformed_client_specific_server_fields(
+    root: str,
+    entry: dict[str, object],
+) -> None:
+    with pytest.raises(ConfigParseError):
+        parse_config_text(json.dumps({root: {"demo": entry}}))
