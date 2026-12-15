@@ -274,16 +274,23 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             invalid("sandboxEnabled", "a boolean")
         if "oauth" in server:
             oauth = server["oauth"]
-            if not isinstance(oauth, dict) or (
-                "clientId" in oauth and not isinstance(oauth["clientId"], str)
+            if (
+                effective_transport not in {"http", "sse"}
+                or not isinstance(oauth, dict)
+                or not oauth
+                or set(oauth) - {"clientId", "enterpriseManaged"}
+                or ("clientId" in oauth and not isinstance(oauth["clientId"], str))
+                or (
+                    "enterpriseManaged" in oauth
+                    and not isinstance(oauth["enterpriseManaged"], bool)
+                )
             ):
-                invalid("oauth", "an object with an optional string clientId")
-        if (
-            "sandboxEnabled" in server
-            and server["sandboxEnabled"]
-            and effective_transport != "stdio"
-        ):
-            invalid("sandboxEnabled", "true only for stdio servers")
+                invalid(
+                    "oauth",
+                    "a non-empty remote-server object with string clientId and boolean enterpriseManaged",
+                )
+        if "sandboxEnabled" in server and effective_transport != "stdio":
+            invalid("sandboxEnabled", "a boolean used only for stdio servers")
         if "sandbox" in server:
             if effective_transport != "stdio":
                 invalid("sandbox", "a server-level sandbox only for stdio servers")
@@ -297,13 +304,11 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 invalid("dev", "an object")
             if "watch" in dev:
                 watch = dev["watch"]
-                if isinstance(watch, str):
-                    if not watch.strip():
-                        invalid("dev.watch", "a non-empty glob string or array of glob strings")
-                elif not isinstance(watch, list) or not watch or any(
-                    not isinstance(item, str) or not item.strip() for item in watch
+                if not isinstance(watch, (str, list)) or (
+                    isinstance(watch, list)
+                    and any(not isinstance(item, str) for item in watch)
                 ):
-                    invalid("dev.watch", "a non-empty glob string or array of glob strings")
+                    invalid("dev.watch", "a glob string or an array of glob strings")
             if "debug" in dev:
                 debug = dev["debug"]
                 if not isinstance(debug, dict):
@@ -311,12 +316,13 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 debug_type = debug.get("type")
                 if not isinstance(debug_type, str) or debug_type not in {"node", "debugpy"}:
                     invalid("dev.debug.type", "'node' or 'debugpy'")
-                if "debugpyPath" in debug and (
-                    debug_type != "debugpy"
-                    or not isinstance(debug["debugpyPath"], str)
-                    or not debug["debugpyPath"].strip()
-                ):
-                    invalid("dev.debug.debugpyPath", "a non-empty path used with type 'debugpy'")
+                allowed_debug_fields = {"type"}
+                if debug_type == "debugpy":
+                    allowed_debug_fields.add("debugpyPath")
+                if set(debug) - allowed_debug_fields:
+                    invalid("dev.debug", "only documented debugger properties")
+                if "debugpyPath" in debug and not isinstance(debug["debugpyPath"], str):
+                    invalid("dev.debug.debugpyPath", "a string used with type 'debugpy'")
                 if effective_transport != "stdio":
                     invalid("dev.debug", "debug configuration only for stdio servers")
 
