@@ -8,7 +8,7 @@ The scanner accepts bounded UTF-8 JSON and JSONC files with either:
 
 JSONC line/block comments and trailing commas are supported. Comment markers inside quoted strings are preserved. Duplicate object properties, non-standard numeric constants, and malformed known fields are rejected rather than silently interpreted. The parser applies separate field-shape checks to portable `mcpServers` entries and VS Code editor-managed `servers` entries, while preserving unknown extension fields for forward compatibility. A file containing both supported root keys is rejected as ambiguous.
 
-Known checks include transport type, command and URL strings, argument arrays, environment object/value types, HTTP header maps, tool allowlists, and VS Code-specific `envFile`, `sandboxEnabled`, `sandbox`, `dev`, and `oauth.clientId` shapes. This is a conservative structural validator, not a complete implementation of every client JSON Schema; unrecognized properties are retained and are not certified.
+Known checks include transport-specific command/URL consistency, absolute HTTP(S) endpoints without embedded credentials, argument arrays, environment object/value types, HTTP header maps, tool allowlists, and VS Code-specific `envFile`, `sandboxEnabled`, `sandbox`, `dev`, and `oauth.clientId` shapes. This is a conservative structural validator, not a complete implementation of every client JSON Schema; unrecognized properties are retained and are not certified. A command and URL cannot coexist in one server entry; stdio requires a command, while HTTP/SSE requires an absolute HTTP(S) URL. Embedded URL credentials are rejected.
 
 ## Safety guarantees
 

@@ -294,3 +294,44 @@ def test_direct_commands_without_shell_string_switch_are_not_reported(
     payload = {"mcpServers": {"demo": {"command": command, "args": args}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-002" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ({"type": "stdio"}, "command"),
+        ({"type": "http"}, "url"),
+        ({"type": "sse"}, "url"),
+        ({"type": "http", "command": "python"}, "url"),
+        ({"type": "stdio", "url": "https://example.test/mcp"}, "command"),
+        (
+            {"type": "http", "command": "python", "url": "https://example.test/mcp"},
+            "command/url",
+        ),
+        ({"command": "python", "url": "https://example.test/mcp"}, "command/url"),
+        ({"type": "http", "url": "file:///etc/passwd"}, "url"),
+        ({"type": "http", "url": "https://user:password@example.test/mcp"}, "url"),
+        ({"type": "http", "url": "https://example.test:invalid/mcp"}, "url"),
+        ({"command": "   "}, "command"),
+    ],
+)
+def test_rejects_transport_inconsistent_or_unsafe_endpoint_shapes(
+    entry: dict[str, object],
+    message: str,
+) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps({"mcpServers": {"demo": entry}}))
+
+
+def test_accepts_stdio_command_without_explicit_transport_type() -> None:
+    document = parse_config_text(
+        json.dumps({"mcpServers": {"demo": {"command": "python"}}})
+    )
+    assert document.servers["demo"]["command"] == "python"
+
+
+def test_accepts_remote_http_url_without_explicit_transport_type() -> None:
+    document = parse_config_text(
+        json.dumps({"mcpServers": {"demo": {"url": "https://example.test/mcp"}}})
+    )
+    assert document.servers["demo"]["url"] == "https://example.test/mcp"

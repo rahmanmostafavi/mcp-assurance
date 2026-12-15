@@ -159,6 +159,40 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     ):
         invalid("type", "'stdio', 'http', or 'sse'")
 
+    has_command = "command" in server
+    has_url = "url" in server
+    if has_command and has_url:
+        invalid("command/url", "exactly one of command (stdio) or url (remote)")
+    if transport == "stdio" and not has_command:
+        invalid("command", "a command when type is 'stdio'")
+    if transport in {"http", "sse"} and not has_url:
+        invalid("url", "a URL when type is 'http' or 'sse'")
+    if transport in {"http", "sse"} and has_command:
+        invalid("command", "omitted for remote transports")
+    if transport == "stdio" and has_url:
+        invalid("url", "omitted for the 'stdio' transport")
+    if has_command and (
+        not isinstance(server["command"], str) or not server["command"].strip()
+    ):
+        invalid("command", "a non-empty string")
+    if has_url:
+        if not isinstance(server["url"], str) or not server["url"].strip():
+            invalid("url", "a non-empty absolute HTTP(S) URL")
+        from urllib.parse import urlparse
+
+        parsed_url = urlparse(server["url"])
+        if (
+            parsed_url.scheme not in {"http", "https"}
+            or not parsed_url.hostname
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+        ):
+            invalid("url", "an absolute HTTP(S) URL without embedded credentials")
+        try:
+            parsed_url.port
+        except ValueError:
+            invalid("url", "an absolute HTTP(S) URL with a valid port")
+
     for field in ("command", "cwd", "url", "envFile", "oauthClientId"):
         if field in server and not isinstance(server[field], str):
             invalid(field, "a string")
