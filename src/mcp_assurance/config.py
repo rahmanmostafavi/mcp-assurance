@@ -157,9 +157,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     allowed_types = {"stdio", "http", "sse"}
     if config_format == "copilotBare":
         allowed_types.add("local")
-    if "type" in server and (
-        not isinstance(transport, str) or transport not in allowed_types
-    ):
+    if "type" in server and (not isinstance(transport, str) or transport not in allowed_types):
         invalid("type", "'stdio', 'http', or 'sse' (or 'local' in Copilot CLI bare format)")
 
     connection_type = server.get("transport")
