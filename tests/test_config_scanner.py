@@ -343,9 +343,10 @@ def test_accepts_remote_http_url_without_explicit_transport_type() -> None:
             "type/transport",
         ),
         (
-            {"type": "http", "transport": "stdio", "url": "https://example.test/mcp"},
+            {"type": "http", "transport": "sse", "url": "https://example.test/mcp"},
             "type/transport",
         ),
+        ({"url": "https://example.test/mcp", "transport": "stdio"}, "transport"),
         ({"url": "https://example.test/mcp", "transport": "grpc"}, "transport"),
         ({"disabled": "false", "command": "python"}, "disabled"),
         ({"disabledTools": "delete", "command": "python"}, "disabledTools"),
@@ -376,6 +377,13 @@ def test_accepts_devin_http_transport_and_oauth_options() -> None:
     assert document.servers["demo"]["transport"] == "http"
 
 
-def test_editor_managed_servers_require_explicit_type() -> None:
-    with pytest.raises(ConfigParseError, match="required connection type"):
-        parse_config_text(json.dumps({"servers": {"demo": {"command": "python"}}}))
+def test_editor_managed_stdio_server_can_omit_optional_type() -> None:
+    document = parse_config_text(json.dumps({"servers": {"demo": {"command": "python"}}}))
+    assert document.servers["demo"]["command"] == "python"
+
+
+def test_editor_managed_remote_server_can_omit_optional_type() -> None:
+    document = parse_config_text(
+        json.dumps({"servers": {"demo": {"url": "https://example.test/mcp"}}})
+    )
+    assert document.servers["demo"]["url"] == "https://example.test/mcp"
