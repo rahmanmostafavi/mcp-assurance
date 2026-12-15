@@ -124,7 +124,11 @@ def scan(
     if normalized_format == "html":
         report = to_html(result)
     else:
-        payload = to_sarif(result) if normalized_format == "sarif" else result.model_dump(mode="json")
+        payload = (
+            to_sarif(result)
+            if normalized_format == "sarif"
+            else result.model_dump(mode="json")
+        )
         report = json.dumps(payload, indent=2, ensure_ascii=False)
     if output is not None:
         try:
