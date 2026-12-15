@@ -202,8 +202,17 @@ def test_rejects_integer_too_large_for_runtime_parser() -> None:
 @pytest.mark.parametrize(
     "entry",
     [
-        {"type": "http", "url": "https://example.test/mcp", "headers": {"Authorization": "${TOKEN}"}},
-        {"type": "stdio", "command": "python", "args": ["server.py"], "env": {"TOKEN": "${TOKEN}"}},
+        {
+            "type": "http",
+            "url": "https://example.test/mcp",
+            "headers": {"Authorization": "${TOKEN}"},
+        },
+        {
+            "type": "stdio",
+            "command": "python",
+            "args": ["server.py"],
+            "env": {"TOKEN": "${TOKEN}"},
+        },
     ],
 )
 def test_accepts_portable_client_server_shapes(entry: dict[str, object]) -> None:
