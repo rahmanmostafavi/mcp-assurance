@@ -584,7 +584,7 @@ def test_vscode_dev_watch_and_debug_options_are_validated() -> None:
         ({"command": "python", "dev": {"debug": {"type": "python"}}}, "dev.debug.type"),
         (
             {"command": "python", "dev": {"debug": {"type": "node", "debugpyPath": "/tmp/dbg"}}},
-            "debugpyPath",
+            "dev.debug",
         ),
         (
             {
