@@ -84,9 +84,7 @@ def discover(
     """Find and statically assess MCP configs in documented client locations."""
     search_home = home or Path.home()
     try:
-        candidates = discover_config_paths(
-            search_home, platform=sys.platform, workspace=workspace
-        )
+        candidates = discover_config_paths(search_home, platform=sys.platform, workspace=workspace)
     except ValueError as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=2) from exc

@@ -13,9 +13,7 @@ from mcp_assurance.discovery import discover_config_paths
         ("linux", Path(".config/Claude/claude_desktop_config.json")),
     ],
 )
-def test_discovers_claude_desktop_path(
-    tmp_path: Path, platform: str, relative: Path
-) -> None:
+def test_discovers_claude_desktop_path(tmp_path: Path, platform: str, relative: Path) -> None:
     if platform == "win32":
         root = tmp_path / "roaming"
         env = {"APPDATA": str(root)}
@@ -26,9 +24,7 @@ def test_discovers_claude_desktop_path(
     target.parent.mkdir(parents=True)
     target.write_text('{"mcpServers": {}}', encoding="utf-8")
 
-    found = discover_config_paths(
-        tmp_path, platform=platform, environ=env
-    )
+    found = discover_config_paths(tmp_path, platform=platform, environ=env)
 
     assert ("Claude Desktop", target.resolve()) in found
 
