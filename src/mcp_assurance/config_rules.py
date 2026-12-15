@@ -83,7 +83,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         [f"env key '{key}' has a non-empty literal value; value redacted."],
                         (
                             "Move the credential to a supported secret store or environment-variable "
-                            "reference. Do not commit credentials to configuration files."
+                            "reference. Never commit credentials to configuration files."
                         ),
                     )
 
@@ -107,7 +107,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 ],
                 (
                     "Prefer launching the server executable directly with a fixed argument array. "
-                    "If a shell is unavoidable, strictly control and review every interpolated value."
+                    "If a shell is unavoidable, review every interpolated value."
                 ),
             )
 
@@ -137,8 +137,8 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     asset,
                     ["endpoint scheme is http", f"endpoint host is '{host}'"],
                     (
-                        "Use HTTPS with certificate validation. Do not suppress this finding merely "
-                        "because the endpoint is on a trusted network."
+                        "Use HTTPS with certificate validation. Do not suppress this finding "
+                        "merely because the endpoint is on a trusted network."
                     ),
                 )
 
