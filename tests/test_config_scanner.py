@@ -89,7 +89,10 @@ def test_secret_value_is_never_in_finding() -> None:
     assert secret not in rendered
 
 
-@pytest.mark.parametrize("placeholder", ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"])
+@pytest.mark.parametrize(
+    "placeholder",
+    ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"],
+)
 def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> None:
     payload = {"mcpServers": {"demo": {"env": {"API_KEY": placeholder}}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
