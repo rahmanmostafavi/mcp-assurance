@@ -44,8 +44,8 @@ def discover_config_paths(
         candidates.extend(
             [
                 ("Claude Desktop", xdg_config / "Claude" / "claude_desktop_config.json", xdg_config),
-                ("Cursor (global)", home / ".cursor" / "mcp.json"),
-                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"),
+                ("Cursor (global)", home / ".cursor" / "mcp.json", home),
+                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home),
             ]
         )
     else:
