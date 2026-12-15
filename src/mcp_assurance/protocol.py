@@ -102,7 +102,9 @@ def load_transcript(path: Path) -> ProtocolTranscript:
     except TranscriptParseError:
         raise
     except (json.JSONDecodeError, ValidationError, RecursionError) as exc:
-        raise TranscriptParseError("Transcript JSON is invalid or does not match schema version 1.") from exc
+        raise TranscriptParseError(
+            "Transcript JSON is invalid or does not match schema version 1."
+        ) from exc
 
 
 def _valid_id(value: Any) -> bool:
@@ -115,10 +117,10 @@ def _valid_id(value: Any) -> bool:
     return isinstance(value, float) and math.isfinite(value)
 
 
-def _id_key(value: str | int | float) -> tuple[str, str | float]:
+def _id_key(value: str | int | float) -> tuple[str, str | int | float]:
     if isinstance(value, str):
         return ("string", value)
-    return ("number", float(value))
+    return ("number", value)
 
 
 def _is_mapping(value: Any) -> bool:
@@ -167,7 +169,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     or not isinstance(server_info.get("name"), str)
                     or not isinstance(server_info.get("version"), str)
                 ):
-                    add_issue(1, "MCP-INIT-005", "Initialize result must include serverInfo name and version.")
+                    add_issue(
+                        1,
+                        "MCP-INIT-005",
+                        "Initialize result must include serverInfo name and version.",
+                    )
                 initialized_response_index = 1
             else:
                 add_issue(1, "MCP-INIT-006", "Expected a matching server response to initialize.")
@@ -243,7 +249,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     or not isinstance(error.get("code"), int)
                     or not isinstance(error.get("message"), str)
                 ):
-                    add_issue(index, "JSONRPC-009", "Error response must contain integer code and string message.")
+                    add_issue(
+                        index,
+                        "JSONRPC-009",
+                        "Error response must contain integer code and string message.",
+                    )
             response_id = message.get("id")
             if _valid_id(response_id):
                 opposite = "server" if item.direction == "client" else "client"
@@ -254,7 +264,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     del pending[key]
 
         if item.direction == "client" and has_method:
-            if method == "tools/list" and initialized_notification_index is None:
+            if method == "tools/list" and (
+                initialized_notification_index is None
+                or index < initialized_notification_index
+            ):
                 add_issue(index, "MCP-LIFECYCLE-001", "tools/list was requested before initialization completed.")
 
         if item.direction == "server" and message.get("method") == "notifications/message":
