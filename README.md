@@ -78,7 +78,7 @@ uv run mcp-assurance diff baseline.json current.json --output drift.json --fail-
 
 With `--fail-on-drift`, the command exits with **1** when drift is detected and **0** when the snapshots match. Invalid input or operational errors exit with **2**. The diff report is still emitted or saved before the drift exit code is returned.
 
-This capability is currently **offline and fixture-driven**. It does not connect to MCP servers, discover live tools, invoke tools, or verify remote runtime behavior. Tool input/output schemas are fingerprinted; raw schemas are not retained in snapshots. A detected difference indicates drift, not malicious activity.
+This capability is currently **offline and fixture-driven**. It does not connect to MCP servers, discover live tools, invoke tools, or verify remote runtime behavior. Tool input/output schemas are fingerprinted; raw schemas are not retained in snapshots. A detected difference indicates drift, not malicious activity. When drift is present, the CLI explicitly advises reviewing the changed assets and fields before treating the change as an incident.
 
 See [Offline Inventory and Integrity Snapshots](docs/INVENTORY.md) for the manifest contract, determinism guarantees, and limitations.
 

@@ -26,7 +26,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Canonicalize inventories for stable snapshots
 - [x] Detect additions, removals, and meaningful metadata changes
 - [x] Document snapshot trust boundaries and offline-only limitations
-- [ ] Explain integrity drift without assuming every change is malicious
+- [x] Explain integrity drift without assuming every change is malicious
 
 ## 0.4 — Controlled protocol testing
 - [x] Add offline MCP JSON-RPC transcript validation for legacy 2025-11-25 and stateless 2026-07-28 lifecycles

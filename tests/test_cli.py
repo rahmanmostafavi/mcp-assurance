@@ -92,6 +92,7 @@ def test_diff_fail_on_drift_returns_one_and_writes_report(tmp_path) -> None:
     assert output.exists()
     assert '"change": "added"' in output.read_text(encoding="utf-8")
     assert "Drift detected" in result.stdout
+    assert "not proof of malicious activity" in result.stdout
 
 
 def test_diff_fail_on_drift_returns_zero_without_drift(tmp_path) -> None:

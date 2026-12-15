@@ -274,6 +274,12 @@ def diff(
     else:
         typer.echo(report)
 
+    if result.has_drift:
+        console.print(
+            "[yellow]Drift is a change indicator, not proof of malicious activity. "
+            "Review the changed assets and fields before taking action.[/yellow]"
+        )
+
     if fail_on_drift and result.has_drift:
         console.print("[red]Drift detected; failing because --fail-on-drift is enabled.[/red]")
         raise typer.Exit(code=1)

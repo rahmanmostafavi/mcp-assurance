@@ -68,7 +68,7 @@ Example GitHub Actions step:
     --fail-on-drift
 ```
 
-The diff separates additions, removals, and metadata changes. Changed entries include field identifiers such as description, attributes.mime_type, input_schema, and output_schema; server changes identify transport and capabilities. Schema values are never included in the report: only component fingerprints are compared. A detected difference is evidence of drift, not proof of malicious activity.
+The diff separates additions, removals, and metadata changes. Changed entries include field identifiers such as description, attributes.mime_type, input_schema, and output_schema; server changes identify transport and capabilities. Schema values are never included in the report: only component fingerprints are compared. A detected difference is evidence of drift, not proof of malicious activity. Whenever drift is present, the CLI prints an explicit review advisory before applying the optional CI failure gate. Review the affected server, category, name, and changed field identifiers; confirm whether the change was expected before treating it as an incident.
 
 ## Determinism and boundaries
 
