@@ -24,14 +24,12 @@ def test_inventory_command_creates_snapshot(tmp_path) -> None:
     assert not rendered.endswith("\\n")
 
 
-def test_diff_command_reports_added_tool(tmp_path) -> None:
+def _write_diff_snapshots(tmp_path):
     from mcp_assurance.inventory import InventoryManifest, build_snapshot
 
     before = tmp_path / "before.json"
     after = tmp_path / "after.json"
-    output = tmp_path / "diff.json"
-    before_snapshot = build_snapshot(InventoryManifest(servers=[]))
-    before.write_text(before_snapshot.model_dump_json(), encoding="utf-8")
+    before.write_text(build_snapshot(InventoryManifest(servers=[])).model_dump_json(), encoding="utf-8")
     after.write_text(
         build_snapshot(
             InventoryManifest.model_validate(
@@ -40,9 +38,50 @@ def test_diff_command_reports_added_tool(tmp_path) -> None:
         ).model_dump_json(),
         encoding="utf-8",
     )
+    return before, after
+
+
+def test_diff_command_reports_added_tool(tmp_path) -> None:
+    before, after = _write_diff_snapshots(tmp_path)
+    output = tmp_path / "diff.json"
     result = CliRunner().invoke(app, ["diff", str(before), str(after), "--output", str(output)])
     assert result.exit_code == 0
     rendered = output.read_text(encoding="utf-8")
     assert '"change": "added"' in rendered
     assert rendered.endswith("\n")
     assert not rendered.endswith("\\n")
+
+
+def test_diff_fail_on_drift_returns_one_and_writes_report(tmp_path) -> None:
+    before, after = _write_diff_snapshots(tmp_path)
+    output = tmp_path / "drift.json"
+    result = CliRunner().invoke(
+        app, ["diff", str(before), str(after), "--output", str(output), "--fail-on-drift"]
+    )
+    assert result.exit_code == 1
+    assert output.exists()
+    assert '"change": "added"' in output.read_text(encoding="utf-8")
+    assert "Drift detected" in result.stdout
+
+
+def test_diff_fail_on_drift_returns_zero_without_drift(tmp_path) -> None:
+    from mcp_assurance.inventory import InventoryManifest, build_snapshot
+
+    snapshot = build_snapshot(InventoryManifest(servers=[]))
+    before = tmp_path / "before.json"
+    after = tmp_path / "after.json"
+    before.write_text(snapshot.model_dump_json(), encoding="utf-8")
+    after.write_text(snapshot.model_dump_json(), encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["diff", str(before), str(after), "--fail-on-drift"])
+    assert result.exit_code == 0
+
+
+def test_diff_invalid_snapshot_keeps_error_exit_code_two(tmp_path) -> None:
+    before = tmp_path / "before.json"
+    after = tmp_path / "after.json"
+    before.write_text("{invalid", encoding="utf-8")
+    after.write_text("{}", encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["diff", str(before), str(after), "--fail-on-drift"])
+    assert result.exit_code == 2

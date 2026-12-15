@@ -43,10 +43,29 @@ Create a normalized snapshot:
 mcp-assurance inventory inventory.json --output baseline.json
 ```
 
-Compare two snapshots:
+Compare two snapshots and save the report:
 
 ```bash
 mcp-assurance diff baseline.json current.json --output drift.json
+```
+
+Use the diff command as a CI/CD security gate:
+
+```bash
+mcp-assurance diff baseline.json current.json --fail-on-drift
+```
+
+The `--fail-on-drift` option returns exit code **1** when any addition, removal, or metadata/schema change is detected. It returns **0** when no drift is detected. Input, validation, and report-writing errors retain exit code **2**. The JSON diff report is emitted or written before the drift exit code is returned, so CI logs or the output artifact retain the evidence. The option works with or without `--output`.
+
+Example GitHub Actions step:
+
+```yaml
+- name: Check MCP inventory drift
+  run: >-
+    uv run mcp-assurance diff
+    security/baseline.json security/current.json
+    --output security/drift-report.json
+    --fail-on-drift
 ```
 
 The diff separates additions, removals, and metadata changes. Changed entries include field identifiers such as description, attributes.mime_type, input_schema, and output_schema; server changes identify transport and capabilities. Schema values are never included in the report: only component fingerprints are compared. A detected difference is evidence of drift, not proof of malicious activity.

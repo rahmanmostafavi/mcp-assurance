@@ -102,7 +102,7 @@ def discover(
         return
 
     for client, path in candidates:
-        console.print(f"\n[bold]{client}[/bold] — {path}")
+        console.print(f"\\n[bold]{client}[/bold] — {path}")
         try:
             result = scan_file(path)
         except ConfigParseError as exc:
@@ -140,6 +140,11 @@ def diff(
     before: Path = _BEFORE_ARGUMENT,
     after: Path = _AFTER_ARGUMENT,
     output: Path | None = _OUTPUT_OPTION,
+    fail_on_drift: bool = typer.Option(
+        False,
+        "--fail-on-drift",
+        help="Exit with code 1 when the comparison detects any drift (CI security gate).",
+    ),
 ) -> None:
     """Compare two inventory snapshots and report explainable drift."""
     try:
@@ -158,6 +163,10 @@ def diff(
         console.print(f"Inventory diff written to {output}")
     else:
         typer.echo(report)
+
+    if fail_on_drift and result.has_drift:
+        console.print("[red]Drift detected; failing because --fail-on-drift is enabled.[/red]")
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
