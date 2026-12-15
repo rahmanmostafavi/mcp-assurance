@@ -178,7 +178,10 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 Severity.HIGH,
                 0.97,
                 asset,
-                ["docker arguments request privileged mode, host PID namespace, or a root bind mount"],
+                [
+                    "docker arguments request privileged mode, host PID namespace, "
+                    "or a root bind mount"
+                ],
                 (
                     "Remove privileged host access. Grant only the specific filesystem, device, "
                     "and namespace permissions required by the server."
