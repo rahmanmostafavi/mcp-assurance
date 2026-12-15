@@ -141,3 +141,59 @@ def test_file_size_limit(tmp_path: Path) -> None:
 def test_text_size_limit_is_enforced_without_file_io() -> None:
     with pytest.raises(ConfigParseError, match="size limit"):
         parse_config_text(" " * 1_048_577)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://localhost:8000/mcp",
+        "http://LOCALHOST.:8000/mcp",
+        "http://127.0.0.2:8000/mcp",
+        "http://[::1]:8000/mcp",
+        "http://[::ffff:127.0.0.1]:8000/mcp",
+        "http://service.localhost:8000/mcp",
+    ],
+)
+def test_loopback_http_endpoints_are_not_reported(endpoint: str) -> None:
+    payload = {"mcpServers": {"local": {"url": endpoint}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-003" not in {item.rule_id for item in findings}
+
+
+def test_docker_named_volume_is_not_reported_as_host_access() -> None:
+    payload = {
+        "mcpServers": {
+            "docker": {
+                "command": "docker",
+                "args": ["run", "-v", "app-data:/data", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "-v", "/:/host", "image"],
+        ["run", "--volume", "/:/host", "image"],
+        ["run", "--volume=/:/host", "image"],
+        ["run", "--pid=host", "image"],
+        ["run", "--privileged", "image"],
+    ],
+)
+def test_docker_host_access_patterns_are_reported(args: list[str]) -> None:
+    payload = {"mcpServers": {"docker": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+def test_rejects_non_finite_overflowing_json_float() -> None:
+    with pytest.raises(ConfigParseError, match="Non-finite"):
+        parse_config_text('{"mcpServers":{"demo":{"value":1e999}}}')
+
+
+def test_rejects_integer_too_large_for_runtime_parser() -> None:
+    with pytest.raises(ConfigParseError, match="Invalid JSON number"):
+        parse_config_text('{"mcpServers":{"demo":{"value":' + "9" * 5000 + "}}}")

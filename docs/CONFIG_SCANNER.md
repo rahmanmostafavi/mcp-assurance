@@ -35,8 +35,8 @@ VS Code user-profile configuration is intentionally not guessed because its loca
 |---|---|---|---|
 | MCP-CFG-001 | Non-empty literal values in credential-like `env` keys | High | A literal may be a harmless test value; review context. |
 | MCP-CFG-002 | Shell interpreter combined with a command-string switch | Medium | Shell use is not automatically exploitable. |
-| MCP-CFG-003 | Non-loopback HTTP URL endpoint | High | Loopback HTTP is excluded; HTTPS certificate validity is not tested. |
-| MCP-CFG-004 | Docker arguments including privileged or host-level access patterns | High | Only explicit argument patterns are checked. |
+| MCP-CFG-003 | Non-loopback HTTP URL endpoint | High | IPv4/IPv6 loopback addresses and localhost names are excluded; HTTPS certificate validity is not tested. |
+| MCP-CFG-004 | Docker privileged mode, host PID namespace, or root bind mounts | High | Ordinary named volumes are not treated as host-root access. |
 
 ## Usage
 

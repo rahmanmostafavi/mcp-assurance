@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections.abc import Iterable
 from urllib.parse import urlparse
@@ -16,7 +17,6 @@ _SECRET_KEY = re.compile(
 _PLACEHOLDER = re.compile(r"^(?:\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$")
 _SHELL_NAMES = {"sh", "bash", "zsh", "fish", "pwsh", "powershell", "cmd", "cmd.exe"}
 _SHELL_SWITCHES = {"-c", "-command", "/c", "/k"}
-_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 def _finding(
@@ -53,6 +53,32 @@ def _executable(command: object) -> str | None:
     if not isinstance(command, str):
         return None
     return command.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
+def _is_loopback_host(host: str) -> bool:
+    normalized = host.rstrip(".").lower()
+    if normalized == "localhost" or normalized.endswith(".localhost"):
+        return True
+    try:
+        address = ipaddress.ip_address(normalized)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped.is_loopback
+    return address.is_loopback
+
+
+def _has_risky_docker_access(args: list[str]) -> bool:
+    for index, argument in enumerate(args):
+        if argument in {"--privileged", "--pid=host"}:
+            return True
+        if argument in {"-v", "--volume"} and index + 1 < len(args):
+            source = args[index + 1].split(":", 1)[0]
+            if source == "/":
+                return True
+        if argument.startswith("--volume=/:"):
+            return True
+    return False
 
 
 def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
@@ -122,7 +148,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 parsed is not None
                 and parsed.scheme == "http"
                 and parsed.hostname
-                and host not in _LOOPBACK_HOSTS
+                and not _is_loopback_host(host)
             ):
                 yield _finding(
                     "MCP-CFG-003",
@@ -141,12 +167,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     ),
                 )
 
-        risky_docker_args = [
-            item
-            for item in args
-            if item == "--privileged" or item.startswith("--pid=host") or item in {"-v", "/:/host"}
-        ]
-        if executable == "docker" and risky_docker_args:
+        if executable == "docker" and _has_risky_docker_access(args):
             yield _finding(
                 "MCP-CFG-004",
                 "Docker server configured with elevated host access",
@@ -157,7 +178,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 Severity.HIGH,
                 0.97,
                 asset,
-                [f"docker args include risky option '{risky_docker_args[0]}'"],
+                ["docker arguments request privileged mode, host PID namespace, or a root bind mount"],
                 (
                     "Remove privileged host access. Grant only the specific filesystem, device, "
                     "and namespace permissions required by the server."

@@ -132,6 +132,17 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def _reject_non_finite(value: str) -> None:
     raise ConfigParseError(f"Non-standard numeric value '{value}' is not valid JSON.")
 
+def _parse_finite_float(value: str) -> float:
+    import math
+
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise ConfigParseError("Invalid JSON number.") from exc
+    if not math.isfinite(parsed):
+        raise ConfigParseError("Non-finite JSON numbers are not supported.")
+    return parsed
+
 
 def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
     """Parse JSON or JSONC as data; never resolve variables or execute commands."""
@@ -148,14 +159,17 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
             normalized,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=_reject_non_finite,
+            parse_float=_parse_finite_float,
         )
     except ConfigParseError:
         raise
-    except (json.JSONDecodeError, RecursionError) as exc:
+    except (json.JSONDecodeError, RecursionError, ValueError) as exc:
         if isinstance(exc, json.JSONDecodeError):
             message = f"Invalid JSON/JSONC at line {exc.lineno}, column {exc.colno}."
-        else:
+        elif isinstance(exc, RecursionError):
             message = "Configuration nesting is too deep to parse safely."
+        else:
+            message = "Invalid JSON number."
         raise ConfigParseError(message) from exc
 
     if not isinstance(payload, dict):
