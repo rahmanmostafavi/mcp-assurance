@@ -30,6 +30,14 @@ app = typer.Typer(
 console = Console()
 _CONFIG_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _OUTPUT_OPTION = typer.Option(None, "--output", "-o", help="Write JSON report to this path.")
+_POLICY_OPTION = typer.Option(
+    None,
+    "--policy",
+    exists=True,
+    dir_okay=False,
+    readable=True,
+    help="Load a versioned JSON scan policy file.",
+)
 _WORKSPACE_OPTION = typer.Option(
     None,
     "--workspace",
@@ -78,14 +86,7 @@ def scan(
         help="Exit with code 1 when findings meet or exceed a severity threshold.",
         case_sensitive=False,
     ),
-    policy_file: Path | None = typer.Option(
-        None,
-        "--policy",
-        exists=True,
-        dir_okay=False,
-        readable=True,
-        help="Load a versioned JSON scan policy file.",
-    ),
+    policy_file: Path | None = _POLICY_OPTION,
 ) -> None:
     """Statically assess one MCP JSON configuration file."""
     normalized_format = report_format.lower()

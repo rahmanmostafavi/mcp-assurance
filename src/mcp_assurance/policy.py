@@ -66,4 +66,6 @@ def load_policy(path: Path) -> ScanPolicy:
     except PolicyParseError:
         raise
     except (json.JSONDecodeError, ValidationError, RecursionError) as exc:
-        raise PolicyParseError("Policy JSON is invalid or does not match schema version 1.") from exc
+        raise PolicyParseError(
+            "Policy JSON is invalid or does not match schema version 1."
+        ) from exc
