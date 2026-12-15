@@ -308,7 +308,8 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                         )
                     )
 
-    sort_key = lambda item: (item.server, item.category, item.name)
+    def sort_key(item: DriftChange) -> tuple[str, str, str]:
+        return (item.server, item.category, item.name)
     return InventoryDiff(
         added=sorted(added, key=sort_key),
         removed=sorted(removed, key=sort_key),
