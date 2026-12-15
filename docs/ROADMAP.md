@@ -21,7 +21,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add stable parser profile IDs, source revisions, and schema-status metadata
 - [x] Validate VS Code editor-managed root inputs and sandbox rule scopes
 - [x] Validate VS Code development-mode watch/debug options and stdio-only server sandbox scope
-- [ ] Pin a versioned schema snapshot for VS Code's runtime-defined `vscode://schemas/mcp` schema
+- [x] Pin a normalized, versioned snapshot of VS Code's runtime-defined `vscode://schemas/mcp` schema subset
 - [ ] Import and pin other client-published JSON Schemas when vendors publish stable machine-readable schemas
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
 - [x] Track current Devin Local/Windsurf user and workspace configuration paths plus legacy path compatibility
