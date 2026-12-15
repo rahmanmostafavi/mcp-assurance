@@ -276,7 +276,11 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 "clientId" in oauth and not isinstance(oauth["clientId"], str)
             ):
                 invalid("oauth", "an object with an optional string clientId")
-        if "sandboxEnabled" in server and server["sandboxEnabled"] and effective_transport != "stdio":
+        if (
+            "sandboxEnabled" in server
+            and server["sandboxEnabled"]
+            and effective_transport != "stdio"
+        ):
             invalid("sandboxEnabled", "true only for stdio servers")
         if "sandbox" in server:
             if effective_transport != "stdio":
