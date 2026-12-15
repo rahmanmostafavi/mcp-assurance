@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from mcp_assurance.config import ConfigParseError, load_config, parse_config_text
+from mcp_assurance.scanner import scan_document
+
+
+def test_parses_portable_mcp_servers_format() -> None:
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python"}}}))
+    assert document.format == "mcpServers"
+    assert list(document.servers) == ["demo"]
+
+
+def test_parses_editor_servers_format() -> None:
+    document = parse_config_text(json.dumps({"servers": {"demo": {"type": "stdio", "command": "python"}}}))
+    assert document.format == "servers"
+
+
+@pytest.mark.parametrize("content", ["[]", "{}", '{"mcpServers": [], "servers": {}}', '{"mcpServers": {"bad": []}}'])
+def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
+    with pytest.raises(ConfigParseError):
+        parse_config_text(content)
+
+
+def test_secret_value_is_never_in_finding() -> None:
+    secret = "do-not-leak-this-token"
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python", "env": {"API_TOKEN": secret}}}}))
+    rendered = scan_document(document).model_dump_json()
+    assert "MCP-CFG-001" in rendered
+    assert "API_TOKEN" in rendered
+    assert secret not in rendered
+
+
+def test_placeholder_secret_is_not_reported_as_literal() -> None:
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"env": {"API_KEY": "${API_KEY}"}}}))
+    assert "MCP-CFG-001" not in {item.rule_id for item in scan_document(document).findings}
+
+
+def test_flags_remote_http_but_not_loopback() -> None:
+    document = parse_config_text(json.dumps({"mcpServers": {"remote": {"url": "http://example.com/mcp"}, "local": {"url": "http://127.0.0.1:8000/mcp"}}}))
+    findings = scan_document(document).findings
+    assert [(item.rule_id, item.asset.split("#")[-1]) for item in findings] == [("MCP-CFG-003", "servers/remote")]
+
+
+def test_file_size_limit(tmp_path: Path) -> None:
+    config = tmp_path / "large.json"
+    config.write_text(" " * 1_048_577, encoding="utf-8")
+    with pytest.raises(ConfigParseError, match="size limit"):
+        load_config(config)

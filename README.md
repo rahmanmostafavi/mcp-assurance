@@ -6,6 +6,20 @@ MCP Assurance is an open-source security engineering toolkit for assessing MCP d
 
 > **Project status:** Early development. The initial release is not a security certification tool and must not be treated as proof that an MCP deployment is secure.
 
+## Current capability
+
+### Static MCP configuration scanner
+
+The first working scanner accepts JSON configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
+- literal credential-like values in server environment settings (values are redacted and never emitted);
+- shell interpreters used with command-string switches;
+- non-loopback remote HTTP endpoints;
+- selected Docker host-privilege arguments.
+
+The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB.
+
+See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
+
 ## Project goals
 
 - Assess MCP server configurations and deployment posture.
@@ -22,16 +36,6 @@ MCP Assurance is an open-source security engineering toolkit for assessing MCP d
 4. **No silent network activity:** assessment must clearly disclose when a check requires network access.
 5. **Reproducibility:** stable rule identifiers, deterministic output, and documented test fixtures.
 
-## Planned capabilities
-
-- MCP configuration discovery and static assessment.
-- Risk rules with severity, confidence, evidence, and remediation.
-- Tool and capability inventory with integrity snapshots.
-- Controlled protocol conformance and negative testing.
-- JSON, HTML, and SARIF reporting.
-- CLI first, followed by a Windows desktop application.
-- CI quality and security gates.
-
 ## Development
 
 Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -39,6 +43,7 @@ Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync --all-groups
 uv run mcp-assurance --help
+uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -49,6 +54,7 @@ uv run ruff format --check .
 - [Architecture](docs/ARCHITECTURE.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Product specification](docs/SPECIFICATION.md)
+- [Static configuration scanner](docs/CONFIG_SCANNER.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

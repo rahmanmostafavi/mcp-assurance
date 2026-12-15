@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "local-example": {
+      "command": "python",
+      "args": ["server.py"]
+    }
+  }
+}

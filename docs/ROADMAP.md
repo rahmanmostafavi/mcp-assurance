@@ -8,14 +8,17 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Typed finding and scan-result contracts
 - [x] Deterministic rule-engine interface
 - [x] Cross-platform CI baseline
-- [ ] Verify first CI run and resolve all failures
+- [x] Verify first CI run and resolve all failures
 
 ## 0.2 — Static configuration assessment
-- [ ] Define supported MCP client configuration formats and versioned fixtures
-- [ ] Parse configuration without executing commands or resolving secrets
-- [ ] Normalize server entries and transport settings
-- [ ] Add evidence-backed rules for risky command, argument, environment, and transport patterns
-- [ ] Add safe redaction and JSON report schema
+- [x] Define initial supported JSON structures and versioned fixtures
+- [x] Parse configuration without executing commands or resolving secrets
+- [x] Normalize server entries and detect supported transport patterns
+- [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
+- [x] Redact credential values and emit JSON reports
+- [ ] Add broader client-specific schemas and JSONC support
+- [ ] Add safe automatic discovery with explicit opt-in and path boundaries
+- [ ] Expand rule corpus with reviewed false-positive fixtures
 
 ## 0.3 — Inventory and integrity
 - [ ] Normalize tools, resources, prompts, and capability metadata

@@ -1,24 +1,52 @@
 """Command-line entry point."""
-
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 import typer
 from rich.console import Console
 
 from mcp_assurance import __version__
+from mcp_assurance.config import ConfigParseError
+from mcp_assurance.scanner import scan_file
 
-app = typer.Typer(
-    name="mcp-assurance",
-    help="Security assessment and protocol testing for MCP environments.",
-    no_args_is_help=True,
-)
+app = typer.Typer(name="mcp-assurance", help="Security assessment and protocol testing for MCP environments.", no_args_is_help=True)
 console = Console()
+
+
+@app.callback()
+def main() -> None:
+    """MCP Assurance command-line tools."""
 
 
 @app.command()
 def version() -> None:
     """Show the installed MCP Assurance version."""
     console.print(f"MCP Assurance [bold cyan]{__version__}[/bold cyan]")
+
+
+@app.command()
+def scan(
+    config: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Write JSON report to this path."),
+) -> None:
+    """Statically assess one MCP JSON configuration file."""
+    try:
+        result = scan_file(config)
+    except ConfigParseError as exc:
+        console.print(f"[red]Configuration error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    if output is not None:
+        try:
+            output.write_text(report + "\n", encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Cannot write report:[/red] {exc}")
+            raise typer.Exit(code=2) from exc
+        console.print(f"JSON report written to {output}")
+    else:
+        typer.echo(report)
 
 
 if __name__ == "__main__":
