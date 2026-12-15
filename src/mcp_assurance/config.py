@@ -336,8 +336,10 @@ def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False
         if (
             allow_objects
             and isinstance(item, dict)
-            and isinstance(item.get("label"), str)
-            and isinstance(item.get("value"), str)
+            and "value" in item
+            and set(item) <= {"label", "value"}
+            and isinstance(item["value"], str)
+            and ("label" not in item or isinstance(item["label"], str))
         ):
             continue
         raise ConfigParseError(f"VS Code '{field}' contains an invalid item.")
@@ -380,8 +382,19 @@ def _validate_vscode_inputs(value: Any) -> list[dict[str, Any]]:
         if input_id in seen:
             raise ConfigParseError("VS Code input ids must be unique.")
         seen.add(input_id)
-        if input_type not in {"promptString", "pickString", "command"}:
+        if not isinstance(input_type, str) or input_type not in {
+            "promptString",
+            "pickString",
+            "command",
+        }:
             raise ConfigParseError(f"VS Code input '{input_id}' has an unsupported type.")
+        allowed_fields = {
+            "promptString": {"id", "type", "description", "default", "password"},
+            "pickString": {"id", "type", "description", "default", "options"},
+            "command": {"id", "type", "command", "args"},
+        }[input_type]
+        if set(item) - allowed_fields:
+            raise ConfigParseError(f"VS Code input '{input_id}' has unsupported properties.")
         if input_type in {"promptString", "pickString"} and not isinstance(
             item.get("description"), str
         ):

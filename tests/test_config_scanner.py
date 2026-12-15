@@ -701,3 +701,61 @@ def test_vscode_remote_oauth_accepts_enterprise_managed_option() -> None:
     }
     document = parse_config_text(json.dumps(payload))
     assert document.servers["remote"]["oauth"]["enterpriseManaged"] is True
+
+
+def test_vscode_pick_string_accepts_value_only_option_objects() -> None:
+    payload = {
+        "servers": {},
+        "inputs": [
+            {
+                "type": "pickString",
+                "id": "environment",
+                "description": "Environment",
+                "options": [{"value": "production"}],
+            }
+        ],
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.inputs[0]["options"] == [{"value": "production"}]
+
+
+@pytest.mark.parametrize(
+    ("item", "message"),
+    [
+        (
+            {
+                "type": "pickString",
+                "id": "env",
+                "description": "Environment",
+                "options": [{"label": "Production"}],
+            },
+            "options",
+        ),
+        (
+            {
+                "type": "pickString",
+                "id": "env",
+                "description": "Environment",
+                "options": [{"value": "prod", "other": "extra"}],
+            },
+            "options",
+        ),
+        (
+            {
+                "type": "promptString",
+                "id": "token",
+                "description": "Token",
+                "password": True,
+                "unexpected": True,
+            },
+            "unsupported properties",
+        ),
+        ({"type": [], "id": "x"}, "unsupported type"),
+    ],
+)
+def test_rejects_vscode_input_properties_outside_pinned_schema(
+    item: dict[str, object],
+    message: str,
+) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps({"servers": {}, "inputs": [item]}))
