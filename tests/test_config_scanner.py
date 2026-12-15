@@ -8,19 +8,26 @@ from mcp_assurance.scanner import scan_document
 
 
 def test_parses_portable_mcp_servers_format() -> None:
-    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python"}}}))
+    payload = {"mcpServers": {"demo": {"command": "python"}}}
+    document = parse_config_text(json.dumps(payload))
     assert document.format == "mcpServers"
     assert list(document.servers) == ["demo"]
 
 
 def test_parses_editor_servers_format() -> None:
-    document = parse_config_text(json.dumps({"servers": {"demo": {"type": "stdio", "command": "python"}}}))
+    payload = {"servers": {"demo": {"type": "stdio", "command": "python"}}}
+    document = parse_config_text(json.dumps(payload))
     assert document.format == "servers"
 
 
 @pytest.mark.parametrize(
     "content",
-    ["[]", "{}", '{"mcpServers": [], "servers": {}}', '{"mcpServers": {"bad": []}}'],
+    [
+        "[]",
+        "{}",
+        '{"mcpServers": [], "servers": {}}',
+        '{"mcpServers": {"bad": []}}',
+    ],
 )
 def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
     with pytest.raises(ConfigParseError):
@@ -29,7 +36,14 @@ def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
 
 def test_secret_value_is_never_in_finding() -> None:
     secret = "do-not-leak-this-token"
-    payload = {"mcpServers": {"demo": {"command": "python", "env": {"API_TOKEN": secret}}}}
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "python",
+                "env": {"API_TOKEN": secret},
+            }
+        }
+    }
     rendered = scan_document(parse_config_text(json.dumps(payload))).model_dump_json()
     assert "MCP-CFG-001" in rendered
     assert "API_TOKEN" in rendered
@@ -62,7 +76,14 @@ def test_flags_shell_command_string() -> None:
 
 
 def test_flags_docker_privileged_mode() -> None:
-    payload = {"mcpServers": {"docker": {"command": "docker", "args": ["run", "--privileged", "image"]}}}
+    payload = {
+        "mcpServers": {
+            "docker": {
+                "command": "docker",
+                "args": ["run", "--privileged", "image"],
+            }
+        }
+    }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" in {item.rule_id for item in findings}
 
