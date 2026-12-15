@@ -43,7 +43,11 @@ def discover_config_paths(
         xdg_config = Path(env.get("XDG_CONFIG_HOME", str(home / ".config")))
         candidates.extend(
             [
-                ("Claude Desktop", xdg_config / "Claude" / "claude_desktop_config.json", xdg_config),
+                (
+                    "Claude Desktop",
+                    xdg_config / "Claude" / "claude_desktop_config.json",
+                    xdg_config,
+                ),
                 ("Cursor (global)", home / ".cursor" / "mcp.json", home),
                 ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home),
             ]
