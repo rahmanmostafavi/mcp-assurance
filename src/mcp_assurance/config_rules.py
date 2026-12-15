@@ -81,6 +81,16 @@ def _is_sensitive_docker_mount(source: str) -> bool:
     return source in {"/", "/var/run/docker.sock", "/run/docker.sock"}
 
 
+def _is_private_ip_literal(host: str) -> bool:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return not address.is_loopback and (address.is_private or address.is_link_local)
+
+
 def _has_risky_docker_access(args: list[str]) -> bool:
     for index, argument in enumerate(args):
         if argument in {"--privileged", "--pid=host"}:
@@ -212,6 +222,26 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
             except ValueError:
                 parsed = None
                 host = ""
+            if parsed is not None and parsed.hostname and _is_private_ip_literal(host):
+                yield _finding(
+                    "MCP-CFG-006",
+                    "MCP endpoint uses a private or link-local IP address",
+                    (
+                        "The endpoint uses a non-public IP literal. This may be intentional for "
+                        "an internal service, but it can also expose internal network services "
+                        "to a configured MCP client."
+                    ),
+                    Severity.MEDIUM,
+                    0.82,
+                    asset,
+                    [f"endpoint host is a private or link-local IP literal: '{host}'"],
+                    (
+                        "Verify that the destination is intentional and restrict outbound "
+                        "network access to approved endpoints. This check does not resolve DNS "
+                        "or prove that the destination is reachable."
+                    ),
+                )
+
             if (
                 parsed is not None
                 and parsed.scheme == "http"

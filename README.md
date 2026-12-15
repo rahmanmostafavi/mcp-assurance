@@ -15,7 +15,8 @@ The scanner accepts JSON and JSONC configurations using either the portable `mcp
 - literal credentials in sensitive HTTP headers such as `Authorization` and `X-API-Key` (values are redacted and never emitted);
 - shell interpreters used with command-string switches;
 - non-loopback remote HTTP endpoints;
-- selected Docker host-privilege arguments.
+- selected Docker host-privilege arguments;
+- private or link-local IP literals used as MCP endpoints (without DNS resolution).
 
 The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB. JSONC comments and trailing commas are supported.
 

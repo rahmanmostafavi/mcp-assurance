@@ -816,3 +816,35 @@ def test_non_sensitive_http_headers_are_not_reported() -> None:
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-005" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://192.168.1.10/mcp",
+        "https://10.0.0.12/mcp",
+        "https://[fd00::1]/mcp",
+        "https://169.254.169.254/mcp",
+    ],
+)
+def test_flags_private_or_link_local_ip_endpoints(endpoint: str) -> None:
+    payload = {"mcpServers": {"remote": {"url": endpoint}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-006" in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://example.com/mcp",
+        "http://127.0.0.1:8000/mcp",
+        "http://[::1]:8000/mcp",
+        "https://internal.example.test/mcp",
+    ],
+)
+def test_does_not_flag_public_loopback_or_unresolved_dns_names_as_private_ip(
+    endpoint: str,
+) -> None:
+    payload = {"mcpServers": {"remote": {"url": endpoint}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-006" not in {item.rule_id for item in findings}

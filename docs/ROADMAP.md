@@ -27,6 +27,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
 - [x] Track current Devin Local/Windsurf user and workspace configuration paths plus legacy path compatibility
 - [x] Add reviewed false-positive fixtures for secret placeholders, local HTTP, shell invocation, and Docker mounts
+- [x] Flag literal private/link-local MCP endpoints without DNS resolution
 
 ## 0.3 — Inventory and integrity
 - [x] Define an offline manifest for tools, resources, prompts, and capabilities
