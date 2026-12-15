@@ -12,6 +12,12 @@ from rich.console import Console
 from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.discovery import discover_config_paths
+from mcp_assurance.inventory import (
+    build_snapshot,
+    diff_snapshots,
+    load_manifest,
+    load_snapshot,
+)
 from mcp_assurance.scanner import scan_file
 
 app = typer.Typer(
@@ -31,6 +37,8 @@ _WORKSPACE_OPTION = typer.Option(
     dir_okay=True,
     help="Also inspect documented workspace-level MCP configuration locations.",
 )
+_BEFORE_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
+_AFTER_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _HOME_OPTION = typer.Option(
     None,
     "--home",
@@ -101,6 +109,55 @@ def discover(
             console.print(f"[yellow]Skipped:[/yellow] {exc}")
             continue
         typer.echo(json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False))
+
+
+@app.command()
+def inventory(
+    manifest: Path = _CONFIG_ARGUMENT,
+    output: Path | None = _OUTPUT_OPTION,
+) -> None:
+    """Build an offline, deterministic inventory snapshot from a JSON manifest."""
+    try:
+        snapshot = build_snapshot(load_manifest(manifest))
+    except ValueError as exc:
+        console.print(f"[red]Inventory error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    report = json.dumps(snapshot.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    if output is not None:
+        try:
+            output.write_text(report + "\\n", encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Cannot write snapshot:[/red] {exc}")
+            raise typer.Exit(code=2) from exc
+        console.print(f"Inventory snapshot written to {output}")
+    else:
+        typer.echo(report)
+
+
+@app.command()
+def diff(
+    before: Path = _BEFORE_ARGUMENT,
+    after: Path = _AFTER_ARGUMENT,
+    output: Path | None = _OUTPUT_OPTION,
+) -> None:
+    """Compare two inventory snapshots and report explainable drift."""
+    try:
+        result = diff_snapshots(load_snapshot(before), load_snapshot(after))
+    except ValueError as exc:
+        console.print(f"[red]Inventory diff error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    if output is not None:
+        try:
+            output.write_text(report + "\\n", encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Cannot write diff:[/red] {exc}")
+            raise typer.Exit(code=2) from exc
+        console.print(f"Inventory diff written to {output}")
+    else:
+        typer.echo(report)
 
 
 if __name__ == "__main__":

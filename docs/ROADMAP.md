@@ -21,9 +21,10 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [ ] Expand rule corpus with reviewed false-positive fixtures
 
 ## 0.3 — Inventory and integrity
-- [ ] Normalize tools, resources, prompts, and capability metadata
-- [ ] Canonicalize inventories for stable snapshots
-- [ ] Detect additions, removals, and meaningful metadata changes
+- [x] Define an offline manifest for tools, resources, prompts, and capabilities
+- [x] Canonicalize inventories for stable snapshots
+- [x] Detect additions, removals, and meaningful metadata changes
+- [x] Document snapshot trust boundaries and offline-only limitations
 - [ ] Explain integrity drift without assuming every change is malicious
 
 ## 0.4 — Controlled protocol testing

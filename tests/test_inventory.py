@@ -1,0 +1,137 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from mcp_assurance.inventory import (
+    InventoryManifest,
+    build_snapshot,
+    diff_snapshots,
+    load_manifest,
+)
+
+
+def _manifest(**server_changes: object) -> InventoryManifest:
+    payload = {
+        "servers": [
+            {
+                "name": "demo",
+                "transport": "stdio",
+                "capabilities": {"tools": True, "resources": True},
+                "tools": [
+                    {
+                        "name": "lookup",
+                        "description": "Look up a record",
+                        "input_schema": {
+                            "type": "object",
+                            "properties": {"query": {"type": "string"}},
+                        },
+                    }
+                ],
+                "resources": [{"name": "status", "mime_type": "text/plain"}],
+                "prompts": [{"name": "summarize", "description": "Summarize data"}],
+            }
+        ]
+    }
+    payload["servers"][0].update(server_changes)
+    return InventoryManifest.model_validate(payload)
+
+
+def test_snapshot_is_deterministic_and_sorts_entries() -> None:
+    first = build_snapshot(_manifest())
+    second = build_snapshot(
+        InventoryManifest.model_validate(
+            {
+                "servers": [
+                    {
+                        "name": "demo",
+                        "transport": "stdio",
+                        "capabilities": {"resources": True, "tools": True},
+                        "tools": [
+                            {
+                                "name": "lookup",
+                                "description": "Look up a record",
+                                "input_schema": {
+                                    "properties": {"query": {"type": "string"}},
+                                    "type": "object",
+                                },
+                            }
+                        ],
+                        "resources": [{"name": "status", "mime_type": "text/plain"}],
+                        "prompts": [{"name": "summarize", "description": "Summarize data"}],
+                    }
+                ]
+            }
+        )
+    )
+    assert first.model_dump_json() == second.model_dump_json()
+
+
+def test_schema_values_are_hashed_not_retained() -> None:
+    secret_like_default = "fixture-only-sensitive-value"
+    manifest = _manifest(
+        tools=[
+            {
+                "name": "lookup",
+                "input_schema": {"default": secret_like_default},
+            }
+        ]
+    )
+    rendered = build_snapshot(manifest).model_dump_json()
+    assert secret_like_default not in rendered
+    assert "schema_digest" in rendered
+
+
+def test_diff_detects_add_remove_and_metadata_change() -> None:
+    before = build_snapshot(_manifest())
+    after = build_snapshot(
+        _manifest(
+            tools=[
+                {"name": "lookup", "description": "Updated description"},
+                {"name": "create", "description": "Create a record"},
+            ],
+            resources=[],
+            prompts=[{"name": "summarize", "description": "Updated prompt"}],
+        )
+    )
+    result = diff_snapshots(before, after)
+    assert [(item.category, item.name) for item in result.added] == [("tool", "create")]
+    assert [(item.category, item.name) for item in result.removed] == [("resource", "status")]
+    assert {(item.category, item.name) for item in result.changed} == {
+        ("tool", "lookup"),
+        ("prompt", "summarize"),
+    }
+    assert result.has_drift
+
+
+def test_diff_detects_server_transport_change() -> None:
+    before = build_snapshot(_manifest())
+    after = build_snapshot(_manifest(transport="http"))
+    result = diff_snapshots(before, after)
+    assert len(result.changed) == 1
+    assert result.changed[0].category == "server"
+
+
+def test_duplicate_server_and_entity_names_are_rejected() -> None:
+    duplicate_servers = InventoryManifest.model_validate(
+        {"servers": [{"name": "demo"}, {"name": "demo"}]}
+    )
+    with pytest.raises(ValueError, match="duplicate server"):
+        build_snapshot(duplicate_servers)
+
+    with pytest.raises(ValueError, match="duplicate tools"):
+        build_snapshot(_manifest(tools=[{"name": "same"}, {"name": "same"}]))
+
+
+def test_manifest_loader_rejects_non_finite_numbers(tmp_path: Path) -> None:
+    path = tmp_path / "inventory.json"
+    path.write_text('{"servers": [], "value": NaN}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid inventory manifest"):
+        load_manifest(path)
+
+
+def test_manifest_loader_enforces_size_limit(tmp_path: Path) -> None:
+    path = tmp_path / "large.json"
+    path.write_text(" " * 2_097_153, encoding="utf-8")
+    with pytest.raises(ValueError, match="size limit"):
+        load_manifest(path)

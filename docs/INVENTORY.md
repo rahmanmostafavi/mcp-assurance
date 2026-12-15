@@ -1,0 +1,63 @@
+# Offline Inventory and Integrity Snapshots
+
+MCP Assurance 0.3 begins with an offline, fixture-driven inventory contract. It does not connect to MCP servers, execute configured commands, read resource contents, or invoke tools.
+
+## Input manifest
+
+An inventory manifest is JSON with `schema_version: 1` and a `servers` array. Each server can declare a name, transport, boolean capabilities, and metadata arrays for tools, resources, and prompts.
+
+Tool input/output schemas are canonicalized and represented only by SHA-256 digests in the resulting snapshot. Raw schema documents are not copied into snapshots. Resource and prompt contents are never accepted as inventory fields; only their names and descriptive metadata are recorded. Do not put credentials, tokens, private data, or runtime values in descriptions or names.
+
+Example:
+
+```json
+{
+  "schema_version": 1,
+  "servers": [
+    {
+      "name": "example-server",
+      "transport": "stdio",
+      "capabilities": { "tools": true, "resources": false },
+      "tools": [
+        {
+          "name": "lookup",
+          "description": "Look up a public record",
+          "input_schema": {
+            "type": "object",
+            "properties": { "query": { "type": "string" } }
+          }
+        }
+      ],
+      "resources": [],
+      "prompts": []
+    }
+  ]
+}
+```
+
+## Commands
+
+Create a normalized snapshot:
+
+```bash
+mcp-assurance inventory inventory.json --output baseline.json
+```
+
+Compare two snapshots:
+
+```bash
+mcp-assurance diff baseline.json current.json --output drift.json
+```
+
+The diff separates additions, removals, and metadata changes. A detected difference is evidence of drift, not proof of malicious activity.
+
+## Determinism and boundaries
+
+- Object keys are sorted and JSON is serialized without insignificant whitespace before hashing.
+- Servers and entries are sorted by stable names.
+- Snapshot output has no generation timestamp, so identical input metadata yields identical output.
+- Duplicate server names and duplicate names within a server/category are rejected.
+- Schema contents are hashed; raw schemas are not retained in snapshots.
+- The manifest is bounded to 2 MiB and non-standard JSON numeric constants are rejected.
+- This stage is offline and fixture-driven. It does not discover live tools or verify a remote server's actual behavior.
+- SHA-256 fingerprints provide change detection, not authenticity. Protect baseline snapshots and distribute them through a trusted channel.

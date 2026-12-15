@@ -7,3 +7,34 @@ def test_version_command() -> None:
     result = CliRunner().invoke(app, ["version"])
     assert result.exit_code == 0
     assert "MCP Assurance" in result.stdout
+
+
+def test_inventory_command_creates_snapshot(tmp_path) -> None:
+    manifest = tmp_path / "manifest.json"
+    output = tmp_path / "snapshot.json"
+    manifest.write_text(
+        '{"schema_version": 1, "servers": [{"name": "demo", "tools": [{"name": "lookup"}]}]}',
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["inventory", str(manifest), "--output", str(output)])
+    assert result.exit_code == 0
+    assert '"name": "lookup"' in output.read_text(encoding="utf-8")
+
+
+def test_diff_command_reports_added_tool(tmp_path) -> None:
+    from mcp_assurance.inventory import InventoryManifest, build_snapshot
+
+    before = tmp_path / "before.json"
+    after = tmp_path / "after.json"
+    before.write_text(build_snapshot(InventoryManifest(servers=[])).model_dump_json(), encoding="utf-8")
+    after.write_text(
+        build_snapshot(
+            InventoryManifest.model_validate(
+                {"servers": [{"name": "demo", "tools": [{"name": "lookup"}]}]}
+            )
+        ).model_dump_json(),
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["diff", str(before), str(after)])
+    assert result.exit_code == 0
+    assert '"change": "added"' in result.stdout
