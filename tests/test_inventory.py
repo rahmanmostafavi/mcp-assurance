@@ -101,10 +101,31 @@ def test_diff_detects_add_remove_and_metadata_change() -> None:
     assert changed[("tool", "lookup")].changed_fields == [
         "description",
         "input_schema",
-        "output_schema",
     ]
     assert changed[("prompt", "summarize")].changed_fields == ["description"]
     assert result.has_drift
+
+
+def test_diff_identifies_output_schema_change() -> None:
+    before = build_snapshot(_manifest())
+    after = build_snapshot(
+        _manifest(
+            tools=[
+                {
+                    "name": "lookup",
+                    "description": "Look up a record",
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"query": {"type": "string"}},
+                    },
+                    "output_schema": {"type": "object", "properties": {"id": {"type": "string"}}},
+                }
+            ]
+        )
+    )
+    result = diff_snapshots(before, after)
+    assert len(result.changed) == 1
+    assert result.changed[0].changed_fields == ["output_schema"]
 
 
 def test_diff_detects_server_transport_change() -> None:
