@@ -1,0 +1,301 @@
+"""Offline MCP JSON-RPC transcript validation.
+
+This module validates captured messages only. It never opens a connection,
+starts a process, or invokes an MCP tool.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+MAX_TRANSCRIPT_BYTES = 2_097_152
+MAX_TRANSCRIPT_MESSAGES = 10_000
+
+
+class TranscriptMessage(BaseModel):
+    """One captured JSON-RPC message and the direction in which it travelled."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    direction: Literal["client", "server"]
+    message: dict[str, Any]
+
+
+class ProtocolTranscript(BaseModel):
+    """Versioned offline transcript envelope."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1]
+    messages: tuple[TranscriptMessage, ...] = Field(
+        min_length=1,
+        max_length=MAX_TRANSCRIPT_MESSAGES,
+    )
+
+
+class ProtocolIssue(BaseModel):
+    """A stable, machine-readable protocol validation issue."""
+
+    model_config = ConfigDict(frozen=True)
+
+    message_index: int
+    code: str
+    message: str
+
+
+class ProtocolValidationResult(BaseModel):
+    """Summary of a deterministic offline transcript validation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    schema_version: Literal[1] = 1
+    valid: bool
+    messages_checked: int
+    checks_run: int
+    issues: tuple[ProtocolIssue, ...] = ()
+
+
+class TranscriptParseError(ValueError):
+    """Raised when a transcript file is invalid or exceeds resource limits."""
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise TranscriptParseError("Transcript contains a duplicate JSON property.")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise TranscriptParseError(f"Non-standard numeric value '{value}' is not valid JSON.")
+
+
+def load_transcript(path: Path) -> ProtocolTranscript:
+    """Load a bounded UTF-8 JSON transcript with duplicate-key rejection."""
+    try:
+        size = path.stat().st_size
+        if size > MAX_TRANSCRIPT_BYTES:
+            raise TranscriptParseError(
+                f"Transcript exceeds the {MAX_TRANSCRIPT_BYTES}-byte size limit."
+            )
+        content = path.read_text(encoding="utf-8")
+    except TranscriptParseError:
+        raise
+    except (OSError, UnicodeError) as exc:
+        raise TranscriptParseError("Transcript must be a readable UTF-8 JSON file.") from exc
+
+    try:
+        payload = json.loads(
+            content,
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_constant,
+        )
+        return ProtocolTranscript.model_validate(payload)
+    except TranscriptParseError:
+        raise
+    except (json.JSONDecodeError, ValidationError, RecursionError) as exc:
+        raise TranscriptParseError("Transcript JSON is invalid or does not match schema version 1.") from exc
+
+
+def _valid_id(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, str):
+        return True
+    if isinstance(value, int):
+        return True
+    return isinstance(value, float) and math.isfinite(value)
+
+
+def _id_key(value: str | int | float) -> tuple[str, str | float]:
+    if isinstance(value, str):
+        return ("string", value)
+    return ("number", float(value))
+
+
+def _is_mapping(value: Any) -> bool:
+    return isinstance(value, Mapping)
+
+
+def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationResult:
+    """Validate JSON-RPC request/response pairing and the MCP initialization lifecycle."""
+    issues: list[ProtocolIssue] = []
+    pending: dict[tuple[str, tuple[str, str | float]], int] = {}
+    checks_run = 0
+
+    def add_issue(index: int, code: str, message: str) -> None:
+        issues.append(ProtocolIssue(message_index=index, code=code, message=message))
+
+    messages = transcript.messages
+    checks_run += 1
+    first = messages[0]
+    if first.direction != "client" or first.message.get("method") != "initialize":
+        add_issue(0, "MCP-INIT-001", "The transcript must begin with a client initialize request.")
+
+    initialized_response_index: int | None = None
+    initialize_id: str | int | float | None = None
+    if first.direction == "client" and first.message.get("method") == "initialize":
+        initialize_id_value = first.message.get("id")
+        if _valid_id(initialize_id_value):
+            initialize_id = initialize_id_value
+        if len(messages) < 2:
+            add_issue(0, "MCP-INIT-002", "The initialize request has no server response.")
+        else:
+            response = messages[1]
+            response_message = response.message
+            if (
+                response.direction == "server"
+                and response_message.get("id") == initialize_id
+                and _is_mapping(response_message.get("result"))
+            ):
+                initialize_result = response_message["result"]
+                server_info = initialize_result.get("serverInfo")
+                if not isinstance(initialize_result.get("protocolVersion"), str):
+                    add_issue(1, "MCP-INIT-003", "Initialize result must include protocolVersion.")
+                if not _is_mapping(initialize_result.get("capabilities")):
+                    add_issue(1, "MCP-INIT-004", "Initialize result must include capabilities.")
+                if (
+                    not _is_mapping(server_info)
+                    or not isinstance(server_info.get("name"), str)
+                    or not isinstance(server_info.get("version"), str)
+                ):
+                    add_issue(1, "MCP-INIT-005", "Initialize result must include serverInfo name and version.")
+                initialized_response_index = 1
+            else:
+                add_issue(1, "MCP-INIT-006", "Expected a matching server response to initialize.")
+
+    initialized_notification_index: int | None = None
+    if initialized_response_index is not None:
+        for index in range(initialized_response_index + 1, len(messages)):
+            item = messages[index]
+            if item.direction == "client" and "method" in item.message:
+                if item.message.get("method") == "notifications/initialized":
+                    if "id" in item.message:
+                        add_issue(
+                            index,
+                            "MCP-INIT-007",
+                            "notifications/initialized must be a notification without an id.",
+                        )
+                    else:
+                        initialized_notification_index = index
+                    break
+                add_issue(
+                    index,
+                    "MCP-INIT-008",
+                    "A client request occurred before notifications/initialized.",
+                )
+                break
+        if initialized_notification_index is None and not any(
+            issue.code == "MCP-INIT-008" for issue in issues
+        ):
+            add_issue(
+                initialized_response_index,
+                "MCP-INIT-009",
+                "The client did not send notifications/initialized.",
+            )
+
+    for index, item in enumerate(messages):
+        checks_run += 1
+        message = item.message
+        if message.get("jsonrpc") != "2.0":
+            add_issue(index, "JSONRPC-001", "Message must declare jsonrpc='2.0'.")
+
+        has_method = "method" in message
+        has_result = "result" in message
+        has_error = "error" in message
+        if has_method:
+            if has_result or has_error:
+                add_issue(index, "JSONRPC-002", "A request or notification cannot contain result or error.")
+            method = message.get("method")
+            if not isinstance(method, str) or not method:
+                add_issue(index, "JSONRPC-003", "Request method must be a non-empty string.")
+            params = message.get("params")
+            if "params" in message and not isinstance(params, (dict, list)):
+                add_issue(index, "JSONRPC-004", "Request params must be an object or array.")
+            if "id" in message:
+                request_id = message["id"]
+                if not _valid_id(request_id):
+                    add_issue(index, "JSONRPC-005", "Request id must be a string or finite number.")
+                else:
+                    key = (item.direction, _id_key(request_id))
+                    if key in pending:
+                        add_issue(index, "JSONRPC-006", "Request id is already outstanding in this direction.")
+                    else:
+                        pending[key] = index
+        else:
+            if "id" not in message or not _valid_id(message.get("id")):
+                add_issue(index, "JSONRPC-007", "Response must contain a valid request id.")
+            if has_result == has_error:
+                add_issue(index, "JSONRPC-008", "Response must contain exactly one of result or error.")
+            if has_error:
+                error = message.get("error")
+                if (
+                    not _is_mapping(error)
+                    or isinstance(error.get("code"), bool)
+                    or not isinstance(error.get("code"), int)
+                    or not isinstance(error.get("message"), str)
+                ):
+                    add_issue(index, "JSONRPC-009", "Error response must contain integer code and string message.")
+            response_id = message.get("id")
+            if _valid_id(response_id):
+                opposite = "server" if item.direction == "client" else "client"
+                key = (opposite, _id_key(response_id))
+                if key not in pending:
+                    add_issue(index, "JSONRPC-010", "Response id does not match an outstanding request.")
+                else:
+                    del pending[key]
+
+        if item.direction == "client" and has_method:
+            if method == "tools/list" and initialized_notification_index is None:
+                add_issue(index, "MCP-LIFECYCLE-001", "tools/list was requested before initialization completed.")
+
+        if item.direction == "server" and message.get("method") == "notifications/message":
+            params = message.get("params")
+            if not _is_mapping(params) or not isinstance(params.get("level"), str):
+                add_issue(index, "MCP-NOTIFY-001", "notifications/message must include a string level.")
+
+        if item.direction == "server" and "result" in message:
+            request_index = next(
+                (
+                    request_index
+                    for request_index, request in enumerate(messages[:index])
+                    if request.direction == "client"
+                    and request.message.get("id") == message.get("id")
+                ),
+                None,
+            )
+            if request_index is not None:
+                request_method = messages[request_index].message.get("method")
+                result = message.get("result")
+                if request_method == "tools/list":
+                    if not _is_mapping(result) or not isinstance(result.get("tools"), list):
+                        add_issue(index, "MCP-TOOLS-001", "tools/list result must contain a tools array.")
+                    elif any(
+                        not _is_mapping(tool)
+                        or not isinstance(tool.get("name"), str)
+                        or not _is_mapping(tool.get("inputSchema"))
+                        for tool in result["tools"]
+                    ):
+                        add_issue(index, "MCP-TOOLS-002", "Each listed tool must include name and inputSchema.")
+
+    for (direction, request_id), request_index in pending.items():
+        add_issue(
+            request_index,
+            "JSONRPC-011",
+            f"Request {request_id[1]!r} from {direction} has no matching response.",
+        )
+
+    return ProtocolValidationResult(
+        valid=not issues,
+        messages_checked=len(messages),
+        checks_run=checks_run,
+        issues=tuple(issues),
+    )

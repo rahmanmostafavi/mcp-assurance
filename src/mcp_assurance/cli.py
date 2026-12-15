@@ -19,6 +19,7 @@ from mcp_assurance.inventory import (
     load_snapshot,
 )
 from mcp_assurance.policy import PolicyParseError, load_policy
+from mcp_assurance.protocol import TranscriptParseError, load_transcript, validate_transcript
 from mcp_assurance.reporting import to_html, to_sarif
 from mcp_assurance.scanner import scan_file
 
@@ -153,6 +154,36 @@ def scan(
     if blocking:
         console.print(
             f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) matched the scan policy."
+        )
+        raise typer.Exit(code=1)
+
+
+@app.command("protocol-validate")
+def protocol_validate(
+    transcript: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+    output: Path | None = _OUTPUT_OPTION,
+) -> None:
+    """Validate an offline MCP JSON-RPC transcript without connecting to a server."""
+    try:
+        result = validate_transcript(load_transcript(transcript))
+    except TranscriptParseError as exc:
+        console.print(f"[red]Transcript error:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    if output is not None:
+        try:
+            output.write_text(report + "\\n", encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Cannot write protocol report:[/red] {exc}")
+            raise typer.Exit(code=2) from exc
+        console.print(f"Protocol report written to {output}")
+    else:
+        typer.echo(report)
+
+    if not result.valid:
+        console.print(
+            f"[red]Protocol validation failed:[/red] {len(result.issues)} issue(s) detected."
         )
         raise typer.Exit(code=1)
 

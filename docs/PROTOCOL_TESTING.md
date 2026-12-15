@@ -1,0 +1,62 @@
+# Offline MCP Protocol Transcript Validation
+
+## Purpose and trust boundary
+
+`protocol-validate` checks a captured MCP JSON-RPC transcript as data. It does not connect to a server, execute a configured command, invoke a tool, or establish that a live implementation is compatible with the MCP specification.
+
+Transcript files use a versioned JSON envelope:
+
+```json
+{
+  "schema_version": 1,
+  "messages": [
+    {
+      "direction": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {},
+          "clientInfo": {"name": "example-client", "version": "1.0.0"}
+        }
+      }
+    }
+  ]
+}
+```
+
+Each entry records the direction and the original JSON-RPC message. Preserve message order.
+
+## Current checks
+
+- Transcript schema version, bounded input size, and duplicate JSON-property rejection.
+- JSON-RPC 2.0 version marker.
+- Request/notification method and params shape.
+- Request ID validity and duplicate outstanding IDs per direction.
+- Response ID matching and exactly one of result or error.
+- Error response code and message structure.
+- Outstanding requests that never receive a response.
+- MCP client initialize request and matching server initialization result.
+- Required protocolVersion, capabilities, and serverInfo metadata.
+- Client notifications/initialized before subsequent client requests.
+- Basic tools/list result and tool descriptor structure.
+
+The validator returns stable issue codes and message indexes. The report is deterministic for the same transcript content.
+
+## Usage
+
+```bash
+mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
+mcp-assurance protocol-validate capture.json --output protocol-report.json
+```
+
+Exit codes:
+- `0`: all implemented checks passed.
+- `1`: one or more protocol issues were found.
+- `2`: input validation, file access, or report writing failed.
+
+## Limitations
+
+This initial validator does not test transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in milestone and will require explicit target authorization, bounded timeouts, and process/network safety controls.

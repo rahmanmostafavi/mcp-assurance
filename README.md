@@ -42,6 +42,18 @@ A reusable GitHub Actions workflow is available at `.github/workflows/security-s
 
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 
+### Offline MCP protocol transcript validation
+
+Validate captured MCP JSON-RPC exchanges and the initialization lifecycle without starting a server or opening a network connection:
+
+```bash
+uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json --output protocol-report.json
+```
+
+The versioned transcript format checks JSON-RPC 2.0 message shapes, request/response ID pairing, the MCP initialize/initialized lifecycle, and selected tools/list result structures. Exit code **0** means the transcript passed these checks, **1** means protocol issues were found, and **2** means the transcript or report could not be processed. This is offline evidence validation, not a live protocol compatibility certification.
+
+See [Protocol Transcript Validation](docs/PROTOCOL_TESTING.md) for the transcript contract and scope.
+
 ### Offline inventory and integrity snapshots
 
 MCP Assurance can build a deterministic inventory snapshot from a user-supplied JSON manifest and compare two snapshots for additions, removals, and metadata changes.
@@ -96,6 +108,7 @@ uv run mcp-assurance --help
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif --output report.sarif
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format html --output report.html
+uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
 uv run mcp-assurance inventory tests/fixtures/inventory-minimal.json --output baseline.json
 uv run mcp-assurance diff baseline.json current.json --output drift.json
 uv run pytest
