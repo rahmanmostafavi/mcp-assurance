@@ -139,12 +139,27 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
     messages = transcript.messages
     checks_run += 1
     first = messages[0]
-    if first.direction != "client" or first.message.get("method") != "initialize":
-        add_issue(0, "MCP-INIT-001", "The transcript must begin with a client initialize request.")
+    is_legacy = first.direction == "client" and first.message.get("method") == "initialize"
+    is_stateless = any(
+        item.direction == "client"
+        and _is_mapping(item.message.get("params"))
+        and _is_mapping(item.message["params"].get("_meta"))
+        and item.message["params"]["_meta"].get("io.modelcontextprotocol/protocolVersion")
+        == "2026-07-28"
+        for item in messages
+    )
 
     initialized_response_index: int | None = None
-    initialize_id: str | int | float | None = None
-    if first.direction == "client" and first.message.get("method") == "initialize":
+    initialized_notification_index: int | None = None
+    if not is_legacy and not is_stateless:
+        add_issue(
+            0,
+            "MCP-LIFECYCLE-001",
+            "Transcript must use the legacy initialize flow or declare the stateless 2026-07-28 revision.",
+        )
+
+    if is_legacy:
+        initialize_id: str | int | float | None = None
         initialize_id_value = first.message.get("id")
         if _valid_id(initialize_id_value):
             initialize_id = initialize_id_value
@@ -178,36 +193,34 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             else:
                 add_issue(1, "MCP-INIT-006", "Expected a matching server response to initialize.")
 
-    initialized_notification_index: int | None = None
-    if initialized_response_index is not None:
-        for index in range(initialized_response_index + 1, len(messages)):
-            item = messages[index]
-            if item.direction == "client" and "method" in item.message:
-                if item.message.get("method") == "notifications/initialized":
-                    if "id" in item.message:
-                        add_issue(
-                            index,
-                            "MCP-INIT-007",
-                            "notifications/initialized must be a notification without an id.",
-                        )
-                    else:
-                        initialized_notification_index = index
+        if initialized_response_index is not None:
+            for index in range(initialized_response_index + 1, len(messages)):
+                item = messages[index]
+                if item.direction == "client" and "method" in item.message:
+                    if item.message.get("method") == "notifications/initialized":
+                        if "id" in item.message:
+                            add_issue(
+                                index,
+                                "MCP-INIT-007",
+                                "notifications/initialized must be a notification without an id.",
+                            )
+                        else:
+                            initialized_notification_index = index
+                        break
+                    add_issue(
+                        index,
+                        "MCP-INIT-008",
+                        "A client request occurred before notifications/initialized.",
+                    )
                     break
+            if initialized_notification_index is None and not any(
+                issue.code == "MCP-INIT-008" for issue in issues
+            ):
                 add_issue(
-                    index,
-                    "MCP-INIT-008",
-                    "A client request occurred before notifications/initialized.",
+                    initialized_response_index,
+                    "MCP-INIT-009",
+                    "The client did not send notifications/initialized.",
                 )
-                break
-        if initialized_notification_index is None and not any(
-            issue.code == "MCP-INIT-008" for issue in issues
-        ):
-            add_issue(
-                initialized_response_index,
-                "MCP-INIT-009",
-                "The client did not send notifications/initialized.",
-            )
-
     for index, item in enumerate(messages):
         checks_run += 1
         message = item.message
