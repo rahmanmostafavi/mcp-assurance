@@ -82,8 +82,8 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         asset,
                         [f"env key '{key}' has a non-empty literal value; value redacted."],
                         (
-                            "Move the credential to a supported secret store or environment-variable "
-                            "reference. Never commit credentials to configuration files."
+                            "Use a secret store or environment-variable reference; "
+                            "never commit credentials."
                         ),
                     )
 
