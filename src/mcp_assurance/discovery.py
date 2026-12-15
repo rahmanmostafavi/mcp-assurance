@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping
 
 
 def discover_config_paths(
@@ -21,13 +21,23 @@ def discover_config_paths(
     if platform == "win32":
         appdata = env.get("APPDATA")
         if appdata:
-            candidates.append(("Claude Desktop", Path(appdata) / "Claude" / "claude_desktop_config.json"))
+            claude_path = Path(appdata) / "Claude" / "claude_desktop_config.json"
+            candidates.append(("Claude Desktop", claude_path))
         candidates.append(("Cursor (global)", home / ".cursor" / "mcp.json"))
-        candidates.append(("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"))
+        candidates.append(
+            ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json")
+        )
     elif platform == "darwin":
+        claude_path = (
+            home
+            / "Library"
+            / "Application Support"
+            / "Claude"
+            / "claude_desktop_config.json"
+        )
         candidates.extend(
             [
-                ("Claude Desktop", home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"),
+                ("Claude Desktop", claude_path),
                 ("Cursor (global)", home / ".cursor" / "mcp.json"),
                 ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"),
             ]

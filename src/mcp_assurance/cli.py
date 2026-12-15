@@ -22,6 +22,23 @@ app = typer.Typer(
 console = Console()
 _CONFIG_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _OUTPUT_OPTION = typer.Option(None, "--output", "-o", help="Write JSON report to this path.")
+_WORKSPACE_OPTION = typer.Option(
+    None,
+    "--workspace",
+    "-w",
+    exists=True,
+    file_okay=False,
+    dir_okay=True,
+    help="Also inspect documented workspace-level MCP configuration locations.",
+)
+_HOME_OPTION = typer.Option(
+    None,
+    "--home",
+    exists=True,
+    file_okay=False,
+    dir_okay=True,
+    help="Override the home directory used to construct user-level locations.",
+)
 
 
 @app.callback()
@@ -61,14 +78,8 @@ def scan(
 
 @app.command()
 def discover(
-    workspace: Path | None = typer.Option(
-        None, "--workspace", "-w", exists=True, file_okay=False, dir_okay=True,
-        help="Also inspect documented workspace-level MCP configuration locations.",
-    ),
-    home: Path | None = typer.Option(
-        None, "--home", exists=True, file_okay=False, dir_okay=True,
-        help="Override the home directory used to construct user-level locations.",
-    ),
+    workspace: Path | None = _WORKSPACE_OPTION,
+    home: Path | None = _HOME_OPTION,
 ) -> None:
     """Find and statically assess MCP configs in documented client locations."""
     search_home = home or Path.home()
