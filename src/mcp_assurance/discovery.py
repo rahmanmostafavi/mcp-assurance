@@ -74,7 +74,11 @@ def discover_config_paths(
                 ),
                 ("Cursor (global)", home / ".cursor" / "mcp.json", home),
                 ("Windsurf (legacy)", home / ".codeium" / "windsurf" / "mcp_config.json", home),
-                ("Windsurf / Devin Local", home / ".config" / "devin" / "mcp_config.json", home / ".config"),
+                (
+                    "Windsurf / Devin Local",
+                    home / ".config" / "devin" / "mcp_config.json",
+                    home / ".config",
+                ),
             ]
         )
     else:
