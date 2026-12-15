@@ -155,7 +155,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         add_issue(
             0,
             "MCP-LIFECYCLE-001",
-            "Transcript must use the legacy initialize flow or declare the stateless 2026-07-28 revision.",
+            "Transcript must use the legacy initialize flow or declare the stateless "
+            "2026-07-28 revision.",
         )
 
     if is_legacy:
@@ -236,15 +237,24 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 add_issue(
                     index,
                     "MCP-STATELESS-001",
-                    "The 2026-07-28 stateless lifecycle does not use initialize or notifications/initialized.",
+                    "The 2026-07-28 stateless lifecycle does not use initialize or "
+                    "notifications/initialized.",
                 )
             params_value = message.get("params")
             if not _is_mapping(params_value):
-                add_issue(index, "MCP-STATELESS-002", "Client requests must include an object params.")
+                add_issue(
+                    index,
+                    "MCP-STATELESS-002",
+                    "Client requests must include an object params.",
+                )
             else:
                 meta = params_value.get("_meta")
                 if not _is_mapping(meta):
-                    add_issue(index, "MCP-STATELESS-003", "Client requests must include params._meta.")
+                    add_issue(
+                        index,
+                        "MCP-STATELESS-003",
+                        "Client requests must include params._meta.",
+                    )
                 else:
                     if meta.get("io.modelcontextprotocol/protocolVersion") != "2026-07-28":
                         add_issue(
@@ -252,7 +262,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "MCP-STATELESS-004",
                             "Request _meta must declare protocolVersion 2026-07-28.",
                         )
-                    if not _is_mapping(meta.get("io.modelcontextprotocol/clientCapabilities")):
+                    if not _is_mapping(
+                        meta.get("io.modelcontextprotocol/clientCapabilities")
+                    ):
                         add_issue(
                             index,
                             "MCP-STATELESS-005",
@@ -365,7 +377,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 add_issue(
                     index,
                     "MCP-STATELESS-007",
-                    "Successful 2026-07-28 results must declare resultType complete or input_required.",
+                    "Successful 2026-07-28 results must declare resultType "
+                    "complete or input_required.",
                 )
 
         if item.direction == "server" and "result" in message:
@@ -413,7 +426,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             add_issue(
                                 index,
                                 "MCP-TOOLS-004",
-                                "2026-07-28 tools/list result must include cacheScope public or private.",
+                                "2026-07-28 tools/list result must include cacheScope "
+                                "public or private.",
                             )
 
     for (direction, request_id), request_index in pending.items():
