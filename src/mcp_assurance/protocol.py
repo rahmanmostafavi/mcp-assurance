@@ -219,7 +219,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         has_error = "error" in message
         if has_method:
             if has_result or has_error:
-                add_issue(index, "JSONRPC-002", "A request or notification cannot contain result or error.")
+                add_issue(
+                    index,
+                    "JSONRPC-002",
+                    "A request or notification cannot contain result or error.",
+                )
             method = message.get("method")
             if not isinstance(method, str) or not method:
                 add_issue(index, "JSONRPC-003", "Request method must be a non-empty string.")
@@ -233,14 +237,22 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 else:
                     key = (item.direction, _id_key(request_id))
                     if key in pending:
-                        add_issue(index, "JSONRPC-006", "Request id is already outstanding in this direction.")
+                        add_issue(
+                            index,
+                            "JSONRPC-006",
+                            "Request id is already outstanding in this direction.",
+                        )
                     else:
                         pending[key] = index
         else:
             if "id" not in message or not _valid_id(message.get("id")):
                 add_issue(index, "JSONRPC-007", "Response must contain a valid request id.")
             if has_result == has_error:
-                add_issue(index, "JSONRPC-008", "Response must contain exactly one of result or error.")
+                add_issue(
+                    index,
+                    "JSONRPC-008",
+                    "Response must contain exactly one of result or error.",
+                )
             if has_error:
                 error = message.get("error")
                 if (
@@ -259,21 +271,37 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 opposite = "server" if item.direction == "client" else "client"
                 key = (opposite, _id_key(response_id))
                 if key not in pending:
-                    add_issue(index, "JSONRPC-010", "Response id does not match an outstanding request.")
+                    add_issue(
+                        index,
+                        "JSONRPC-010",
+                        "Response id does not match an outstanding request.",
+                    )
                 else:
                     del pending[key]
 
-        if item.direction == "client" and has_method:
-            if method == "tools/list" and (
+        if (
+            item.direction == "client"
+            and has_method
+            and method == "tools/list"
+            and (
                 initialized_notification_index is None
                 or index < initialized_notification_index
-            ):
-                add_issue(index, "MCP-LIFECYCLE-001", "tools/list was requested before initialization completed.")
+            )
+        ):
+            add_issue(
+                index,
+                "MCP-LIFECYCLE-001",
+                "tools/list was requested before initialization completed.",
+            )
 
         if item.direction == "server" and message.get("method") == "notifications/message":
             params = message.get("params")
             if not _is_mapping(params) or not isinstance(params.get("level"), str):
-                add_issue(index, "MCP-NOTIFY-001", "notifications/message must include a string level.")
+                add_issue(
+                    index,
+                    "MCP-NOTIFY-001",
+                    "notifications/message must include a string level.",
+                )
 
         if item.direction == "server" and "result" in message:
             request_index = next(
@@ -290,14 +318,22 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 result = message.get("result")
                 if request_method == "tools/list":
                     if not _is_mapping(result) or not isinstance(result.get("tools"), list):
-                        add_issue(index, "MCP-TOOLS-001", "tools/list result must contain a tools array.")
+                        add_issue(
+                            index,
+                            "MCP-TOOLS-001",
+                            "tools/list result must contain a tools array.",
+                        )
                     elif any(
                         not _is_mapping(tool)
                         or not isinstance(tool.get("name"), str)
                         or not _is_mapping(tool.get("inputSchema"))
                         for tool in result["tools"]
                     ):
-                        add_issue(index, "MCP-TOOLS-002", "Each listed tool must include name and inputSchema.")
+                        add_issue(
+                            index,
+                            "MCP-TOOLS-002",
+                            "Each listed tool must include name and inputSchema.",
+                        )
 
     for (direction, request_id), request_index in pending.items():
         add_issue(

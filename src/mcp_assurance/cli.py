@@ -48,6 +48,12 @@ _WORKSPACE_OPTION = typer.Option(
     dir_okay=True,
     help="Also inspect documented workspace-level MCP configuration locations.",
 )
+_TRANSCRIPT_ARGUMENT = typer.Argument(
+    ...,
+    exists=True,
+    dir_okay=False,
+    readable=True,
+)
 _BEFORE_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _AFTER_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _HOME_OPTION = typer.Option(
@@ -160,7 +166,7 @@ def scan(
 
 @app.command("protocol-validate")
 def protocol_validate(
-    transcript: Path = typer.Argument(..., exists=True, dir_okay=False, readable=True),
+    transcript: Path = _TRANSCRIPT_ARGUMENT,
     output: Path | None = _OUTPUT_OPTION,
 ) -> None:
     """Validate an offline MCP JSON-RPC transcript without connecting to a server."""
