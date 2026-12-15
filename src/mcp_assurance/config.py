@@ -154,10 +154,13 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         )
 
     transport = server.get("type")
+    allowed_types = {"stdio", "http", "sse"}
+    if config_format == "copilotBare":
+        allowed_types.add("local")
     if "type" in server and (
-        not isinstance(transport, str) or transport not in {"stdio", "http", "sse"}
+        not isinstance(transport, str) or transport not in allowed_types
     ):
-        invalid("type", "'stdio', 'http', or 'sse'")
+        invalid("type", "'stdio', 'http', or 'sse' (or 'local' in Copilot CLI bare format)")
 
     connection_type = server.get("transport")
     if "transport" in server and (
@@ -169,6 +172,8 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         invalid("type/transport", "matching connection types when both are supplied")
 
     effective_transport = transport or connection_type
+    if effective_transport == "local":
+        effective_transport = "stdio"
     has_command = "command" in server
     has_url = "url" in server
     if not has_command and not has_url:
@@ -247,7 +252,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         env = server["env"]
         if not isinstance(env, dict) or any(not isinstance(key, str) for key in env):
             invalid("env", "an object with string keys")
-        if config_format == "mcpServers":
+        if config_format in {"mcpServers", "copilotBare"}:
             if any(not isinstance(value, str) for value in env.values()):
                 invalid("env", "an object containing string values")
         elif any(
@@ -304,11 +309,20 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
     has_editor = "servers" in payload
     if has_portable and has_editor:
         raise ConfigParseError("Ambiguous configuration: both 'mcpServers' and 'servers' exist.")
-    if not has_portable and not has_editor:
-        raise ConfigParseError("Unsupported configuration: expected 'mcpServers' or 'servers'.")
-
-    key = "mcpServers" if has_portable else "servers"
-    raw_servers = payload[key]
+    if has_portable or has_editor:
+        key = "mcpServers" if has_portable else "servers"
+        raw_servers = payload[key]
+    elif payload and all(
+        isinstance(value, dict) and ("command" in value or "url" in value)
+        for value in payload.values()
+    ):
+        key = "copilotBare"
+        raw_servers = payload
+    else:
+        raise ConfigParseError(
+            "Unsupported configuration: expected 'mcpServers', 'servers', "
+            "or a documented Copilot CLI bare server map."
+        )
     if not isinstance(raw_servers, dict):
         raise ConfigParseError(f"'{key}' must be a JSON object.")
 
@@ -321,7 +335,7 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
 
     return ConfigDocument(
         source=source,
-        format="mcpServers" if has_portable else "servers",
+        format=key,
         servers=servers,
     )
 

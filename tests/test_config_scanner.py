@@ -20,6 +20,35 @@ def test_parses_editor_servers_format() -> None:
     assert document.format == "servers"
 
 
+def test_parses_copilot_cli_bare_project_server_map() -> None:
+    payload = {
+        "localTool": {
+            "type": "local",
+            "command": "node",
+            "args": ["server.js"],
+            "env": {"MODE": "test"},
+        },
+        "remoteTool": {
+            "type": "http",
+            "url": "https://example.test/mcp",
+            "tools": ["lookup"],
+        },
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.format == "copilotBare"
+    assert set(document.servers) == {"localTool", "remoteTool"}
+
+
+def test_rejects_copilot_bare_map_without_server_entries() -> None:
+    with pytest.raises(ConfigParseError, match="Unsupported configuration"):
+        parse_config_text('{"name": "not-an-mcp-server"}')
+
+
+def test_copilot_bare_map_rejects_local_type_for_remote_entry() -> None:
+    with pytest.raises(ConfigParseError, match="command"):
+        parse_config_text(json.dumps({"demo": {"type": "local", "url": "https://example.test"}}))
+
+
 def test_parses_vscode_style_jsonc_comments_and_trailing_commas() -> None:
     content = """
     {

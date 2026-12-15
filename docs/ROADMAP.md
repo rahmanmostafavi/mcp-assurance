@@ -16,7 +16,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Normalize server entries and detect supported transport patterns
 - [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
 - [x] Redact credential values and emit JSON reports
-- [x] Add initial portable and VS Code field-shape validation plus JSONC parsing
+- [x] Add initial portable, VS Code, and Copilot CLI field-shape validation plus JSONC parsing
 - [x] Add documented client-format validation profiles and regression fixtures
 - [ ] Pin a versioned schema snapshot for VS Code's runtime-defined `vscode://schemas/mcp` schema
 - [ ] Import and pin other client-published JSON Schemas when vendors publish stable machine-readable schemas
