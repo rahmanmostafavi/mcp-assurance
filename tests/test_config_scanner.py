@@ -179,6 +179,11 @@ def test_docker_named_volume_is_not_reported_as_host_access() -> None:
         ["run", "-v", "/:/host", "image"],
         ["run", "--volume", "/:/host", "image"],
         ["run", "--volume=/:/host", "image"],
+        ["run", "--mount", "type=bind,source=/,target=/host", "image"],
+        ["run", "--mount=type=bind,src=/,target=/host", "image"],
+        ["run", "-v", "/var/run/docker.sock:/var/run/docker.sock", "image"],
+        ["run", "--volume=/run/docker.sock:/run/docker.sock", "image"],
+        ["run", "--pid", "host", "image"],
         ["run", "--pid=host", "image"],
         ["run", "--privileged", "image"],
     ],
@@ -254,3 +259,16 @@ def test_rejects_malformed_client_specific_server_fields(
 ) -> None:
     with pytest.raises(ConfigParseError):
         parse_config_text(json.dumps({root: {"demo": entry}}))
+
+
+def test_docker_non_sensitive_bind_mount_is_not_reported() -> None:
+    payload = {
+        "mcpServers": {
+            "docker": {
+                "command": "docker",
+                "args": ["run", "--mount", "type=bind,source=/workspace/data,target=/data", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}

@@ -68,16 +68,45 @@ def _is_loopback_host(host: str) -> bool:
     return address.is_loopback
 
 
+def _is_sensitive_docker_mount(source: str) -> bool:
+    return source in {"/", "/var/run/docker.sock", "/run/docker.sock"}
+
+
 def _has_risky_docker_access(args: list[str]) -> bool:
     for index, argument in enumerate(args):
         if argument in {"--privileged", "--pid=host"}:
             return True
-        if argument in {"-v", "--volume"} and index + 1 < len(args):
-            source = args[index + 1].split(":", 1)[0]
-            if source == "/":
-                return True
-        if argument.startswith("--volume=/:"):
+        if argument == "--pid" and index + 1 < len(args) and args[index + 1] == "host":
             return True
+        if argument in {"-v", "--volume"} and index + 1 < len(args):
+            if _is_sensitive_docker_mount(args[index + 1].split(":", 1)[0]):
+                return True
+        if argument.startswith("--volume="):
+            mount = argument.removeprefix("--volume=")
+            if _is_sensitive_docker_mount(mount.split(":", 1)[0]):
+                return True
+        if argument == "--mount" and index + 1 < len(args):
+            mount_options = args[index + 1].split(",")
+            options = {
+                key.strip(): value.strip()
+                for item in mount_options
+                if "=" in item
+                for key, value in [item.split("=", 1)]
+            }
+            source = options.get("source", options.get("src", ""))
+            if options.get("type") == "bind" and _is_sensitive_docker_mount(source):
+                return True
+        if argument.startswith("--mount="):
+            mount_options = argument.removeprefix("--mount=").split(",")
+            options = {
+                key.strip(): value.strip()
+                for item in mount_options
+                if "=" in item
+                for key, value in [item.split("=", 1)]
+            }
+            source = options.get("source", options.get("src", ""))
+            if options.get("type") == "bind" and _is_sensitive_docker_mount(source):
+                return True
     return False
 
 
