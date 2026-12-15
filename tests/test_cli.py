@@ -154,3 +154,52 @@ def test_scan_severity_gate_rejects_invalid_threshold(tmp_path) -> None:
 
     assert result.exit_code == 2
     assert "Invalid severity threshold" in result.stdout
+
+
+def test_scan_command_applies_policy_file(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    policy = tmp_path / "policy.json"
+    config.write_text(
+        '{"mcpServers": {"demo": {"command": "sh", "args": ["-c", "run"]}}}',
+        encoding="utf-8",
+    )
+    policy.write_text(
+        '{"schema_version": 1, "fail_on_severity": "medium"}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(app, ["scan", str(config), "--policy", str(policy)])
+
+    assert result.exit_code == 1
+    assert "matched the scan policy" in result.stdout
+
+
+def test_scan_command_policy_can_fail_on_specific_rule_id(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    policy = tmp_path / "policy.json"
+    config.write_text(
+        '{"mcpServers": {"demo": {"command": "sh", "args": ["-c", "run"]}}}',
+        encoding="utf-8",
+    )
+    policy.write_text(
+        '{"schema_version": 1, "fail_on_rule_ids": ["MCP-CFG-002"]}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(app, ["scan", str(config), "--policy", str(policy)])
+
+    assert result.exit_code == 1
+
+
+def test_scan_command_rejects_combined_policy_and_severity_option(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    policy = tmp_path / "policy.json"
+    config.write_text('{"mcpServers": {}}', encoding="utf-8")
+    policy.write_text('{"schema_version": 1}', encoding="utf-8")
+
+    result = CliRunner().invoke(
+        app, ["scan", str(config), "--policy", str(policy), "--fail-on-severity", "high"]
+    )
+
+    assert result.exit_code == 2
+    assert "Use either --policy" in result.stdout

@@ -30,7 +30,7 @@ JSON remains the default output format. SARIF output includes stable rule identi
 uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif --fail-on-severity high
 ```
 
-The threshold accepts `info`, `low`, `medium`, `high`, or `critical`; findings at or above the selected level return exit code **1**. Invalid thresholds return **2**. Without the option, scanning remains report-only.
+The threshold accepts `info`, `low`, `medium`, `high`, or `critical`; findings at or above the selected level return exit code **1**. Invalid thresholds return **2**. For repeatable team settings, use a versioned JSON policy with `--policy examples/policy.json`. Policies can combine a severity threshold with explicit blocking rule IDs. See [Scan Policy Files](docs/POLICY.md). Without either option, scanning remains report-only.
 
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 

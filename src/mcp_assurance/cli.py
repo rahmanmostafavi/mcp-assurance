@@ -18,6 +18,7 @@ from mcp_assurance.inventory import (
     load_manifest,
     load_snapshot,
 )
+from mcp_assurance.policy import PolicyParseError, load_policy
 from mcp_assurance.reporting import to_sarif
 from mcp_assurance.scanner import scan_file
 
@@ -74,8 +75,16 @@ def scan(
     fail_on_severity: str | None = typer.Option(
         None,
         "--fail-on-severity",
-        help="Exit with code 1 when findings meet or exceed: info, low, medium, high, critical.",
+        help="Exit with code 1 when findings meet or exceed a severity threshold.",
         case_sensitive=False,
+    ),
+    policy_file: Path | None = typer.Option(
+        None,
+        "--policy",
+        exists=True,
+        dir_okay=False,
+        readable=True,
+        help="Load a versioned JSON scan policy file.",
     ),
 ) -> None:
     """Statically assess one MCP JSON configuration file."""
@@ -87,6 +96,19 @@ def scan(
             "[red]Invalid severity threshold. Choose info, low, medium, high, or critical.[/red]"
         )
         raise typer.Exit(code=2)
+
+    if threshold is not None and policy_file is not None:
+        console.print("[red]Use either --policy or --fail-on-severity, not both.[/red]")
+        raise typer.Exit(code=2)
+
+    policy = None
+    if policy_file is not None:
+        try:
+            policy = load_policy(policy_file)
+        except PolicyParseError as exc:
+            console.print(f"[red]Policy error:[/red] {exc}")
+            raise typer.Exit(code=2) from exc
+        threshold = policy.fail_on_severity.value if policy.fail_on_severity else None
 
     if normalized_format not in {"json", "sarif"}:
         console.print("[red]Unsupported report format. Choose 'json' or 'sarif'.[/red]")
@@ -110,19 +132,22 @@ def scan(
     else:
         typer.echo(report)
 
-    if threshold is not None:
-        threshold_index = severity_order.index(threshold)
-        blocking = [
-            finding
-            for finding in result.findings
-            if severity_order.index(finding.severity.value) >= threshold_index
-        ]
-        if blocking:
-            console.print(
-                f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) "
-                f"meet or exceed severity '{threshold}'."
-            )
-            raise typer.Exit(code=1)
+    threshold_index = severity_order.index(threshold) if threshold is not None else None
+    blocked_rule_ids = set(policy.fail_on_rule_ids) if policy is not None else set()
+    blocking = [
+        finding
+        for finding in result.findings
+        if finding.rule_id in blocked_rule_ids
+        or (
+            threshold_index is not None
+            and severity_order.index(finding.severity.value) >= threshold_index
+        )
+    ]
+    if blocking:
+        console.print(
+            f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) matched the scan policy."
+        )
+        raise typer.Exit(code=1)
 
 
 @app.command()

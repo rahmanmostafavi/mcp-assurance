@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "fail_on_severity": "high",
+  "fail_on_rule_ids": []
+}
