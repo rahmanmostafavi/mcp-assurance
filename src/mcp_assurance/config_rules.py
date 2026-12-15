@@ -11,10 +11,19 @@ from mcp_assurance.config import ConfigDocument
 from mcp_assurance.models import Finding, Severity
 
 _SECRET_KEY = re.compile(
-    r"(?:TOKEN|API[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY)",
+    r"(?:TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY|"
+    r"AUTHORIZATION|CREDENTIALS?|COOKIE)",
     re.IGNORECASE,
 )
-_PLACEHOLDER = re.compile(r"^(?:\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$")
+_HEADER_SECRET_KEY = re.compile(
+    r"^(?:authorization|proxy-authorization|api-key|x-api-key|x-auth-token|"
+    r"x-access-token|cookie|set-cookie)$",
+    re.IGNORECASE,
+)
+_PLACEHOLDER = re.compile(
+    r"^(?:(?:bearer|basic)\\s+)?(?:\\$\\{[^}]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$",
+    re.IGNORECASE,
+)
 _SHELL_NAMES = {"sh", "bash", "zsh", "fish", "pwsh", "powershell", "cmd", "cmd.exe"}
 _SHELL_SWITCHES = {"-c", "-command", "/c", "/k"}
 
@@ -141,6 +150,33 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         (
                             "Use a secret store or environment-variable reference; "
                             "never commit credentials."
+                        ),
+                    )
+
+        headers = server.get("headers")
+        if isinstance(headers, dict):
+            for key, value in sorted(headers.items(), key=lambda item: str(item[0])):
+                if (
+                    isinstance(key, str)
+                    and _HEADER_SECRET_KEY.fullmatch(key)
+                    and isinstance(value, str)
+                    and value.strip()
+                    and not _PLACEHOLDER.fullmatch(value.strip())
+                ):
+                    yield _finding(
+                        "MCP-CFG-005",
+                        "Potential hard-coded credential in HTTP header",
+                        (
+                            "A credential-bearing HTTP header contains a literal value. "
+                            "The value is intentionally not included in evidence or reports."
+                        ),
+                        Severity.HIGH,
+                        0.99,
+                        asset,
+                        [f"header '{key}' has a non-empty literal value; value redacted."],
+                        (
+                            "Use OAuth or a secret reference supplied through the host "
+                            "environment. Do not commit literal authorization headers or API keys."
                         ),
                     )
 
