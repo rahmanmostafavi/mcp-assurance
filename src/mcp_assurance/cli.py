@@ -19,7 +19,7 @@ from mcp_assurance.inventory import (
     load_snapshot,
 )
 from mcp_assurance.policy import PolicyParseError, load_policy
-from mcp_assurance.reporting import to_sarif
+from mcp_assurance.reporting import to_html, to_sarif
 from mcp_assurance.scanner import scan_file
 
 app = typer.Typer(
@@ -77,7 +77,7 @@ def scan(
     report_format: str = typer.Option(
         "json",
         "--format",
-        help="Report format: json or sarif.",
+        help="Report format: json, sarif, or html.",
         case_sensitive=False,
     ),
     fail_on_severity: str | None = typer.Option(
@@ -111,8 +111,8 @@ def scan(
             raise typer.Exit(code=2) from exc
         threshold = policy.fail_on_severity.value if policy.fail_on_severity else None
 
-    if normalized_format not in {"json", "sarif"}:
-        console.print("[red]Unsupported report format. Choose 'json' or 'sarif'.[/red]")
+    if normalized_format not in {"json", "sarif", "html"}:
+        console.print("[red]Unsupported report format. Choose 'json', 'sarif', or 'html'.[/red]")
         raise typer.Exit(code=2)
 
     try:
@@ -121,8 +121,11 @@ def scan(
         console.print(f"[red]Configuration error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
-    payload = to_sarif(result) if normalized_format == "sarif" else result.model_dump(mode="json")
-    report = json.dumps(payload, indent=2, ensure_ascii=False)
+    if normalized_format == "html":
+        report = to_html(result)
+    else:
+        payload = to_sarif(result) if normalized_format == "sarif" else result.model_dump(mode="json")
+        report = json.dumps(payload, indent=2, ensure_ascii=False)
     if output is not None:
         try:
             output.write_text(report + "\n", encoding="utf-8")

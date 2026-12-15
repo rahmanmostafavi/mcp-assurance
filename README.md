@@ -24,7 +24,13 @@ Export static scan results as SARIF 2.1.0 for code-scanning and security-reporti
 uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif
 ```
 
-JSON remains the default output format. SARIF output includes stable rule identifiers, severity, affected artifact, evidence, confidence, and remediation guidance. A severity policy can fail CI while preserving the report:
+JSON remains the default output format. SARIF output includes stable rule identifiers, severity, affected artifact, evidence, confidence, and remediation guidance. A self-contained HTML report is also available for sharing and review:
+
+```bash
+uv run mcp-assurance scan path/to/mcp-config.json --format html --output report.html
+```
+
+The HTML renderer escapes configuration-derived content and does not load external scripts, stylesheets, fonts, or images. A severity policy can fail CI while preserving the report:
 
 ```bash
 uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif --fail-on-severity high
@@ -87,6 +93,7 @@ uv sync --all-groups
 uv run mcp-assurance --help
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif --output report.sarif
+uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format html --output report.html
 uv run mcp-assurance inventory tests/fixtures/inventory-minimal.json --output baseline.json
 uv run mcp-assurance diff baseline.json current.json --output drift.json
 uv run pytest

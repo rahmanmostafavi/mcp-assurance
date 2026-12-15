@@ -1,7 +1,7 @@
 import json
 
 from mcp_assurance.models import Finding, ScanResult, Severity
-from mcp_assurance.reporting import to_sarif
+from mcp_assurance.reporting import to_html, to_sarif
 
 
 def test_sarif_report_contains_rules_results_and_evidence() -> None:
@@ -81,3 +81,42 @@ def test_sarif_severity_mapping() -> None:
         )
         result = ScanResult(scanner_version="0.1.0", target="fixture.json", findings=[finding])
         assert to_sarif(result)["runs"][0]["results"][0]["level"] == expected
+
+
+def test_html_report_contains_findings_and_escapes_untrusted_content() -> None:
+    finding = Finding(
+        rule_id="MCP-CFG-001",
+        title='<script>alert("x")</script>',
+        description="A credential-like value is configured literally.",
+        severity=Severity.HIGH,
+        confidence=0.95,
+        asset='config"<img src=x>',
+        evidence=["Environment key: API_TOKEN", "<script>bad()</script>"],
+        remediation="Use a secret store.",
+        references=["https://example.com/security"],
+    )
+    result = ScanResult(
+        scanner_version="0.1.0",
+        target='workspace"<svg onload=alert(1)>',
+        findings=[finding],
+        checks_run=4,
+    )
+
+    report = to_html(result)
+
+    assert "<!doctype html>" in report
+    assert "MCP-CFG-001" in report
+    assert "&lt;script&gt;" in report
+    assert "&lt;img" in report
+    assert "&lt;svg" in report
+    assert '<script>alert("x")</script>' not in report
+    assert 'href="https://example.com/security"' in report
+
+
+def test_html_report_handles_empty_findings() -> None:
+    result = ScanResult(scanner_version="0.1.0", target="empty.json")
+
+    report = to_html(result)
+
+    assert "No findings were detected." in report
+    assert "Findings</strong><br>0" in report
