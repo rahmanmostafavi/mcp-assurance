@@ -146,3 +146,45 @@ def test_large_integer_request_ids_do_not_overflow() -> None:
 
     assert not result.valid
     assert any(issue.code == "JSONRPC-011" for issue in result.issues)
+
+
+
+def test_valid_stateless_2026_transcript() -> None:
+    fixture = Path("tests/fixtures/protocol-stateless-valid.json")
+    result = validate_transcript(load_transcript(fixture))
+
+    assert result.valid
+    assert result.messages_checked == 2
+    assert result.issues == ()
+
+
+def test_stateless_request_requires_metadata_and_result_type() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/list",
+                        "params": {},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": 1, "result": {"tools": []}},
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    codes = {issue.code for issue in result.issues}
+    assert "MCP-STATELESS-003" in codes
+    assert "MCP-STATELESS-007" in codes
+    assert "MCP-TOOLS-003" in codes
+    assert "MCP-TOOLS-004" in codes

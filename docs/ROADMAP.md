@@ -28,7 +28,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [ ] Explain integrity drift without assuming every change is malicious
 
 ## 0.4 — Controlled protocol testing
-- [x] Add offline MCP JSON-RPC transcript validation for initialization and selected tool-list flows
+- [x] Add offline MCP JSON-RPC transcript validation for legacy 2025-11-25 and stateless 2026-07-28 lifecycles
 - [ ] Pin supported MCP specification revisions and SDK compatibility matrix
 - [ ] Add opt-in, non-destructive protocol checks
 - [ ] Add bounded timeouts, target allowlists, and explicit network disclosure

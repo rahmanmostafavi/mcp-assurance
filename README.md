@@ -50,7 +50,7 @@ Validate captured MCP JSON-RPC exchanges and the initialization lifecycle withou
 uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json --output protocol-report.json
 ```
 
-The versioned transcript format checks JSON-RPC 2.0 message shapes, request/response ID pairing, the MCP initialize/initialized lifecycle, and selected tools/list result structures. Exit code **0** means the transcript passed these checks, **1** means protocol issues were found, and **2** means the transcript or report could not be processed. This is offline evidence validation, not a live protocol compatibility certification.
+The versioned transcript format checks JSON-RPC 2.0 message shapes, request/response ID pairing, both the legacy 2025-11-25 initialize/initialized lifecycle and the stateless 2026-07-28 request metadata/result conventions, plus selected tools/list result structures. Exit code **0** means the transcript passed these checks, **1** means protocol issues were found, and **2** means the transcript or report could not be processed. This is offline evidence validation, not a live protocol compatibility certification.
 
 See [Protocol Transcript Validation](docs/PROTOCOL_TESTING.md) for the transcript contract and scope.
 
