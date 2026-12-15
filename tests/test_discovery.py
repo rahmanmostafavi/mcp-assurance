@@ -89,3 +89,21 @@ def test_missing_files_are_not_reported(tmp_path: Path) -> None:
 def test_unknown_platform_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Unsupported platform"):
         discover_config_paths(tmp_path, platform="plan9", environ={})
+
+
+
+def test_does_not_follow_symlinked_parent_outside_boundary(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = outside / "mcp.json"
+    target.write_text("{}", encoding="utf-8")
+    home.mkdir()
+    try:
+        (home / ".cursor").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("Directory symlinks are unavailable on this platform")
+
+    found = discover_config_paths(home, platform="linux", environ={})
+
+    assert all(path != target.resolve() for _, path in found)

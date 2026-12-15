@@ -16,15 +16,15 @@ def discover_config_paths(
 ) -> list[tuple[str, Path]]:
     """Return existing, documented candidate files without recursive searching."""
     env = os.environ if environ is None else environ
-    candidates: list[tuple[str, Path]] = []
+    candidates: list[tuple[str, Path, Path]] = []
 
     if platform == "win32":
         appdata = env.get("APPDATA")
         if appdata:
             claude_path = Path(appdata) / "Claude" / "claude_desktop_config.json"
-            candidates.append(("Claude Desktop", claude_path))
-        candidates.append(("Cursor (global)", home / ".cursor" / "mcp.json"))
-        candidates.append(("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"))
+            candidates.append(("Claude Desktop", claude_path, Path(appdata)))
+        candidates.append(("Cursor (global)", home / ".cursor" / "mcp.json", home))
+        candidates.append(("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home))
     elif platform == "darwin":
         claude_path = home.joinpath(
             "Library",
@@ -34,16 +34,16 @@ def discover_config_paths(
         )
         candidates.extend(
             [
-                ("Claude Desktop", claude_path),
-                ("Cursor (global)", home / ".cursor" / "mcp.json"),
-                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"),
+                ("Claude Desktop", claude_path, home),
+                ("Cursor (global)", home / ".cursor" / "mcp.json", home),
+                ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json", home),
             ]
         )
     elif platform.startswith("linux"):
         xdg_config = Path(env.get("XDG_CONFIG_HOME", str(home / ".config")))
         candidates.extend(
             [
-                ("Claude Desktop", xdg_config / "Claude" / "claude_desktop_config.json"),
+                ("Claude Desktop", xdg_config / "Claude" / "claude_desktop_config.json", xdg_config),
                 ("Cursor (global)", home / ".cursor" / "mcp.json"),
                 ("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"),
             ]
@@ -53,24 +53,26 @@ def discover_config_paths(
 
     copilot_home = env.get("COPILOT_HOME")
     copilot_dir = Path(copilot_home) if copilot_home else home / ".copilot"
-    candidates.append(("GitHub Copilot CLI", copilot_dir / "mcp-config.json"))
+    candidates.append(("GitHub Copilot CLI", copilot_dir / "mcp-config.json", copilot_dir))
 
     if workspace is not None:
         candidates.extend(
             [
-                ("Cursor (workspace)", workspace / ".cursor" / "mcp.json"),
-                ("VS Code (workspace)", workspace / ".vscode" / "mcp.json"),
+                ("Cursor (workspace)", workspace / ".cursor" / "mcp.json", workspace),
+                ("VS Code (workspace)", workspace / ".vscode" / "mcp.json", workspace),
             ]
         )
 
     discovered: list[tuple[str, Path]] = []
     seen: set[Path] = set()
-    for client, candidate in candidates:
+    for client, candidate, boundary in candidates:
         try:
             if candidate.is_symlink() or not candidate.is_file():
                 continue
+            resolved_boundary = boundary.resolve(strict=True)
             resolved = candidate.resolve(strict=True)
-        except OSError:
+            resolved.relative_to(resolved_boundary)
+        except (OSError, ValueError):
             continue
         if resolved in seen:
             continue

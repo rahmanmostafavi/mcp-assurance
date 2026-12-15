@@ -61,3 +61,8 @@ A successful scan means the file was parsed and the configured static rules ran;
 - No environment interpolation or secret-store integration.
 - No live endpoint checks, TLS validation, process execution, or protocol handshake.
 - Findings are indicators for review, not proof of exploitability.
+
+
+## Discovery boundaries
+
+The `discover` command checks only documented candidate locations; it does not recursively search disks. Each candidate is resolved and required to remain within its configured root (home, APPDATA, XDG_CONFIG_HOME, COPILOT_HOME, or the explicitly supplied workspace). A candidate whose resolved path escapes that boundary through a symlink is skipped. Discovery remains read-only and does not execute configured commands.
