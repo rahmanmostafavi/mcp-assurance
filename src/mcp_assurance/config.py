@@ -176,8 +176,10 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     if transport is not None and connection_type is not None and transport != connection_type:
         invalid("type/transport", "matching connection types when both are supplied")
 
-    effective_transport = transport or connection_type or (
-        "stdio" if "command" in server else "http" if "url" in server else None
+    effective_transport = (
+        transport
+        or connection_type
+        or ("stdio" if "command" in server else "http" if "url" in server else None)
     )
     if effective_transport == "local":
         effective_transport = "stdio"
@@ -298,10 +300,8 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 if isinstance(watch, str):
                     if not watch.strip():
                         invalid("dev.watch", "a non-empty glob string or array of glob strings")
-                elif (
-                    not isinstance(watch, list)
-                    or not watch
-                    or any(not isinstance(item, str) or not item.strip() for item in watch)
+                elif not isinstance(watch, list) or not watch or any(
+                    not isinstance(item, str) or not item.strip() for item in watch
                 ):
                     invalid("dev.watch", "a non-empty glob string or array of glob strings")
             if "debug" in dev:
