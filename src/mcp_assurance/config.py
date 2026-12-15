@@ -290,9 +290,10 @@ def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False
     for item in value:
         if isinstance(item, str):
             continue
-        if allow_objects and isinstance(item, dict):
-            if isinstance(item.get("label"), str) and isinstance(item.get("value"), str):
-                continue
+        if allow_objects and isinstance(item, dict) and isinstance(
+            item.get("label"), str
+        ) and isinstance(item.get("value"), str):
+            continue
         raise ConfigParseError(f"VS Code '{field}' contains an invalid item.")
 
 
@@ -312,7 +313,9 @@ def _validate_sandbox(value: Any, *, server_scope: bool) -> None:
             raise ConfigParseError(f"VS Code sandbox '{section}' must be an object.")
         for field, entries in rules.items():
             if field not in allowed:
-                raise ConfigParseError(f"VS Code sandbox '{section}.{field}' is invalid in this scope.")
+                raise ConfigParseError(
+                    f"VS Code sandbox '{section}.{field}' is invalid in this scope."
+                )
             _validate_string_list(entries, f"sandbox.{section}.{field}")
     if set(value) - {"filesystem", "network"}:
         raise ConfigParseError("VS Code sandbox contains an unsupported section.")
