@@ -290,9 +290,12 @@ def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False
     for item in value:
         if isinstance(item, str):
             continue
-        if allow_objects and isinstance(item, dict) and isinstance(
-            item.get("label"), str
-        ) and isinstance(item.get("value"), str):
+        if (
+            allow_objects
+            and isinstance(item, dict)
+            and isinstance(item.get("label"), str)
+            and isinstance(item.get("value"), str)
+        ):
             continue
         raise ConfigParseError(f"VS Code '{field}' contains an invalid item.")
 
@@ -339,9 +342,7 @@ def _validate_vscode_inputs(value: Any) -> list[dict[str, Any]]:
         if input_type in {"promptString", "pickString"} and not isinstance(
             item.get("description"), str
         ):
-            raise ConfigParseError(
-                f"VS Code input '{input_id}' requires a description."
-            )
+            raise ConfigParseError(f"VS Code input '{input_id}' requires a description.")
         if input_type == "promptString":
             if "default" in item and not isinstance(item["default"], str):
                 raise ConfigParseError("VS Code promptString default must be a string.")

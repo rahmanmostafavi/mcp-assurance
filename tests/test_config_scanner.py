@@ -543,6 +543,4 @@ def test_server_sandbox_accepts_allow_rules() -> None:
         }
     }
     document = parse_config_text(json.dumps(payload))
-    assert document.servers["demo"]["sandbox"]["filesystem"]["allowWrite"] == [
-        "${workspaceFolder}"
-    ]
+    assert document.servers["demo"]["sandbox"]["filesystem"]["allowWrite"] == ["${workspaceFolder}"]
