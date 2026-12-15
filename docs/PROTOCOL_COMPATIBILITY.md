@@ -11,7 +11,6 @@ MCP Assurance currently validates offline JSON-RPC transcript data for two expli
 
 ## SDK compatibility matrix
 
-<badge not used in docs>
 
 No MCP SDK has been certified or compatibility-tested by this project yet. The CI matrix currently validates MCP Assurance itself on Python 3.12 and 3.13 across Ubuntu and Windows; it does not test the TypeScript, Python, C#, Go, Java, or Kotlin MCP SDKs.
 
