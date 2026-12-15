@@ -189,8 +189,10 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         ):
             invalid("url", "an absolute HTTP(S) URL without embedded credentials")
         try:
-            parsed_url.port
+            port = parsed_url.port
         except ValueError:
+            invalid("url", "an absolute HTTP(S) URL with a valid port")
+        if port is not None and not 1 <= port <= 65535:
             invalid("url", "an absolute HTTP(S) URL with a valid port")
 
     for field in ("command", "cwd", "url", "envFile", "oauthClientId"):
