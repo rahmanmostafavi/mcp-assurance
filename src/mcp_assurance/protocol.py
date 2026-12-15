@@ -262,9 +262,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "MCP-STATELESS-004",
                             "Request _meta must declare protocolVersion 2026-07-28.",
                         )
-                    if not _is_mapping(
-                        meta.get("io.modelcontextprotocol/clientCapabilities")
-                    ):
+                    if not _is_mapping(meta.get("io.modelcontextprotocol/clientCapabilities")):
                         add_issue(
                             index,
                             "MCP-STATELESS-005",

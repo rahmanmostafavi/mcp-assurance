@@ -148,7 +148,6 @@ def test_large_integer_request_ids_do_not_overflow() -> None:
     assert any(issue.code == "JSONRPC-011" for issue in result.issues)
 
 
-
 def test_valid_stateless_2026_transcript() -> None:
     fixture = Path("tests/fixtures/protocol-stateless-valid.json")
     result = validate_transcript(load_transcript(fixture))
