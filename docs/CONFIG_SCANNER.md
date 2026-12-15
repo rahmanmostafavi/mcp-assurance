@@ -62,7 +62,7 @@ A successful scan means the file was parsed and the configured static rules ran;
 - YAML, TOML, application-specific settings databases, and VS Code user-profile paths are not supported.
 - No environment interpolation or secret-store integration.
 - No live endpoint checks, TLS validation, process execution, or protocol handshake.
-- Findings are indicators for review, not proof of exploitability.
+- Findings are indicators for review, not proof of exploitability. Regression fixtures cover secret placeholders, loopback HTTP endpoints, direct commands without shell command-string switches, named Docker volumes, and non-sensitive bind mounts.
 
 
 ## Discovery boundaries

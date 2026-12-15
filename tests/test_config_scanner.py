@@ -277,3 +277,20 @@ def test_docker_non_sensitive_bind_mount_is_not_reported() -> None:
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    ("command", "args"),
+    [
+        ("python", ["-c", "print('not a shell')"]),
+        ("bash", ["server.sh"]),
+        ("pwsh", ["-File", "server.ps1"]),
+    ],
+)
+def test_direct_commands_without_shell_string_switch_are_not_reported(
+    command: str,
+    args: list[str],
+) -> None:
+    payload = {"mcpServers": {"demo": {"command": command, "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-002" not in {item.rule_id for item in findings}

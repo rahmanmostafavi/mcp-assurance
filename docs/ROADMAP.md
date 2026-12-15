@@ -19,7 +19,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add initial portable and VS Code field-shape validation plus JSONC parsing
 - [ ] Expand to versioned, client-published JSON Schemas and schema conformance fixtures
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
-- [ ] Expand rule corpus with reviewed false-positive fixtures
+- [x] Add reviewed false-positive fixtures for secret placeholders, local HTTP, shell invocation, and Docker mounts
 
 ## 0.3 — Inventory and integrity
 - [x] Define an offline manifest for tools, resources, prompts, and capabilities
