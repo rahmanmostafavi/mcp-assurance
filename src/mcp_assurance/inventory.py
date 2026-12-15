@@ -151,9 +151,7 @@ def build_snapshot(manifest: InventoryManifest) -> InventorySnapshot:
             InventoryEntry(
                 name=item.name,
                 description=item.description,
-                schema_digest=_digest(
-                    {"input": item.input_schema, "output": item.output_schema}
-                ),
+                schema_digest=_digest({"input": item.input_schema, "output": item.output_schema}),
             )
             for item in sorted(server.tools, key=lambda entry: entry.name)
         ]
@@ -310,6 +308,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
 
     def sort_key(item: DriftChange) -> tuple[str, str, str]:
         return (item.server, item.category, item.name)
+
     return InventoryDiff(
         added=sorted(added, key=sort_key),
         removed=sorted(removed, key=sort_key),
