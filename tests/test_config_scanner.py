@@ -94,7 +94,11 @@ def test_secret_value_is_never_in_finding() -> None:
     ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"],
 )
 def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> None:
-    payload = {"mcpServers": {"demo": {"env": {"API_KEY": placeholder}}}}
+    payload = {
+        "mcpServers": {
+            "demo": {"command": "python", "env": {"API_KEY": placeholder}}
+        }
+    }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
@@ -338,8 +342,14 @@ def test_accepts_remote_http_url_without_explicit_transport_type() -> None:
 @pytest.mark.parametrize(
     ("entry", "message"),
     [
-        ({"command": "python", "transport": "http"}, "type/transport"),
-        ({"url": "https://example.test/mcp", "transport": "stdio"}, "type/transport"),
+        (
+            {"type": "stdio", "transport": "http", "command": "python"},
+            "type/transport",
+        ),
+        (
+            {"type": "http", "transport": "stdio", "url": "https://example.test/mcp"},
+            "type/transport",
+        ),
         ({"url": "https://example.test/mcp", "transport": "grpc"}, "transport"),
         ({"disabled": "false", "command": "python"}, "disabled"),
         ({"disabledTools": "delete", "command": "python"}, "disabledTools"),
