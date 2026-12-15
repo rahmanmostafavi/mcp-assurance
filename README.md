@@ -24,7 +24,13 @@ Export static scan results as SARIF 2.1.0 for code-scanning and security-reporti
 uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif
 ```
 
-JSON remains the default output format. SARIF output includes stable rule identifiers, severity, affected artifact, evidence, confidence, and remediation guidance.
+JSON remains the default output format. SARIF output includes stable rule identifiers, severity, affected artifact, evidence, confidence, and remediation guidance. A severity policy can fail CI while preserving the report:
+
+```bash
+uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif --fail-on-severity high
+```
+
+The threshold accepts `info`, `low`, `medium`, `high`, or `critical`; findings at or above the selected level return exit code **1**. Invalid thresholds return **2**. Without the option, scanning remains report-only.
 
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 

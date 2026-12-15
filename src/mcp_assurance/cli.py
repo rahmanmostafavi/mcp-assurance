@@ -71,9 +71,23 @@ def scan(
         help="Report format: json or sarif.",
         case_sensitive=False,
     ),
+    fail_on_severity: str | None = typer.Option(
+        None,
+        "--fail-on-severity",
+        help="Exit with code 1 when findings meet or exceed: info, low, medium, high, critical.",
+        case_sensitive=False,
+    ),
 ) -> None:
     """Statically assess one MCP JSON configuration file."""
     normalized_format = report_format.lower()
+    severity_order = ["info", "low", "medium", "high", "critical"]
+    threshold = fail_on_severity.lower() if fail_on_severity else None
+    if threshold is not None and threshold not in severity_order:
+        console.print(
+            "[red]Invalid severity threshold. Choose info, low, medium, high, or critical.[/red]"
+        )
+        raise typer.Exit(code=2)
+
     if normalized_format not in {"json", "sarif"}:
         console.print("[red]Unsupported report format. Choose 'json' or 'sarif'.[/red]")
         raise typer.Exit(code=2)
@@ -95,6 +109,20 @@ def scan(
         console.print(f"{normalized_format.upper()} report written to {output}")
     else:
         typer.echo(report)
+
+    if threshold is not None:
+        threshold_index = severity_order.index(threshold)
+        blocking = [
+            finding
+            for finding in result.findings
+            if severity_order.index(finding.severity.value) >= threshold_index
+        ]
+        if blocking:
+            console.print(
+                f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) "
+                f"meet or exceed severity '{threshold}'."
+            )
+            raise typer.Exit(code=1)
 
 
 @app.command()

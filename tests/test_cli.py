@@ -115,3 +115,42 @@ def test_diff_invalid_snapshot_keeps_error_exit_code_two(tmp_path) -> None:
 
     result = CliRunner().invoke(app, ["diff", str(before), str(after), "--fail-on-drift"])
     assert result.exit_code == 2
+
+
+def test_scan_severity_gate_fails_at_or_above_threshold(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    output = tmp_path / "report.json"
+    config.write_text(
+        '{"mcpServers": {"demo": {"command": "sh", "args": ["-c", "run"]}}}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        app, ["scan", str(config), "--fail-on-severity", "medium", "--output", str(output)]
+    )
+
+    assert result.exit_code == 1
+    assert output.exists()
+    assert "Policy gate failed" in result.stdout
+
+
+def test_scan_severity_gate_passes_when_findings_are_below_threshold(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    config.write_text(
+        '{"mcpServers": {"demo": {"command": "node", "args": ["server.js"]}}}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(app, ["scan", str(config), "--fail-on-severity", "critical"])
+
+    assert result.exit_code == 0
+
+
+def test_scan_severity_gate_rejects_invalid_threshold(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    config.write_text('{"mcpServers": {}}', encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["scan", str(config), "--fail-on-severity", "urgent"])
+
+    assert result.exit_code == 2
+    assert "Invalid severity threshold" in result.stdout

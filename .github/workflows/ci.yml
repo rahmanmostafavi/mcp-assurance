@@ -51,4 +51,6 @@ jobs:
         run: uv run pytest --cov=mcp_assurance --cov-report=term-missing
 
       - name: CLI smoke test
-        run: uv run mcp-assurance version
+        run: |
+          uv run mcp-assurance version
+          uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif

@@ -35,7 +35,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 
 ## 0.5 — CI policy and reporting
 - [x] SARIF 2.1.0 output for static configuration findings
-- [ ] Configurable severity thresholds and CI exit codes
+- [x] Configurable severity thresholds and CI exit codes
 - [ ] HTML report with evidence and remediation
 - [ ] GitHub Actions example and reusable workflow
 
