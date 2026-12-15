@@ -426,3 +426,46 @@ def test_editor_managed_remote_server_can_omit_optional_type() -> None:
         json.dumps({"servers": {"demo": {"url": "https://example.test/mcp"}}})
     )
     assert document.servers["demo"]["url"] == "https://example.test/mcp"
+
+ 
+def test_parses_vscode_root_inputs_and_sandbox_rules() -> None:
+    payload = {
+        "servers": {"demo": {"type": "stdio", "command": "python"}},
+        "inputs": [
+            {"type": "promptString", "id": "token", "description": "API token", "password": True},
+            {"type": "pickString", "id": "environment", "description": "Environment", "options": ["dev", {"label": "Production", "value": "prod"}], "default": "dev"},
+            {"type": "command", "id": "account", "command": "extension.getAccount", "args": {"x": 1}},
+        ],
+        "sandbox": {"filesystem": {"denyRead": ["${userHome}/.ssh"]}, "network": {"deniedDomains": ["example.org"]}},
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert [item["id"] for item in document.inputs] == ["token", "environment", "account"]
+    assert document.sandbox == payload["sandbox"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({"servers": {}, "inputs": {}}, "inputs"),
+        ({"servers": {}, "inputs": [{"type": "promptString", "id": "x"}]}, "description"),
+        ({"servers": {}, "inputs": [{"type": "promptString", "id": "x", "description": "A"}, {"type": "command", "id": "x", "command": "a"}]}, "unique"),
+        ({"servers": {}, "inputs": [{"type": "pickString", "id": "x", "description": "A", "options": [1]}]}, "options"),
+        ({"servers": {}, "sandbox": {"filesystem": {"allowWrite": ["/tmp"]}}}, "allowWrite"),
+        ({"servers": {}, "sandbox": {"network": {"allowedDomains": ["example.org"]}}}, "allowedDomains"),
+    ],
+)
+def test_rejects_malformed_vscode_root_options(payload: dict[str, object], message: str) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps(payload))
+
+
+def test_rejects_editor_only_root_options_in_portable_format() -> None:
+    payload = {"mcpServers": {"demo": {"command": "python"}}, "inputs": []}
+    with pytest.raises(ConfigParseError, match="editor-only"):
+        parse_config_text(json.dumps(payload))
+
+
+def test_server_sandbox_accepts_allow_rules() -> None:
+    payload = {"servers": {"demo": {"type": "stdio", "command": "python", "sandboxEnabled": True, "sandbox": {"filesystem": {"allowWrite": ["${workspaceFolder}"]}, "network": {"allowedDomains": ["api.example.org"]}}}}}
+    document = parse_config_text(json.dumps(payload))
+    assert document.servers["demo"]["sandbox"]["filesystem"]["allowWrite"] == ["${workspaceFolder}"]

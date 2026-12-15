@@ -19,6 +19,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add initial portable, VS Code, and Copilot CLI field-shape validation plus JSONC parsing
 - [x] Add documented client-format validation profiles and regression fixtures
 - [x] Add stable parser profile IDs, source revisions, and schema-status metadata
+- [x] Validate VS Code editor-managed root inputs and sandbox rule scopes
 - [ ] Pin a versioned schema snapshot for VS Code's runtime-defined `vscode://schemas/mcp` schema
 - [ ] Import and pin other client-published JSON Schemas when vendors publish stable machine-readable schemas
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries

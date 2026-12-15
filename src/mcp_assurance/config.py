@@ -23,6 +23,8 @@ class ConfigDocument(BaseModel):
     profile_revision: str
     profile_status: str
     servers: dict[str, dict[str, Any]]
+    inputs: list[dict[str, Any]] = Field(default_factory=list)
+    sandbox: dict[str, Any] | None = None
 
 
 class ConfigParseError(ValueError):
@@ -272,9 +274,92 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 "clientId" in oauth and not isinstance(oauth["clientId"], str)
             ):
                 invalid("oauth", "an object with an optional string clientId")
-        for field in ("sandbox", "dev"):
-            if field in server and not isinstance(server[field], dict):
-                invalid(field, "an object")
+        if "sandbox" in server:
+            try:
+                _validate_sandbox(server["sandbox"], server_scope=True)
+            except ConfigParseError as exc:
+                invalid("sandbox", str(exc))
+        if "dev" in server and not isinstance(server["dev"], dict):
+            invalid("dev", "an object")
+
+
+
+def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False) -> None:
+    if not isinstance(value, list):
+        raise ConfigParseError(f"VS Code '{field}' must be an array.")
+    for item in value:
+        if isinstance(item, str):
+            continue
+        if allow_objects and isinstance(item, dict):
+            if isinstance(item.get("label"), str) and isinstance(item.get("value"), str):
+                continue
+        raise ConfigParseError(f"VS Code '{field}' contains an invalid item.")
+
+
+def _validate_sandbox(value: Any, *, server_scope: bool) -> None:
+    if not isinstance(value, dict):
+        raise ConfigParseError("VS Code 'sandbox' must be an object.")
+    filesystem = {"denyRead", "denyWrite"}
+    network = {"deniedDomains"}
+    if server_scope:
+        filesystem.add("allowWrite")
+        network.add("allowedDomains")
+    for section, allowed in (("filesystem", filesystem), ("network", network)):
+        if section not in value:
+            continue
+        rules = value[section]
+        if not isinstance(rules, dict):
+            raise ConfigParseError(f"VS Code sandbox '{section}' must be an object.")
+        for field, entries in rules.items():
+            if field not in allowed:
+                raise ConfigParseError(f"VS Code sandbox '{section}.{field}' is invalid in this scope.")
+            _validate_string_list(entries, f"sandbox.{section}.{field}")
+    if set(value) - {"filesystem", "network"}:
+        raise ConfigParseError("VS Code sandbox contains an unsupported section.")
+
+
+def _validate_vscode_inputs(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        raise ConfigParseError("VS Code 'inputs' must be an array.")
+    seen: set[str] = set()
+    for item in value:
+        if not isinstance(item, dict):
+            raise ConfigParseError("Each VS Code input must be an object.")
+        input_id, input_type = item.get("id"), item.get("type")
+        if not isinstance(input_id, str) or not input_id.strip():
+            raise ConfigParseError("Each VS Code input requires a non-empty id.")
+        if input_id in seen:
+            raise ConfigParseError("VS Code input ids must be unique.")
+        seen.add(input_id)
+        if input_type not in {"promptString", "pickString", "command"}:
+            raise ConfigParseError(f"VS Code input '{input_id}' has an unsupported type.")
+        if input_type in {"promptString", "pickString"} and not isinstance(item.get("description"), str):
+            raise ConfigParseError(f"VS Code input '{input_id}' requires a description.")
+        if input_type == "promptString":
+            if "default" in item and not isinstance(item["default"], str):
+                raise ConfigParseError("VS Code promptString default must be a string.")
+            if "password" in item and not isinstance(item["password"], bool):
+                raise ConfigParseError("VS Code promptString password must be a boolean.")
+        elif input_type == "pickString":
+            if "options" not in item:
+                raise ConfigParseError(f"VS Code pickString '{input_id}' requires options.")
+            _validate_string_list(item["options"], f"inputs.{input_id}.options", allow_objects=True)
+            if "default" in item and not isinstance(item["default"], str):
+                raise ConfigParseError("VS Code pickString default must be a string.")
+        else:
+            if not isinstance(item.get("command"), str) or not item["command"].strip():
+                raise ConfigParseError(f"VS Code command input '{input_id}' requires command.")
+            if "args" in item and not isinstance(item["args"], (str, list, dict)):
+                raise ConfigParseError("VS Code command input args must be a string, array, or object.")
+    return value
+
+
+def _validate_vscode_root(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    inputs = _validate_vscode_inputs(payload["inputs"]) if "inputs" in payload else []
+    sandbox = payload.get("sandbox")
+    if sandbox is not None:
+        _validate_sandbox(sandbox, server_scope=False)
+    return inputs, sandbox
 
 
 def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
@@ -312,9 +397,17 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
     has_editor = "servers" in payload
     if has_portable and has_editor:
         raise ConfigParseError("Ambiguous configuration: both 'mcpServers' and 'servers' exist.")
+    inputs: list[dict[str, Any]] = []
+    root_sandbox: dict[str, Any] | None = None
     if has_portable or has_editor:
         key = "mcpServers" if has_portable else "servers"
         raw_servers = payload[key]
+        if key == "servers":
+            inputs, root_sandbox = _validate_vscode_root(payload)
+        elif "inputs" in payload or "sandbox" in payload:
+            raise ConfigParseError(
+                "VS Code editor-only 'inputs' and root 'sandbox' are not valid in portable format."
+            )
     elif payload and all(
         isinstance(value, dict) and ("command" in value or "url" in value)
         for value in payload.values()
@@ -344,6 +437,8 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
         profile_revision=profile.revision,
         profile_status=profile.status,
         servers=servers,
+        inputs=inputs,
+        sandbox=root_sandbox,
     )
 
 

@@ -125,3 +125,19 @@ nested fields, and automated upstream-drift review remain release work.
 Profile metadata is available on the parsed `ConfigDocument`. The parser continues
 to treat configuration as data: it does not resolve variables, read env files, or
 execute server commands.
+
+ 
+## VS Code editor-managed root schema checks
+
+The editor-managed `servers` profile validates the documented root-level
+`inputs` and `sandbox` sections and preserves them on `ConfigDocument`.
+Input definitions support `promptString`, `pickString`, and `command`, including
+unique IDs, required descriptions/options, and documented value shapes. Root sandbox
+rules are restricted to deny rules; server-level sandbox rules additionally allow
+`filesystem.allowWrite` and `network.allowedDomains`. Unknown sandbox sections or
+scope-inappropriate allow rules are rejected. The portable `mcpServers` format rejects
+these editor-only root sections rather than silently ignoring them.
+
+This is a focused implementation of the documented root and sandbox structures, not
+a claim of complete VS Code schema conformance. Development-mode internals and every
+vendor-specific extension remain outside the strict schema subset.
