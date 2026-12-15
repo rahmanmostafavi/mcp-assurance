@@ -13,7 +13,7 @@ _SECRET_KEY = re.compile(
     r"(?:TOKEN|API[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY)",
     re.IGNORECASE,
 )
-_PLACEHOLDER = re.compile(r"^\$\{[^}]+\}$")
+_PLACEHOLDER = re.compile(r"^(?:\$\{[^}]+\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$")
 _SHELL_NAMES = {"sh", "bash", "zsh", "fish", "pwsh", "powershell", "cmd", "cmd.exe"}
 _SHELL_SWITCHES = {"-c", "-command", "/c", "/k"}
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
