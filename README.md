@@ -125,6 +125,7 @@ uv run ruff format --check .
 - [Offline inventory and integrity snapshots](docs/INVENTORY.md)
 - [Scan policy files](docs/POLICY.md)
 - [GitHub Actions integration](docs/GITHUB_ACTIONS.md)
+- [Protocol compatibility matrix](docs/PROTOCOL_COMPATIBILITY.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

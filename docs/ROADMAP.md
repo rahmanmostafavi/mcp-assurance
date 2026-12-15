@@ -29,7 +29,8 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 
 ## 0.4 — Controlled protocol testing
 - [x] Add offline MCP JSON-RPC transcript validation for legacy 2025-11-25 and stateless 2026-07-28 lifecycles
-- [ ] Pin supported MCP specification revisions and SDK compatibility matrix
+- [x] Pin transcript validation to MCP specification revisions 2025-11-25 and 2026-07-28
+- [ ] Establish and test an MCP SDK compatibility matrix
 - [ ] Add opt-in, non-destructive protocol checks
 - [ ] Add bounded timeouts, target allowlists, and explicit network disclosure
 - [ ] Add protocol test reports and reproducible fixtures
