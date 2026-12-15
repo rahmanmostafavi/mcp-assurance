@@ -306,8 +306,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             if "watch" in dev:
                 watch = dev["watch"]
                 if not isinstance(watch, (str, list)) or (
-                    isinstance(watch, list)
-                    and any(not isinstance(item, str) for item in watch)
+                    isinstance(watch, list) and any(not isinstance(item, str) for item in watch)
                 ):
                     invalid("dev.watch", "a glob string or an array of glob strings")
             if "debug" in dev:
