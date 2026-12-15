@@ -283,10 +283,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             item.direction == "client"
             and has_method
             and method == "tools/list"
-            and (
-                initialized_notification_index is None
-                or index < initialized_notification_index
-            )
+            and (initialized_notification_index is None or index < initialized_notification_index)
         ):
             add_issue(
                 index,
