@@ -43,10 +43,13 @@ VS Code user-profile configuration is intentionally not guessed because its loca
 ```bash
 mcp-assurance scan path/to/mcp-config.json
 mcp-assurance scan path/to/mcp-config.jsonc --output report.json
+mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif
 mcp-assurance discover
 mcp-assurance discover --workspace /path/to/project
 mcp-assurance discover --home /path/to/home
 ```
+
+JSON is the default scan report format. Use `--format sarif` to emit a SARIF 2.1.0 report for code-scanning integrations. SARIF findings retain rule identifiers, severity, evidence, confidence, and remediation. The report contains configuration artifact paths; review output handling before publishing reports from sensitive environments.
 
 Discovery uses the current operating system and environment variables. `--home` is primarily useful for controlled environments and testing. Workspace locations are never inspected unless explicitly requested.
 

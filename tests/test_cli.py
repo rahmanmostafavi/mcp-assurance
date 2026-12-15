@@ -9,6 +9,35 @@ def test_version_command() -> None:
     assert "MCP Assurance" in result.stdout
 
 
+def test_scan_command_writes_sarif_report(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    output = tmp_path / "report.sarif"
+    config.write_text(
+        '{"mcpServers": {"demo": {"command": "node", "args": ["server.js"]}}}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        app, ["scan", str(config), "--format", "sarif", "--output", str(output)]
+    )
+
+    assert result.exit_code == 0
+    report = output.read_text(encoding="utf-8")
+    assert '"version": "2.1.0"' in report
+    assert '"runs": [' in report
+    assert report.endswith("\n")
+
+
+def test_scan_command_rejects_unknown_report_format(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    config.write_text('{"mcpServers": {}}', encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["scan", str(config), "--format", "xml"])
+
+    assert result.exit_code == 2
+    assert "Unsupported report format" in result.stdout
+
+
 def test_inventory_command_creates_snapshot(tmp_path) -> None:
     manifest = tmp_path / "manifest.json"
     output = tmp_path / "snapshot.json"

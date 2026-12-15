@@ -18,6 +18,7 @@ from mcp_assurance.inventory import (
     load_manifest,
     load_snapshot,
 )
+from mcp_assurance.reporting import to_sarif
 from mcp_assurance.scanner import scan_file
 
 app = typer.Typer(
@@ -64,22 +65,38 @@ def version() -> None:
 def scan(
     config: Path = _CONFIG_ARGUMENT,
     output: Path | None = _OUTPUT_OPTION,
+    report_format: str = typer.Option(
+        "json",
+        "--format",
+        help="Report format: json or sarif.",
+        case_sensitive=False,
+    ),
 ) -> None:
     """Statically assess one MCP JSON configuration file."""
+    normalized_format = report_format.lower()
+    if normalized_format not in {"json", "sarif"}:
+        console.print("[red]Unsupported report format. Choose 'json' or 'sarif'.[/red]")
+        raise typer.Exit(code=2)
+
     try:
         result = scan_file(config)
     except ConfigParseError as exc:
         console.print(f"[red]Configuration error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
-    report = json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    payload = (
+        to_sarif(result)
+        if normalized_format == "sarif"
+        else result.model_dump(mode="json")
+    )
+    report = json.dumps(payload, indent=2, ensure_ascii=False)
     if output is not None:
         try:
             output.write_text(report + "\n", encoding="utf-8")
         except OSError as exc:
             console.print(f"[red]Cannot write report:[/red] {exc}")
             raise typer.Exit(code=2) from exc
-        console.print(f"JSON report written to {output}")
+        console.print(f"{normalized_format.upper()} report written to {output}")
     else:
         typer.echo(report)
 

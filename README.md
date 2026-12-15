@@ -18,6 +18,14 @@ The scanner accepts JSON and JSONC configurations using either the portable `mcp
 
 The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB. JSONC comments and trailing commas are supported.
 
+Export static scan results as SARIF 2.1.0 for code-scanning and security-reporting integrations:
+
+```bash
+uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report.sarif
+```
+
+JSON remains the default output format. SARIF output includes stable rule identifiers, severity, affected artifact, evidence, confidence, and remediation guidance.
+
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 
 ### Offline inventory and integrity snapshots
@@ -72,6 +80,7 @@ Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 uv sync --all-groups
 uv run mcp-assurance --help
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
+uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif --output report.sarif
 uv run mcp-assurance inventory tests/fixtures/inventory-minimal.json --output baseline.json
 uv run mcp-assurance diff baseline.json current.json --output drift.json
 uv run pytest

@@ -34,7 +34,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [ ] Add protocol test reports and reproducible fixtures
 
 ## 0.5 — CI policy and reporting
-- [ ] SARIF output
+- [x] SARIF 2.1.0 output for static configuration findings
 - [ ] Configurable severity thresholds and CI exit codes
 - [ ] HTML report with evidence and remediation
 - [ ] GitHub Actions example and reusable workflow
