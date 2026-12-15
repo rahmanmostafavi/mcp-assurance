@@ -171,9 +171,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         invalid("command", "omitted for remote transports")
     if transport == "stdio" and has_url:
         invalid("url", "omitted for the 'stdio' transport")
-    if has_command and (
-        not isinstance(server["command"], str) or not server["command"].strip()
-    ):
+    if has_command and (not isinstance(server["command"], str) or not server["command"].strip()):
         invalid("command", "a non-empty string")
     if has_url:
         if not isinstance(server["url"], str) or not server["url"].strip():

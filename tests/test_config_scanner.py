@@ -324,9 +324,7 @@ def test_rejects_transport_inconsistent_or_unsafe_endpoint_shapes(
 
 
 def test_accepts_stdio_command_without_explicit_transport_type() -> None:
-    document = parse_config_text(
-        json.dumps({"mcpServers": {"demo": {"command": "python"}}})
-    )
+    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python"}}}))
     assert document.servers["demo"]["command"] == "python"
 
 
