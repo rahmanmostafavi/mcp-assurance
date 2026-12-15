@@ -153,7 +153,9 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         )
 
     transport = server.get("type")
-    if transport is not None and transport not in {"stdio", "http", "sse"}:
+    if transport is not None and (
+        not isinstance(transport, str) or transport not in {"stdio", "http", "sse"}
+    ):
         invalid("type", "'stdio', 'http', or 'sse'")
 
     for field in ("command", "cwd", "url", "envFile", "oauthClientId"):
@@ -166,13 +168,15 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
     ):
         invalid("args", "an array of strings")
 
-    for field in ("headers",):
-        value = server.get(field)
-        if value is not None and (
-            not isinstance(value, dict)
-            or any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items())
-        ):
-            invalid(field, "an object containing string values")
+    value = server.get("headers")
+    if value is not None and (
+        not isinstance(value, dict)
+        or any(
+            not isinstance(key, str) or not isinstance(item, str)
+            for key, item in value.items()
+        )
+    ):
+        invalid("headers", "an object containing string values")
 
     if "tools" in server and (
         not isinstance(server["tools"], list)
