@@ -50,6 +50,10 @@ jobs:
       - name: Unit tests
         run: uv run pytest --cov=mcp_assurance --cov-report=term-missing
 
+      - name: Validate reusable workflow structure
+        run: |
+          python -c "from pathlib import Path; text = Path('.github/workflows/security-scan.yml').read_text(encoding='utf-8'); assert 'workflow_call:' in text; assert 'mcp-assurance scan' in text; assert 'upload-sarif' in text"
+
       - name: CLI smoke test
         run: |
           uv run mcp-assurance version

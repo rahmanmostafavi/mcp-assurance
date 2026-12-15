@@ -1,0 +1,98 @@
+name: MCP Assurance Security Scan
+
+on:
+  workflow_call:
+    inputs:
+      config-path:
+        description: Path to the MCP configuration file in the caller repository.
+        required: true
+        type: string
+      policy-path:
+        description: Optional versioned MCP Assurance JSON policy file.
+        required: false
+        default: ""
+        type: string
+      python-version:
+        description: Python version used to run MCP Assurance.
+        required: false
+        default: "3.12"
+        type: string
+      mcp-assurance-ref:
+        description: Git ref (release tag or commit) used to install MCP Assurance.
+        required: false
+        default: main
+        type: string
+      upload-sarif:
+        description: Upload the SARIF report to GitHub code scanning.
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    name: Assess MCP configuration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out caller repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install "${{ inputs.python-version }}"
+
+      - name: Install MCP Assurance
+        env:
+          MCP_ASSURANCE_REF: ${{ inputs.mcp-assurance-ref }}
+        run: uv tool install "git+https://github.com/rahmanmostafavi/mcp-assurance.git@${MCP_ASSURANCE_REF}"
+
+      - name: Run security assessment
+        id: scan
+        shell: bash
+        env:
+          CONFIG_PATH: ${{ inputs.config-path }}
+          POLICY_PATH: ${{ inputs.policy-path }}
+        run: |
+          set +e
+          if [[ -n "$POLICY_PATH" ]]; then
+            mcp-assurance scan "$CONFIG_PATH" --format sarif --output mcp-assurance.sarif --policy "$POLICY_PATH"
+          else
+            mcp-assurance scan "$CONFIG_PATH" --format sarif --output mcp-assurance.sarif
+          fi
+          scan_status=$?
+          echo "exit_code=$scan_status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Upload assessment report
+        if: always() && hashFiles('mcp-assurance.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-assurance-sarif
+          path: mcp-assurance.sarif
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload SARIF to GitHub code scanning
+        if: always() && inputs.upload-sarif && hashFiles('mcp-assurance.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: mcp-assurance.sarif
+          category: mcp-assurance
+
+      - name: Enforce scan and policy result
+        if: always() && steps.scan.outputs.exit_code != '0'
+        env:
+          SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit_code }}
+        run: |
+          echo "MCP Assurance failed with exit code $SCAN_EXIT_CODE"
+          exit "$SCAN_EXIT_CODE"

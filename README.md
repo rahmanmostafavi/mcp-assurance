@@ -38,6 +38,8 @@ uv run mcp-assurance scan path/to/mcp-config.json --format sarif --output report
 
 The threshold accepts `info`, `low`, `medium`, `high`, or `critical`; findings at or above the selected level return exit code **1**. Invalid thresholds return **2**. For repeatable team settings, use a versioned JSON policy with `--policy examples/policy.json`. Policies can combine a severity threshold with explicit blocking rule IDs. See [Scan Policy Files](docs/POLICY.md). Without either option, scanning remains report-only.
 
+A reusable GitHub Actions workflow is available at `.github/workflows/security-scan.yml`. It runs the scan in a caller repository, preserves the SARIF artifact even when the policy gate fails, and can optionally upload the report to GitHub code scanning. See [GitHub Actions integration](docs/GITHUB_ACTIONS.md) for configuration and permission requirements.
+
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 
 ### Offline inventory and integrity snapshots
@@ -108,6 +110,8 @@ uv run ruff format --check .
 - [Product specification](docs/SPECIFICATION.md)
 - [Static configuration scanner](docs/CONFIG_SCANNER.md)
 - [Offline inventory and integrity snapshots](docs/INVENTORY.md)
+- [Scan policy files](docs/POLICY.md)
+- [GitHub Actions integration](docs/GITHUB_ACTIONS.md)
 - [Security policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 

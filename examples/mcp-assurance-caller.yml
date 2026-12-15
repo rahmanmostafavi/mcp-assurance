@@ -1,0 +1,21 @@
+name: MCP Security Assessment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  mcp-assurance:
+    uses: rahmanmostafavi/mcp-assurance/.github/workflows/security-scan.yml@main
+    with:
+      config-path: .vscode/mcp.json
+      policy-path: examples/policy.json
+      python-version: "3.12"
+      mcp-assurance-ref: main
+      upload-sarif: true
