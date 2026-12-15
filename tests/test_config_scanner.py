@@ -273,6 +273,7 @@ def test_accepts_vscode_editor_managed_environment_values() -> None:
     ("root", "entry"),
     [
         ("mcpServers", {"type": "grpc", "command": "python"}),
+        ("mcpServers", {"type": "local", "command": "node"}),
         ("mcpServers", {"command": "python", "args": "server.py"}),
         ("mcpServers", {"command": "python", "env": {"PORT": 3000}}),
         ("mcpServers", {"type": "http", "url": 42}),
