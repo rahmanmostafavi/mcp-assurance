@@ -230,6 +230,45 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         has_method = "method" in message
         has_result = "result" in message
         has_error = "error" in message
+
+        if is_stateless and item.direction == "client" and has_method and "id" in message:
+            if message.get("method") in {"initialize", "notifications/initialized"}:
+                add_issue(
+                    index,
+                    "MCP-STATELESS-001",
+                    "The 2026-07-28 stateless lifecycle does not use initialize or notifications/initialized.",
+                )
+            params_value = message.get("params")
+            if not _is_mapping(params_value):
+                add_issue(index, "MCP-STATELESS-002", "Client requests must include an object params.")
+            else:
+                meta = params_value.get("_meta")
+                if not _is_mapping(meta):
+                    add_issue(index, "MCP-STATELESS-003", "Client requests must include params._meta.")
+                else:
+                    if meta.get("io.modelcontextprotocol/protocolVersion") != "2026-07-28":
+                        add_issue(
+                            index,
+                            "MCP-STATELESS-004",
+                            "Request _meta must declare protocolVersion 2026-07-28.",
+                        )
+                    if not _is_mapping(meta.get("io.modelcontextprotocol/clientCapabilities")):
+                        add_issue(
+                            index,
+                            "MCP-STATELESS-005",
+                            "Request _meta must include object clientCapabilities.",
+                        )
+                    client_info = meta.get("io.modelcontextprotocol/clientInfo")
+                    if client_info is not None and (
+                        not _is_mapping(client_info)
+                        or not isinstance(client_info.get("name"), str)
+                        or not isinstance(client_info.get("version"), str)
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-STATELESS-006",
+                            "Optional clientInfo must include string name and version.",
+                        )
         if has_method:
             if has_result or has_error:
                 add_issue(
@@ -299,6 +338,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             item.direction == "client"
             and has_method
             and method == "tools/list"
+            and is_legacy
             and (initialized_notification_index is None or index < initialized_notification_index)
         ):
             add_issue(
@@ -314,6 +354,18 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     index,
                     "MCP-NOTIFY-001",
                     "notifications/message must include a string level.",
+                )
+
+        if is_stateless and item.direction == "server" and has_result:
+            result_value = message.get("result")
+            if not _is_mapping(result_value) or result_value.get("resultType") not in {
+                "complete",
+                "input_required",
+            }:
+                add_issue(
+                    index,
+                    "MCP-STATELESS-007",
+                    "Successful 2026-07-28 results must declare resultType complete or input_required.",
                 )
 
         if item.direction == "server" and "result" in message:
@@ -347,6 +399,22 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "MCP-TOOLS-002",
                             "Each listed tool must include name and inputSchema.",
                         )
+
+                    if is_stateless and _is_mapping(result):
+                        if not isinstance(result.get("ttlMs"), int) or isinstance(
+                            result.get("ttlMs"), bool
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-TOOLS-003",
+                                "2026-07-28 tools/list result must include integer ttlMs.",
+                            )
+                        if result.get("cacheScope") not in {"public", "private"}:
+                            add_issue(
+                                index,
+                                "MCP-TOOLS-004",
+                                "2026-07-28 tools/list result must include cacheScope public or private.",
+                            )
 
     for (direction, request_id), request_index in pending.items():
         add_issue(
