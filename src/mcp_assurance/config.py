@@ -274,13 +274,44 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                 "clientId" in oauth and not isinstance(oauth["clientId"], str)
             ):
                 invalid("oauth", "an object with an optional string clientId")
+        if "sandboxEnabled" in server and server["sandboxEnabled"] and effective_transport != "stdio":
+            invalid("sandboxEnabled", "true only for stdio servers")
         if "sandbox" in server:
+            if effective_transport != "stdio":
+                invalid("sandbox", "a server-level sandbox only for stdio servers")
             try:
                 _validate_sandbox(server["sandbox"], server_scope=True)
             except ConfigParseError as exc:
                 invalid("sandbox", str(exc))
-        if "dev" in server and not isinstance(server["dev"], dict):
-            invalid("dev", "an object")
+        if "dev" in server:
+            dev = server["dev"]
+            if not isinstance(dev, dict):
+                invalid("dev", "an object")
+            if "watch" in dev:
+                watch = dev["watch"]
+                if isinstance(watch, str):
+                    if not watch.strip():
+                        invalid("dev.watch", "a non-empty glob string or array of glob strings")
+                elif (
+                    not isinstance(watch, list)
+                    or any(not isinstance(item, str) or not item.strip() for item in watch)
+                ):
+                    invalid("dev.watch", "a non-empty glob string or array of glob strings")
+            if "debug" in dev:
+                debug = dev["debug"]
+                if not isinstance(debug, dict):
+                    invalid("dev.debug", "an object")
+                debug_type = debug.get("type")
+                if debug_type not in {"node", "debugpy"}:
+                    invalid("dev.debug.type", "'node' or 'debugpy'")
+                if "debugpyPath" in debug and (
+                    debug_type != "debugpy"
+                    or not isinstance(debug["debugpyPath"], str)
+                    or not debug["debugpyPath"].strip()
+                ):
+                    invalid("dev.debug.debugpyPath", "a non-empty path used with type 'debugpy'")
+                if effective_transport != "stdio":
+                    invalid("dev.debug", "debug configuration only for stdio servers")
 
 
 def _validate_string_list(value: Any, field: str, *, allow_objects: bool = False) -> None:

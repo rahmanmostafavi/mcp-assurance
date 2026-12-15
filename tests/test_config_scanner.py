@@ -544,3 +544,73 @@ def test_server_sandbox_accepts_allow_rules() -> None:
     }
     document = parse_config_text(json.dumps(payload))
     assert document.servers["demo"]["sandbox"]["filesystem"]["allowWrite"] == ["${workspaceFolder}"]
+
+
+def test_vscode_dev_watch_and_debug_options_are_validated() -> None:
+    payload = {
+        "servers": {
+            "node": {
+                "type": "stdio",
+                "command": "node",
+                "dev": {"watch": ["src/**/*.js", "build/**/*.js"], "debug": {"type": "node"}},
+            },
+            "python": {
+                "type": "stdio",
+                "command": "python",
+                "dev": {
+                    "watch": "**/*.py",
+                    "debug": {"type": "debugpy", "debugpyPath": "/opt/debugpy"},
+                },
+            },
+            "remote": {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "dev": {"watch": ["src/**/*.ts"]},
+            },
+        }
+    }
+    document = parse_config_text(json.dumps(payload))
+    assert document.servers["node"]["dev"]["debug"]["type"] == "node"
+    assert document.servers["python"]["dev"]["debug"]["debugpyPath"] == "/opt/debugpy"
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        ({"command": "python", "dev": []}, "dev"),
+        ({"command": "python", "dev": {"watch": 42}}, "dev.watch"),
+        ({"command": "python", "dev": {"watch": ["src", 3]}}, "dev.watch"),
+        ({"command": "python", "dev": {"debug": True}}, "dev.debug"),
+        ({"command": "python", "dev": {"debug": {"type": "python"}}}, "dev.debug.type"),
+        (
+            {"command": "python", "dev": {"debug": {"type": "node", "debugpyPath": "/tmp/dbg"}}},
+            "debugpyPath",
+        ),
+        (
+            {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "dev": {"debug": {"type": "node"}},
+            },
+            "dev.debug",
+        ),
+        (
+            {"type": "http", "url": "https://example.test/mcp", "sandboxEnabled": True},
+            "sandboxEnabled",
+        ),
+        (
+            {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "sandbox": {"filesystem": {"denyRead": ["/private"]}},
+            },
+            "sandbox",
+        ),
+    ],
+)
+def test_rejects_malformed_vscode_dev_and_server_sandbox_options(
+    entry: dict[str, object],
+    message: str,
+) -> None:
+    with pytest.raises(ConfigParseError, match=message):
+        parse_config_text(json.dumps({"servers": {"demo": entry}}))
