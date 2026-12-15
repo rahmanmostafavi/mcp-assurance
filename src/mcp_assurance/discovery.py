@@ -26,7 +26,13 @@ def discover_config_paths(
         candidates.append(("Cursor (global)", home / ".cursor" / "mcp.json"))
         candidates.append(("Windsurf", home / ".codeium" / "windsurf" / "mcp_config.json"))
     elif platform == "darwin":
-        claude_path = home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
+        claude_path = (
+            home
+            / "Library"
+            / "Application Support"
+            / "Claude"
+            / "claude_desktop_config.json"
+        )
         candidates.extend(
             [
                 ("Claude Desktop", claude_path),
