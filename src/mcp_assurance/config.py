@@ -300,6 +300,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
                         invalid("dev.watch", "a non-empty glob string or array of glob strings")
                 elif (
                     not isinstance(watch, list)
+                    or not watch
                     or any(not isinstance(item, str) or not item.strip() for item in watch)
                 ):
                     invalid("dev.watch", "a non-empty glob string or array of glob strings")

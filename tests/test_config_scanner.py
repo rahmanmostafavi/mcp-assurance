@@ -579,6 +579,7 @@ def test_vscode_dev_watch_and_debug_options_are_validated() -> None:
     [
         ({"command": "python", "dev": []}, "dev"),
         ({"command": "python", "dev": {"watch": 42}}, "dev.watch"),
+        ({"command": "python", "dev": {"watch": []}}, "dev.watch"),
         ({"command": "python", "dev": {"watch": ["src", 3]}}, "dev.watch"),
         ({"command": "python", "dev": {"debug": True}}, "dev.debug"),
         ({"command": "python", "dev": {"debug": {"type": "python"}}}, "dev.debug.type"),
