@@ -113,7 +113,10 @@ def test_discovers_native_vscode_workspace_config(tmp_path: Path) -> None:
     workspace = tmp_path / "project"
     target = workspace / ".mcp.json"
     target.parent.mkdir(parents=True)
-    target.write_text('{"mcpServers": {"demo": {"type": "http", "url": "https://example.test/mcp"}}}', encoding="utf-8")
+    target.write_text(
+        '{"mcpServers": {"demo": {"type": "http", "url": "https://example.test/mcp"}}}',
+        encoding="utf-8",
+    )
 
     found = discover_config_paths(
         tmp_path,
