@@ -168,9 +168,7 @@ def test_stateless_request_requires_metadata_and_result_type() -> None:
                         "id": 1,
                         "method": "tools/list",
                         "params": {
-                            "_meta": {
-                                "io.modelcontextprotocol/protocolVersion": "2026-07-28"
-                            }
+                            "_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
                         },
                     },
                 },
