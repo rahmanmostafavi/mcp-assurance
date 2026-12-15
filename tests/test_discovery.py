@@ -49,6 +49,7 @@ def test_discovers_copilot_override_and_workspace_files(tmp_path: Path) -> None:
     workspace = tmp_path / "project"
     targets = [
         copilot / "mcp-config.json",
+        workspace / ".mcp.json",
         workspace / ".cursor" / "mcp.json",
         workspace / ".vscode" / "mcp.json",
     ]
@@ -106,3 +107,19 @@ def test_does_not_follow_symlinked_parent_outside_boundary(tmp_path: Path) -> No
     found = discover_config_paths(home, platform="linux", environ={})
 
     assert all(path != target.resolve() for _, path in found)
+
+
+def test_discovers_native_vscode_workspace_config(tmp_path: Path) -> None:
+    workspace = tmp_path / "project"
+    target = workspace / ".mcp.json"
+    target.parent.mkdir(parents=True)
+    target.write_text('{"mcpServers": {"demo": {"type": "http", "url": "https://example.test/mcp"}}}', encoding="utf-8")
+
+    found = discover_config_paths(
+        tmp_path,
+        platform="linux",
+        environ={},
+        workspace=workspace,
+    )
+
+    assert ("VS Code / Copilot (workspace)", target.resolve()) in found

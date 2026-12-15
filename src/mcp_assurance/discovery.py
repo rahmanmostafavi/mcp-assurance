@@ -62,8 +62,9 @@ def discover_config_paths(
     if workspace is not None:
         candidates.extend(
             [
+                ("VS Code / Copilot (workspace)", workspace / ".mcp.json", workspace),
                 ("Cursor (workspace)", workspace / ".cursor" / "mcp.json", workspace),
-                ("VS Code (workspace)", workspace / ".vscode" / "mcp.json", workspace),
+                ("VS Code Local (legacy workspace)", workspace / ".vscode" / "mcp.json", workspace),
             ]
         )
 
