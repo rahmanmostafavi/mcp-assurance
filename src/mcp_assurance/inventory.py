@@ -72,6 +72,7 @@ class InventoryEntry(InventoryModel):
     description: str = ""
     attributes: dict[str, str] = Field(default_factory=dict)
     schema_digest: str | None = None
+    schema_components: dict[str, str] = Field(default_factory=dict)
 
 
 class ServerInventory(InventoryModel):
@@ -103,6 +104,7 @@ class DriftChange(InventoryModel):
     change: Literal["added", "removed", "changed"]
     before_digest: str | None = None
     after_digest: str | None = None
+    changed_fields: list[str] = Field(default_factory=list)
 
 
 class InventoryDiff(InventoryModel):
@@ -157,6 +159,10 @@ def build_snapshot(manifest: InventoryManifest) -> InventorySnapshot:
                 name=item.name,
                 description=item.description,
                 schema_digest=_digest({"input": item.input_schema, "output": item.output_schema}),
+                schema_components={
+                    "input_schema": _digest(item.input_schema),
+                    "output_schema": _digest(item.output_schema),
+                },
             )
             for item in sorted(server.tools, key=lambda entry: entry.name)
         ]
@@ -263,6 +269,11 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
         old_server = before_servers[server_name]
         new_server = after_servers[server_name]
         if old_server.fingerprint != new_server.fingerprint:
+            changed_fields = [
+                field
+                for field in ("transport", "capabilities")
+                if getattr(old_server, field) != getattr(new_server, field)
+            ]
             changed.append(
                 DriftChange(
                     category="server",
@@ -271,6 +282,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                     change="changed",
                     before_digest=old_server.fingerprint,
                     after_digest=new_server.fingerprint,
+                    changed_fields=changed_fields,
                 )
             )
         for category in ("tools", "resources", "prompts"):
@@ -300,6 +312,22 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                 old_digest = _entry_digest(old_entries[name])
                 new_digest = _entry_digest(new_entries[name])
                 if old_digest != new_digest:
+                    old_entry = old_entries[name]
+                    new_entry = new_entries[name]
+                    changed_fields: list[str] = []
+                    if old_entry.description != new_entry.description:
+                        changed_fields.append("description")
+                    old_attributes = old_entry.attributes
+                    new_attributes = new_entry.attributes
+                    for attribute_name in sorted(set(old_attributes) | set(new_attributes)):
+                        if old_attributes.get(attribute_name) != new_attributes.get(attribute_name):
+                            changed_fields.append(f"attributes.{attribute_name}")
+                    if old_entry.schema_components or new_entry.schema_components:
+                        for schema_name in ("input_schema", "output_schema"):
+                            if old_entry.schema_components.get(schema_name) != new_entry.schema_components.get(schema_name):
+                                changed_fields.append(schema_name)
+                    elif old_entry.schema_digest != new_entry.schema_digest:
+                        changed_fields.append("schema")
                     changed.append(
                         DriftChange(
                             category=ENTRY_CATEGORIES[category],
@@ -308,6 +336,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                             change="changed",
                             before_digest=old_digest,
                             after_digest=new_digest,
+                            changed_fields=changed_fields,
                         )
                     )
 

@@ -96,10 +96,10 @@ def test_diff_detects_add_remove_and_metadata_change() -> None:
     result = diff_snapshots(before, after)
     assert [(item.category, item.name) for item in result.added] == [("tool", "create")]
     assert [(item.category, item.name) for item in result.removed] == [("resource", "status")]
-    assert {(item.category, item.name) for item in result.changed} == {
-        ("tool", "lookup"),
-        ("prompt", "summarize"),
-    }
+    changed = {(item.category, item.name): item for item in result.changed}
+    assert set(changed) == {("tool", "lookup"), ("prompt", "summarize")}
+    assert changed[("tool", "lookup")].changed_fields == ["description", "input_schema", "output_schema"]
+    assert changed[("prompt", "summarize")].changed_fields == ["description"]
     assert result.has_drift
 
 
@@ -109,6 +109,7 @@ def test_diff_detects_server_transport_change() -> None:
     result = diff_snapshots(before, after)
     assert len(result.changed) == 1
     assert result.changed[0].category == "server"
+    assert result.changed[0].changed_fields == ["transport"]
 
 
 def test_duplicate_server_and_entity_names_are_rejected() -> None:
