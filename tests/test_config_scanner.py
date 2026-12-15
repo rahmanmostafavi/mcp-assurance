@@ -18,7 +18,10 @@ def test_parses_editor_servers_format() -> None:
     assert document.format == "servers"
 
 
-@pytest.mark.parametrize("content", ["[]", "{}", '{"mcpServers": [], "servers": {}}', '{"mcpServers": {"bad": []}}'])
+@pytest.mark.parametrize(
+    "content",
+    ["[]", "{}", '{"mcpServers": [], "servers": {}}', '{"mcpServers": {"bad": []}}'],
+)
 def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
     with pytest.raises(ConfigParseError):
         parse_config_text(content)
@@ -26,22 +29,42 @@ def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
 
 def test_secret_value_is_never_in_finding() -> None:
     secret = "do-not-leak-this-token"
-    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python", "env": {"API_TOKEN": secret}}}}))
-    rendered = scan_document(document).model_dump_json()
+    payload = {"mcpServers": {"demo": {"command": "python", "env": {"API_TOKEN": secret}}}}
+    rendered = scan_document(parse_config_text(json.dumps(payload))).model_dump_json()
     assert "MCP-CFG-001" in rendered
     assert "API_TOKEN" in rendered
     assert secret not in rendered
 
 
 def test_placeholder_secret_is_not_reported_as_literal() -> None:
-    document = parse_config_text(json.dumps({"mcpServers": {"demo": {"env": {"API_KEY": "${API_KEY}"}}}))
-    assert "MCP-CFG-001" not in {item.rule_id for item in scan_document(document).findings}
+    payload = {"mcpServers": {"demo": {"env": {"API_KEY": "${API_KEY}"}}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
 
 def test_flags_remote_http_but_not_loopback() -> None:
-    document = parse_config_text(json.dumps({"mcpServers": {"remote": {"url": "http://example.com/mcp"}, "local": {"url": "http://127.0.0.1:8000/mcp"}}}))
-    findings = scan_document(document).findings
-    assert [(item.rule_id, item.asset.split("#")[-1]) for item in findings] == [("MCP-CFG-003", "servers/remote")]
+    payload = {
+        "mcpServers": {
+            "remote": {"url": "http://example.com/mcp"},
+            "local": {"url": "http://127.0.0.1:8000/mcp"},
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert [(item.rule_id, item.asset.split("#")[-1]) for item in findings] == [
+        ("MCP-CFG-003", "servers/remote")
+    ]
+
+
+def test_flags_shell_command_string() -> None:
+    payload = {"mcpServers": {"shell": {"command": "bash", "args": ["-c", "echo test"]}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-002" in {item.rule_id for item in findings}
+
+
+def test_flags_docker_privileged_mode() -> None:
+    payload = {"mcpServers": {"docker": {"command": "docker", "args": ["run", "--privileged", "image"]}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
 
 
 def test_file_size_limit(tmp_path: Path) -> None:
