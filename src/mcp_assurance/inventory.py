@@ -324,7 +324,9 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                             changed_fields.append(f"attributes.{attribute_name}")
                     if old_entry.schema_components or new_entry.schema_components:
                         for schema_name in ("input_schema", "output_schema"):
-                            if old_entry.schema_components.get(schema_name) != new_entry.schema_components.get(schema_name):
+                            old_schema_digest = old_entry.schema_components.get(schema_name)
+                            new_schema_digest = new_entry.schema_components.get(schema_name)
+                            if old_schema_digest != new_schema_digest:
                                 changed_fields.append(schema_name)
                     elif old_entry.schema_digest != new_entry.schema_digest:
                         changed_fields.append("schema")

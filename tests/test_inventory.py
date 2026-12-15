@@ -98,7 +98,11 @@ def test_diff_detects_add_remove_and_metadata_change() -> None:
     assert [(item.category, item.name) for item in result.removed] == [("resource", "status")]
     changed = {(item.category, item.name): item for item in result.changed}
     assert set(changed) == {("tool", "lookup"), ("prompt", "summarize")}
-    assert changed[("tool", "lookup")].changed_fields == ["description", "input_schema", "output_schema"]
+    assert changed[("tool", "lookup")].changed_fields == [
+        "description",
+        "input_schema",
+        "output_schema",
+    ]
     assert changed[("prompt", "summarize")].changed_fields == ["description"]
     assert result.has_drift
 
