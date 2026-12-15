@@ -54,7 +54,8 @@ jobs:
       - name: Install MCP Assurance
         env:
           MCP_ASSURANCE_REF: ${{ inputs.mcp-assurance-ref }}
-        run: uv tool install "git+https://github.com/rahmanmostafavi/mcp-assurance.git@${MCP_ASSURANCE_REF}"
+          PYTHON_VERSION: ${{ inputs.python-version }}
+        run: uv tool install --python "$PYTHON_VERSION" "git+https://github.com/rahmanmostafavi/mcp-assurance.git@${MCP_ASSURANCE_REF}"
 
       - name: Run security assessment
         id: scan
