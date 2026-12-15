@@ -199,7 +199,10 @@ def load_manifest(path: Path) -> InventoryManifest:
     except OSError as exc:
         raise ValueError("Cannot access inventory manifest.") from exc
     if size > MAX_INVENTORY_BYTES:
-        raise ValueError(f"Inventory manifest exceeds the size limit of {MAX_INVENTORY_BYTES} bytes.")
+        raise ValueError(
+            f"Inventory manifest exceeds the size limit of "
+            f"{MAX_INVENTORY_BYTES} bytes."
+        )
 
     try:
         content = path.read_text(encoding="utf-8")
