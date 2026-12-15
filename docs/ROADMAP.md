@@ -16,7 +16,8 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Normalize server entries and detect supported transport patterns
 - [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
 - [x] Redact credential values and emit JSON reports
-- [ ] Add broader client-specific schemas and JSONC support
+- [x] Add initial portable and VS Code field-shape validation plus JSONC parsing
+- [ ] Expand to versioned, client-published JSON Schemas and schema conformance fixtures
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
 - [ ] Expand rule corpus with reviewed false-positive fixtures
 

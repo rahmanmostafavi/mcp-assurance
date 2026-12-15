@@ -153,7 +153,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         )
 
     transport = server.get("type")
-    if transport is not None and (
+    if "type" in server and (
         not isinstance(transport, str) or transport not in {"stdio", "http", "sse"}
     ):
         invalid("type", "'stdio', 'http', or 'sse'")
@@ -169,7 +169,7 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         invalid("args", "an array of strings")
 
     value = server.get("headers")
-    if value is not None and (
+    if "headers" in server and (
         not isinstance(value, dict)
         or any(
             not isinstance(key, str) or not isinstance(item, str)
