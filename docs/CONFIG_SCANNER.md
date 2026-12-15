@@ -91,3 +91,9 @@ References:
 - Devin Local / Windsurf MCP configuration: https://docs.devin.ai/cli/extensibility/mcp/configuration
 
 A profile is considered documentation-reviewed only. It is not marked schema-certified unless a stable, machine-readable schema is pinned and conformance tests are run against that exact artifact. Client application versions are not inferred from the date on which documentation was reviewed.
+
+
+GitHub Copilot CLI also supports workspace-level .github/mcp.json in addition to
+workspace-root .mcp.json and the user-level mcp-config.json. Discovery checks
+.github/mcp.json only when an explicit workspace is supplied; it remains read-only
+and applies the same resolved-path boundary checks as every other candidate.

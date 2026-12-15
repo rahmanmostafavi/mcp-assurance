@@ -92,6 +92,11 @@ def discover_config_paths(
         candidates.extend(
             [
                 ("VS Code / Copilot (workspace)", workspace / ".mcp.json", workspace),
+                (
+                    "GitHub Copilot CLI (workspace)",
+                    workspace / ".github" / "mcp.json",
+                    workspace,
+                ),
                 ("Cursor (workspace)", workspace / ".cursor" / "mcp.json", workspace),
                 (
                     "VS Code Local (legacy workspace)",

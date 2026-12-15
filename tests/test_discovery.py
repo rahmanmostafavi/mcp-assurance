@@ -50,6 +50,7 @@ def test_discovers_copilot_override_and_workspace_files(tmp_path: Path) -> None:
     targets = [
         copilot / "mcp-config.json",
         workspace / ".mcp.json",
+        workspace / ".github" / "mcp.json",
         workspace / ".cursor" / "mcp.json",
         workspace / ".vscode" / "mcp.json",
     ]
