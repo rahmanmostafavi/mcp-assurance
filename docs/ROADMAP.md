@@ -17,7 +17,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add evidence-backed rules for credential literals, shell command strings, remote HTTP, and Docker privilege patterns
 - [x] Redact credential values and emit JSON reports
 - [ ] Add broader client-specific schemas and JSONC support
-- [ ] Add safe automatic discovery with explicit opt-in and path boundaries
+- [x] Add safe automatic discovery with explicit opt-in and path boundaries
 - [ ] Expand rule corpus with reviewed false-positive fixtures
 
 ## 0.3 — Inventory and integrity
