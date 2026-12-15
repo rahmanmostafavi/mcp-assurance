@@ -840,6 +840,11 @@ def test_flags_private_or_link_local_ip_endpoints(endpoint: str) -> None:
         "http://127.0.0.1:8000/mcp",
         "http://[::1]:8000/mcp",
         "https://internal.example.test/mcp",
+        "https://192.0.2.1/mcp",
+        "https://198.51.100.1/mcp",
+        "https://203.0.113.1/mcp",
+        "https://[2001:db8::1]/mcp",
+        "https://100.64.0.1/mcp",
     ],
 )
 def test_does_not_flag_public_loopback_or_unresolved_dns_names_as_private_ip(

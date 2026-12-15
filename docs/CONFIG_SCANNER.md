@@ -43,7 +43,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-003 | Non-loopback HTTP URL endpoint | High | IPv4/IPv6 loopback addresses and localhost names are excluded; HTTPS certificate validity is not tested. |
 | MCP-CFG-004 | Docker privileged mode, host PID namespace, root bind mounts, or Docker socket mounts | High | Ordinary named volumes and non-sensitive bind mounts are not treated as host-root access. |
 | MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization` and `X-API-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
-| MCP-CFG-006 | Literal private or link-local IP addresses used as MCP endpoints | Medium | DNS names are not resolved; internal endpoints may be intentional and require review. |
+| MCP-CFG-006 | RFC 1918, IPv6 ULA, or link-local IP literals used as MCP endpoints | Medium | Only RFC 1918, IPv6 ULA, and link-local ranges are flagged; documentation/reserved ranges and DNS names are not resolved. Internal endpoints may be intentional and require review. |
 
 ## Usage
 

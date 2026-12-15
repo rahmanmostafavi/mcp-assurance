@@ -81,6 +81,14 @@ def _is_sensitive_docker_mount(source: str) -> bool:
     return source in {"/", "/var/run/docker.sock", "/run/docker.sock"}
 
 
+_PRIVATE_IP_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("fc00::/7"),
+)
+
+
 def _is_private_ip_literal(host: str) -> bool:
     try:
         address = ipaddress.ip_address(host)
@@ -88,7 +96,9 @@ def _is_private_ip_literal(host: str) -> bool:
         return False
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
         address = address.ipv4_mapped
-    return not address.is_loopback and (address.is_private or address.is_link_local)
+    return not address.is_loopback and (
+        address.is_link_local or any(address in network for network in _PRIVATE_IP_NETWORKS)
+    )
 
 
 def _has_risky_docker_access(args: list[str]) -> bool:
