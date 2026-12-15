@@ -333,8 +333,12 @@ def _validate_vscode_inputs(value: Any) -> list[dict[str, Any]]:
         seen.add(input_id)
         if input_type not in {"promptString", "pickString", "command"}:
             raise ConfigParseError(f"VS Code input '{input_id}' has an unsupported type.")
-        if input_type in {"promptString", "pickString"} and not isinstance(item.get("description"), str):
-            raise ConfigParseError(f"VS Code input '{input_id}' requires a description.")
+        if input_type in {"promptString", "pickString"} and not isinstance(
+            item.get("description"), str
+        ):
+            raise ConfigParseError(
+                f"VS Code input '{input_id}' requires a description."
+            )
         if input_type == "promptString":
             if "default" in item and not isinstance(item["default"], str):
                 raise ConfigParseError("VS Code promptString default must be a string.")
@@ -343,18 +347,26 @@ def _validate_vscode_inputs(value: Any) -> list[dict[str, Any]]:
         elif input_type == "pickString":
             if "options" not in item:
                 raise ConfigParseError(f"VS Code pickString '{input_id}' requires options.")
-            _validate_string_list(item["options"], f"inputs.{input_id}.options", allow_objects=True)
+            _validate_string_list(
+                item["options"],
+                f"inputs.{input_id}.options",
+                allow_objects=True,
+            )
             if "default" in item and not isinstance(item["default"], str):
                 raise ConfigParseError("VS Code pickString default must be a string.")
         else:
             if not isinstance(item.get("command"), str) or not item["command"].strip():
                 raise ConfigParseError(f"VS Code command input '{input_id}' requires command.")
             if "args" in item and not isinstance(item["args"], (str, list, dict)):
-                raise ConfigParseError("VS Code command input args must be a string, array, or object.")
+                raise ConfigParseError(
+                    "VS Code command input args must be a string, array, or object."
+                )
     return value
 
 
-def _validate_vscode_root(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+def _validate_vscode_root(
+    payload: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
     inputs = _validate_vscode_inputs(payload["inputs"]) if "inputs" in payload else []
     sandbox = payload.get("sandbox")
     if sandbox is not None:
