@@ -29,7 +29,8 @@ def _write_diff_snapshots(tmp_path):
 
     before = tmp_path / "before.json"
     after = tmp_path / "after.json"
-    before.write_text(build_snapshot(InventoryManifest(servers=[])).model_dump_json(), encoding="utf-8")
+    before_snapshot = build_snapshot(InventoryManifest(servers=[]))
+    before.write_text(before_snapshot.model_dump_json(), encoding="utf-8")
     after.write_text(
         build_snapshot(
             InventoryManifest.model_validate(
