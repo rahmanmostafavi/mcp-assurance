@@ -10,6 +10,11 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 MAX_INVENTORY_BYTES = 2_097_152
+ENTRY_CATEGORIES: dict[str, Literal["tool", "resource", "prompt"]] = {
+    "tools": "tool",
+    "resources": "resource",
+    "prompts": "prompt",
+}
 
 
 class InventoryModel(BaseModel):
@@ -274,7 +279,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
             for name in sorted(new_entries.keys() - old_entries.keys()):
                 added.append(
                     DriftChange(
-                        category=category[:-1],
+                        category=ENTRY_CATEGORIES[category],
                         server=server_name,
                         name=name,
                         change="added",
@@ -284,7 +289,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
             for name in sorted(old_entries.keys() - new_entries.keys()):
                 removed.append(
                     DriftChange(
-                        category=category[:-1],
+                        category=ENTRY_CATEGORIES[category],
                         server=server_name,
                         name=name,
                         change="removed",
@@ -297,7 +302,7 @@ def diff_snapshots(before: InventorySnapshot, after: InventorySnapshot) -> Inven
                 if old_digest != new_digest:
                     changed.append(
                         DriftChange(
-                            category=category[:-1],
+                            category=ENTRY_CATEGORIES[category],
                             server=server_name,
                             name=name,
                             change="changed",
