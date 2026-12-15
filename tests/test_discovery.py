@@ -1,0 +1,95 @@
+from pathlib import Path
+
+import pytest
+
+from mcp_assurance.discovery import discover_config_paths
+
+
+@pytest.mark.parametrize(
+    ("platform", "relative"),
+    [
+        ("win32", Path("Claude/claude_desktop_config.json")),
+        ("darwin", Path("Library/Application Support/Claude/claude_desktop_config.json")),
+        ("linux", Path(".config/Claude/claude_desktop_config.json")),
+    ],
+)
+def test_discovers_claude_desktop_path(
+    tmp_path: Path, platform: str, relative: Path
+) -> None:
+    if platform == "win32":
+        root = tmp_path / "roaming"
+        env = {"APPDATA": str(root)}
+    else:
+        root = tmp_path
+        env = {}
+    target = root / relative
+    target.parent.mkdir(parents=True)
+    target.write_text('{"mcpServers": {}}', encoding="utf-8")
+
+    found = discover_config_paths(
+        tmp_path, platform=platform, environ=env
+    )
+
+    assert ("Claude Desktop", target.resolve()) in found
+
+
+def test_linux_respects_xdg_config_home(tmp_path: Path) -> None:
+    custom = tmp_path / "custom-config"
+    target = custom / "Claude" / "claude_desktop_config.json"
+    target.parent.mkdir(parents=True)
+    target.write_text("{}", encoding="utf-8")
+
+    found = discover_config_paths(
+        tmp_path,
+        platform="linux",
+        environ={"XDG_CONFIG_HOME": str(custom)},
+    )
+
+    assert ("Claude Desktop", target.resolve()) in found
+
+
+def test_discovers_copilot_override_and_workspace_files(tmp_path: Path) -> None:
+    copilot = tmp_path / "copilot-home"
+    workspace = tmp_path / "project"
+    targets = [
+        copilot / "mcp-config.json",
+        workspace / ".cursor" / "mcp.json",
+        workspace / ".vscode" / "mcp.json",
+    ]
+    for target in targets:
+        target.parent.mkdir(parents=True)
+        target.write_text("{}", encoding="utf-8")
+
+    found = discover_config_paths(
+        tmp_path,
+        platform="linux",
+        environ={"COPILOT_HOME": str(copilot)},
+        workspace=workspace,
+    )
+
+    assert {path for _, path in found} == {path.resolve() for path in targets}
+
+
+def test_does_not_follow_symlinked_candidate(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    outside = tmp_path / "outside.json"
+    candidate = home / ".cursor" / "mcp.json"
+    candidate.parent.mkdir(parents=True)
+    outside.write_text("{}", encoding="utf-8")
+    try:
+        candidate.symlink_to(outside)
+    except OSError:
+        pytest.skip("Symlinks are unavailable on this platform")
+
+    found = discover_config_paths(home, platform="linux", environ={})
+
+    assert all(path != outside.resolve() for _, path in found)
+
+
+def test_missing_files_are_not_reported(tmp_path: Path) -> None:
+    assert discover_config_paths(tmp_path, platform="linux", environ={}) == []
+
+
+def test_unknown_platform_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Unsupported platform"):
+        discover_config_paths(tmp_path, platform="plan9", environ={})

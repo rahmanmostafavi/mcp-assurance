@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import typer
@@ -10,6 +11,7 @@ from rich.console import Console
 
 from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
+from mcp_assurance.discovery import discover_config_paths
 from mcp_assurance.scanner import scan_file
 
 app = typer.Typer(
@@ -55,6 +57,41 @@ def scan(
         console.print(f"JSON report written to {output}")
     else:
         typer.echo(report)
+
+
+@app.command()
+def discover(
+    workspace: Path | None = typer.Option(
+        None, "--workspace", "-w", exists=True, file_okay=False, dir_okay=True,
+        help="Also inspect documented workspace-level MCP configuration locations.",
+    ),
+    home: Path | None = typer.Option(
+        None, "--home", exists=True, file_okay=False, dir_okay=True,
+        help="Override the home directory used to construct user-level locations.",
+    ),
+) -> None:
+    """Find and statically assess MCP configs in documented client locations."""
+    search_home = home or Path.home()
+    try:
+        candidates = discover_config_paths(
+            search_home, platform=sys.platform, workspace=workspace
+        )
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    if not candidates:
+        console.print("No supported MCP configuration files found.")
+        return
+
+    for client, path in candidates:
+        console.print(f"\n[bold]{client}[/bold] — {path}")
+        try:
+            result = scan_file(path)
+        except ConfigParseError as exc:
+            console.print(f"[yellow]Skipped:[/yellow] {exc}")
+            continue
+        typer.echo(json.dumps(result.model_dump(mode="json"), indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
