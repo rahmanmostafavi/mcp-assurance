@@ -20,6 +20,42 @@ def test_parses_editor_servers_format() -> None:
     assert document.format == "servers"
 
 
+def test_parses_vscode_style_jsonc_comments_and_trailing_commas() -> None:
+    content = '''
+    {
+      // VS Code editor-managed MCP configuration
+      "servers": {
+        "demo": {
+          "type": "stdio",
+          "command": "python",
+          "args": ["server.py",],
+        },
+      },
+    }
+    '''
+    document = parse_config_text(content, "mcp.jsonc")
+    assert document.format == "servers"
+    assert document.servers["demo"]["args"] == ["server.py"]
+
+
+def test_jsonc_comment_markers_inside_strings_are_preserved() -> None:
+    content = r'''
+    {
+      "mcpServers": {
+        "demo": {
+          "command": "python",
+          "args": ["https://example.test/a//b", "/* not a comment */"],
+        }
+      }
+    }
+    '''
+    document = parse_config_text(content)
+    assert document.servers["demo"]["args"] == [
+        "https://example.test/a//b",
+        "/* not a comment */",
+    ]
+
+
 @pytest.mark.parametrize(
     "content",
     [
@@ -27,6 +63,9 @@ def test_parses_editor_servers_format() -> None:
         "{}",
         '{"mcpServers": [], "servers": {}}',
         '{"mcpServers": {"bad": []}}',
+        '{"mcpServers": {}, "mcpServers": {}}',
+        '{"mcpServers": {"demo": {"x": NaN}}}',
+        '{"mcpServers": {/* missing terminator',
     ],
 )
 def test_rejects_unsupported_or_malformed_shapes(content: str) -> None:
@@ -50,8 +89,9 @@ def test_secret_value_is_never_in_finding() -> None:
     assert secret not in rendered
 
 
-def test_placeholder_secret_is_not_reported_as_literal() -> None:
-    payload = {"mcpServers": {"demo": {"env": {"API_KEY": "${API_KEY}"}}}}
+@pytest.mark.parametrize("placeholder", ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"])
+def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> None:
+    payload = {"mcpServers": {"demo": {"env": {"API_KEY": placeholder}}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
@@ -93,3 +133,8 @@ def test_file_size_limit(tmp_path: Path) -> None:
     config.write_text(" " * 1_048_577, encoding="utf-8")
     with pytest.raises(ConfigParseError, match="size limit"):
         load_config(config)
+
+
+def test_text_size_limit_is_enforced_without_file_io() -> None:
+    with pytest.raises(ConfigParseError, match="size limit"):
+        parse_config_text(" " * 1_048_577)

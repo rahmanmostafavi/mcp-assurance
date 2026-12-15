@@ -1,0 +1,10 @@
+{
+  // VS Code editor-managed MCP configuration
+  "servers": {
+    "local-example": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["server.py",],
+    },
+  },
+}

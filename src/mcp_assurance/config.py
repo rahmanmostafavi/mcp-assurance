@@ -1,4 +1,4 @@
-"""Safe, bounded parsing for supported MCP JSON configuration formats."""
+"""Safe, bounded parsing for supported MCP JSON and JSONC configuration formats."""
 
 from __future__ import annotations
 
@@ -24,12 +24,138 @@ class ConfigParseError(ValueError):
     """Raised when a configuration is invalid or unsupported."""
 
 
+def _strip_jsonc_comments(content: str) -> str:
+    """Remove JSONC comments while preserving strings and line positions."""
+    output: list[str] = []
+    index = 0
+    in_string = False
+    escaped = False
+
+    while index < len(content):
+        char = content[index]
+        next_char = content[index + 1] if index + 1 < len(content) else ""
+
+        if in_string:
+            output.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+
+        if char == '"':
+            in_string = True
+            output.append(char)
+            index += 1
+            continue
+
+        if char == "/" and next_char == "/":
+            output.extend((" ", " "))
+            index += 2
+            while index < len(content) and content[index] not in "\r\n":
+                output.append(" ")
+                index += 1
+            continue
+
+        if char == "/" and next_char == "*":
+            output.extend((" ", " "))
+            index += 2
+            while index < len(content):
+                if content[index] == "*" and index + 1 < len(content) and content[index + 1] == "/":
+                    output.extend((" ", " "))
+                    index += 2
+                    break
+                output.append(content[index] if content[index] in "\r\n" else " ")
+                index += 1
+            else:
+                raise ConfigParseError("Unterminated JSONC block comment.")
+            continue
+
+        output.append(char)
+        index += 1
+
+    return "".join(output)
+
+
+def _remove_trailing_commas(content: str) -> str:
+    """Remove commas immediately before a closing object or array delimiter."""
+    output: list[str] = []
+    index = 0
+    in_string = False
+    escaped = False
+
+    while index < len(content):
+        char = content[index]
+        if in_string:
+            output.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+
+        if char == '"':
+            in_string = True
+            output.append(char)
+            index += 1
+            continue
+
+        if char == ",":
+            lookahead = index + 1
+            while lookahead < len(content) and content[lookahead].isspace():
+                lookahead += 1
+            if lookahead < len(content) and content[lookahead] in "}]":
+                index += 1
+                continue
+
+        output.append(char)
+        index += 1
+
+    return "".join(output)
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ConfigParseError("Configuration contains a duplicate JSON property.")
+        result[key] = value
+    return result
+
+
+def _reject_non_finite(value: str) -> None:
+    raise ConfigParseError(f"Non-standard numeric value '{value}' is not valid JSON.")
+
+
 def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
-    """Parse JSON without resolving variables, reading secrets, or executing commands."""
+    """Parse JSON or JSONC as data; never resolve variables or execute commands."""
     try:
-        payload = json.loads(content)
-    except json.JSONDecodeError as exc:
-        message = f"Invalid JSON at line {exc.lineno}, column {exc.colno}."
+        content_size = len(content.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ConfigParseError("Configuration contains invalid Unicode text.") from exc
+    if content_size > MAX_CONFIG_BYTES:
+        raise ConfigParseError(f"Configuration exceeds the {MAX_CONFIG_BYTES}-byte size limit.")
+
+    try:
+        normalized = _remove_trailing_commas(_strip_jsonc_comments(content))
+        payload = json.loads(
+            normalized,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except ConfigParseError:
+        raise
+    except (json.JSONDecodeError, RecursionError) as exc:
+        if isinstance(exc, json.JSONDecodeError):
+            message = f"Invalid JSON/JSONC at line {exc.lineno}, column {exc.colno}."
+        else:
+            message = "Configuration nesting is too deep to parse safely."
         raise ConfigParseError(message) from exc
 
     if not isinstance(payload, dict):

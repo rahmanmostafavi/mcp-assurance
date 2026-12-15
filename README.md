@@ -10,13 +10,13 @@ MCP Assurance is an open-source security engineering toolkit for assessing MCP d
 
 ### Static MCP configuration scanner
 
-The first working scanner accepts JSON configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
+The first working scanner accepts JSON and JSONC configurations using either the portable `mcpServers` structure or the VS Code editor-managed `servers` structure. It reports evidence-backed indicators for:
 - literal credential-like values in server environment settings (values are redacted and never emitted);
 - shell interpreters used with command-string switches;
 - non-loopback remote HTTP endpoints;
 - selected Docker host-privilege arguments.
 
-The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB.
+The scanner reads only the file explicitly supplied by the user. It does not execute configured commands, start MCP servers, resolve variables, read referenced environment files, or make network requests. Input files are limited to 1 MiB. JSONC comments and trailing commas are supported.
 
 See [Static Configuration Scanner](docs/CONFIG_SCANNER.md) for scope, rules, safety guarantees, and limitations.
 
