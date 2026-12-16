@@ -441,9 +441,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "Optional server/discover _meta must be an object.",
                             )
                         elif _is_mapping(discover_meta):
-                            server_info = discover_meta.get(
-                                "io.modelcontextprotocol/serverInfo"
-                            )
+                            server_info = discover_meta.get("io.modelcontextprotocol/serverInfo")
                             if server_info is not None and (
                                 not _is_mapping(server_info)
                                 or not isinstance(server_info.get("name"), str)
