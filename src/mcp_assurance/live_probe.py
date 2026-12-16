@@ -221,9 +221,13 @@ def _post_json(
             if any("method" in message and "id" in message for message in messages):
                 raise LiveProbeError("Server-initiated JSON-RPC requests are not supported.")
             if len(responses) != 1:
-                raise LiveProbeError("SSE response did not contain exactly one matching JSON-RPC response.")
+                raise LiveProbeError(
+                    "SSE response did not contain exactly one matching JSON-RPC response."
+                )
             return responses[0]
-        raise LiveProbeError("Server response content type must be application/json or text/event-stream.")
+        raise LiveProbeError(
+            "Server response content type must be application/json or text/event-stream."
+        )
     except (OSError, http.client.HTTPException, ssl.SSLError) as exc:
         raise LiveProbeError("Network request failed or timed out.") from exc
     finally:
