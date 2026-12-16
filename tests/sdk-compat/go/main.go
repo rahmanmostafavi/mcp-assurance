@@ -64,6 +64,7 @@ func main() {
 			return
 		}
 		observed = append(observed, request)
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		handler.ServeHTTP(w, r)
 	})
 	httpServer := httptest.NewServer(wrapped)
