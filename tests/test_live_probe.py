@@ -871,7 +871,7 @@ def test_decode_sse_messages_supports_comments_multiline_data_and_ignored_fields
         b"event: message\r\n"
         b"data: {\r\n"
         b'data: "jsonrpc":"2.0",\r\n'
-        b'data: "id":4,"result":{}\r\n'
+        b'data: "id":4,"result":{}}\r\n'
         b"\r\n"
         b"event: message\n"
         b'data: {"jsonrpc":"2.0","method":"notifications/message"}\n'
