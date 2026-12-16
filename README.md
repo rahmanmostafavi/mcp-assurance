@@ -53,9 +53,12 @@ uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json --outp
 
 # Export protocol findings for GitHub Code Scanning / SARIF consumers
 uv run mcp-assurance protocol-validate capture.json --format sarif --output protocol-report.sarif
+
+# Print or save a concise human-readable validation summary
+uv run mcp-assurance protocol-validate capture.json --format text --output protocol-summary.txt
 ```
 
-The versioned transcript format checks JSON-RPC 2.0 message shapes, request/response ID pairing, both the legacy 2025-11-25 initialize/initialized lifecycle and the stateless 2026-07-28 request metadata/result conventions, plus selected tools/list result structures. Exit code **0** means the transcript passed these checks, **1** means protocol issues were found (the report is still written), and **2** means the transcript or report could not be processed. Use `--format sarif` to export protocol issues as SARIF 2.1.0 for code-scanning integrations. This is offline evidence validation, not a live protocol compatibility certification.
+The versioned transcript format checks JSON-RPC 2.0 message shapes, request/response ID pairing, both the legacy 2025-11-25 initialize/initialized lifecycle and the stateless 2026-07-28 request metadata/result conventions, plus selected tools/list result structures. Exit code **0** means the transcript passed these checks, **1** means protocol issues were found (the report is still written), and **2** means the transcript or report could not be processed. Use `--format sarif` to export protocol issues as SARIF 2.1.0 for code-scanning integrations, or `--format text` for a concise pass/fail summary with message counts and ordered issue details. This is offline evidence validation, not a live protocol compatibility certification.
 
 See [Protocol Transcript Validation](docs/PROTOCOL_TESTING.md) for the transcript contract and scope.
 
