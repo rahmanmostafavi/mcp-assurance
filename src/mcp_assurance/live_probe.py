@@ -5,6 +5,7 @@ are checked and the socket is pinned to a validated public IP to prevent
 re-resolution between validation and connection. No credentials or tools/call
 requests are sent.
 """
+
 from __future__ import annotations
 
 import http.client

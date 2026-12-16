@@ -63,9 +63,7 @@ _ALLOWED_HOSTS_OPTION = typer.Option(
     help="Exact authorized hostname; repeat for multiple hosts. Wildcards are not supported.",
 )
 _PROBE_TIMEOUT_OPTION = typer.Option(5.0, "--timeout", min=0.1, max=30.0)
-_MAX_PROBE_RESPONSE_OPTION = typer.Option(
-    1_048_576, "--max-response-bytes", min=1, max=1_048_576
-)
+_MAX_PROBE_RESPONSE_OPTION = typer.Option(1_048_576, "--max-response-bytes", min=1, max=1_048_576)
 _HOME_OPTION = typer.Option(
     None,
     "--home",
@@ -172,7 +170,6 @@ def scan(
             f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) matched the scan policy."
         )
         raise typer.Exit(code=1)
-
 
 
 @app.command("protocol-probe")
