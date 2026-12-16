@@ -7,6 +7,7 @@ from typing import Any
 
 from mcp_assurance import __version__
 from mcp_assurance.models import Finding, ScanResult, Severity
+from mcp_assurance.protocol import ProtocolValidationResult
 
 _SARIF_LEVELS = {
     Severity.INFO: "note",
@@ -175,3 +176,73 @@ certification.</p>
 </footer>
 </main></body></html>
 """
+
+
+def to_protocol_sarif(result: ProtocolValidationResult, *, target: str) -> dict[str, Any]:
+    """Convert offline protocol issues to a deterministic SARIF 2.1.0 document."""
+    issues = sorted(
+        result.issues,
+        key=lambda item: (item.code, item.message_index, item.message),
+    )
+    issues_by_code: dict[str, str] = {}
+    for issue in issues:
+        issues_by_code.setdefault(issue.code, issue.message)
+
+    rules = [
+        {
+            "id": code,
+            "name": code,
+            "shortDescription": {"text": f"MCP protocol validation issue: {code}"},
+            "fullDescription": {"text": description},
+            "defaultConfiguration": {"level": "error"},
+            "properties": {"category": "protocol-validation"},
+        }
+        for code, description in sorted(issues_by_code.items())
+    ]
+    results = [
+        {
+            "ruleId": issue.code,
+            "level": "error",
+            "message": {"text": issue.message},
+            "locations": [
+                {
+                    "physicalLocation": {
+                        "artifactLocation": {"uri": target},
+                    }
+                }
+            ],
+            "properties": {
+                "messageIndex": issue.message_index,
+                "category": "protocol-validation",
+            },
+        }
+        for issue in sorted(
+            result.issues,
+            key=lambda item: (item.message_index, item.code, item.message),
+        )
+    ]
+
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "MCP Assurance Protocol Validator",
+                        "version": __version__,
+                        "informationUri": "https://github.com/rahmanmostafavi/mcp-assurance",
+                        "rules": rules,
+                    }
+                },
+                "results": results,
+                "properties": {
+                    "target": target,
+                    "valid": result.valid,
+                    "messagesChecked": result.messages_checked,
+                    "checksRun": result.checks_run,
+                    "issueCount": len(result.issues),
+                },
+            }
+        ],
+    }
