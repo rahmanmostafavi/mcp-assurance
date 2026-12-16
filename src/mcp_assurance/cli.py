@@ -159,9 +159,9 @@ def scan(
         try:
             output.write_text(report + "\n", encoding="utf-8")
         except OSError as exc:
-            console.print(f"[red]Cannot write report:[/red] {exc}")
+            console.print(f"[red]Cannot write protocol report:[/red] {exc}")
             raise typer.Exit(code=2) from exc
-        console.print(f"{normalized_format.upper()} report written to {output}")
+        console.print(f"{normalized_format.upper()} protocol report written to {output}")
     else:
         typer.echo(report)
 
