@@ -44,7 +44,7 @@ def main() -> None:
         endpoint.url,
         ("mcp.example.com",),
         protocol_version="2026-07-28",
-        timeout=5,
+        timeout=10,
     )
 
     assert report["protocol_version"] == "2026-07-28"

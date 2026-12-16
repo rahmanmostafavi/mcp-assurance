@@ -83,7 +83,8 @@ const httpServer = createServer(async (incoming, outgoing) => {
     for (const [name, value] of Object.entries(incoming.headers)) {
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
     }
-    const request = new Request(`http://${incoming.headers.host}${incoming.url}`, {
+    headers.set("host", "localhost");
+    const request = new Request(`http://localhost${incoming.url}`, {
       method: incoming.method,
       headers,
       body,
