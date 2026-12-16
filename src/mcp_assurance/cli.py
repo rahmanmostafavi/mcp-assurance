@@ -12,7 +12,8 @@ from rich.console import Console
 from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.discovery import discover_config_paths
-from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe\nfrom mcp_assurance.inventory import (
+from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe
+from mcp_assurance.inventory import (
     build_snapshot,
     diff_snapshots,
     load_manifest,
