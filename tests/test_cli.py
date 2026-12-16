@@ -1,5 +1,6 @@
-import mcp_assurance.cli as cli_module
 from typer.testing import CliRunner
+
+import mcp_assurance.cli as cli_module
 
 from mcp_assurance.cli import app
 
