@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 import { resolve } from "node:path";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
@@ -74,29 +75,7 @@ assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], {
   version: serverVersion,
 });
 
-const httpServer = createServer(async (incoming, outgoing) => {
-  try {
-    const chunks = [];
-    for await (const chunk of incoming) chunks.push(chunk);
-    const body = chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined;
-    const headers = new Headers();
-    for (const [name, value] of Object.entries(incoming.headers)) {
-      if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
-    }
-    headers.set("host", "localhost");
-    const request = new Request(`http://localhost${incoming.url}`, {
-      method: incoming.method,
-      headers,
-      body,
-    });
-    const response = await handler.fetch(request);
-    outgoing.writeHead(response.status, Object.fromEntries(response.headers.entries()));
-    outgoing.end(Buffer.from(await response.arrayBuffer()));
-  } catch (error) {
-    outgoing.writeHead(500);
-    outgoing.end(String(error));
-  }
-});
+const httpServer = createServer(toNodeHandler(handler));
 
 await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
 try {
