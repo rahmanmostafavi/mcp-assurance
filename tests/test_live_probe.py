@@ -446,7 +446,6 @@ def test_legacy_probe_requires_advertised_tools_capability(monkeypatch) -> None:
         )
 
 
-
 def test_post_json_decodes_sse_response_and_ignores_notifications(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
