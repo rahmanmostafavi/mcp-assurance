@@ -17,13 +17,13 @@ The project records exact upstream versions and distinguishes actual automated t
 
 | Official SDK | Pinned upstream release | Official tier / protocol support | MCP Assurance test status |
 |---|---|---|---|
-| Python | [v2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) | Tier 1; supports 2026-07-28 and legacy interoperability | **Tested:** official in-process Client/Server smoke test for 2025-11-25 and 2026-07-28; runs in the project CI matrix |
+| Python | [v2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) | Tier 1; supports 2026-07-28 and legacy interoperability | **Tested:** official in-process Client/Server smoke test for 2025-11-25 and 2026-07-28, plus a real ASGI Streamable HTTP legacy session/SSE probe; runs in the project CI matrix |
 | TypeScript | [v2.5.0](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
 | Go | [v1.9.1](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.1) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
 | C# | [v2.4.1](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
 | Java | Not pinned | Tier 2 in the official SDK list | Not yet evaluated |
 
-The Python compatibility test uses the SDK's public `Client` and `Server` APIs with an in-process transport. It verifies protocol negotiation and a read-only `tools/list` exchange for both protocol eras. It does not claim network transport, authentication, streaming, or every feature is compatible.
+The Python compatibility tests use the SDK's public `Client` and `Server` APIs. They verify in-process protocol negotiation and a read-only `tools/list` exchange for both protocol eras, plus the 2025-11-25 live probe against the SDK's ASGI Streamable HTTP server with SSE and server-assigned sessions. The stateless HTTP probe is still covered by deterministic request/response fixtures rather than a live SDK HTTP integration. Bearer authentication is tested with isolated transport fixtures; OAuth and token refresh are not supported.
 
 The CI matrix runs the pinned Python SDK smoke test on Python 3.12 and 3.13 across Ubuntu and Windows. This tests the SDK interoperability fixture in those environments; it does not certify every MCP SDK implementation or transport.
 
