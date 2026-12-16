@@ -93,7 +93,7 @@ def test_read_only_probe_sends_only_handshake_and_tools_list(monkeypatch) -> Non
     from mcp_assurance import live_probe
 
     endpoint = live_probe.AuthorizedEndpoint(
-        "https://mcp.example.com/mcp",
+        "https://mcp.example.com",
         "mcp.example.com",
         443,
         "/mcp",
