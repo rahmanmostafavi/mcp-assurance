@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { spawnSync } from "node:child_process";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
@@ -82,6 +84,62 @@ assert.deepEqual(
 );
 assert.equal(typeof listing.tools[0].inputSchema, "object");
 
+// Exercise MCP Assurance's production HTTP probe against the real TypeScript SDK
+// handler over a loopback HTTP bridge. The probe's DNS/HTTPS authorization layer is
+// replaced only by the existing test adapter; request construction and response
+// validation remain production code.
+const httpServer = createServer(async (incoming, outgoing) => {
+  try {
+    const chunks = [];
+    for await (const chunk of incoming) chunks.push(chunk);
+    const body = Buffer.concat(chunks);
+    const request = new Request(new URL(incoming.url ?? "/", "http://127.0.0.1"), {
+      method: incoming.method,
+      headers: incoming.headers,
+      body: body.length ? body : undefined,
+    });
+    const response = await handler.fetch(request);
+    outgoing.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+    outgoing.end(Buffer.from(await response.arrayBuffer()));
+  } catch (error) {
+    outgoing.writeHead(500, { "content-type": "text/plain" });
+    outgoing.end(String(error));
+  }
+});
+
+await new Promise((resolve, reject) => {
+  httpServer.once("error", reject);
+  httpServer.listen(0, "127.0.0.1", resolve);
+});
+
+try {
+  const address = httpServer.address();
+  assert.ok(address && typeof address === "object");
+  const probe = spawnSync(
+    "uv",
+    [
+      "run",
+      "python",
+      "../probe_against_local_server.py",
+      String(address.port),
+      serverName,
+      "/mcp",
+    ],
+    { encoding: "utf8" },
+  );
+  if (probe.error) throw probe.error;
+  assert.equal(
+    probe.status,
+    0,
+    `Python read-only probe failed.\nstdout:\n${probe.stdout}\nstderr:\n${probe.stderr}`,
+  );
+  process.stdout.write(probe.stdout);
+} finally {
+  await new Promise((resolve, reject) => {
+    httpServer.close((error) => (error ? reject(error) : resolve()));
+  });
+}
+
 process.stdout.write(
-  "TypeScript MCP SDK 2.5.0 stateless server/discover + tools/list compatibility: PASS\\n",
+  "TypeScript MCP SDK 2.5.0 stateless server/discover + tools/list compatibility: PASS\n",
 );
