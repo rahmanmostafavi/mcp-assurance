@@ -404,14 +404,17 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         if (
                             not isinstance(versions, list)
                             or not versions
-                            or any(not isinstance(version, str) or not version for version in versions)
+                            or any(
+                                not isinstance(version, str) or not version for version in versions
+                            )
                             or "2026-07-28" not in versions
                             or len(set(versions)) != len(versions)
                         ):
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-002",
-                                "server/discover must include a non-empty, unique supportedVersions string array.",
+                                "server/discover must include a non-empty, unique "
+                                "supportedVersions string array.",
                             )
                         if not _is_mapping(result.get("capabilities")):
                             add_issue(
@@ -427,7 +430,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-004",
-                                "2026-07-28 server/discover must include a non-negative integer ttlMs.",
+                                "2026-07-28 server/discover must include a non-negative "
+                            "integer ttlMs.",
                             )
                         if result.get("cacheScope") not in {"public", "private"}:
                             add_issue(
@@ -443,7 +447,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "Optional server/discover _meta must be an object.",
                             )
                         elif _is_mapping(discover_meta):
-                            server_info = discover_meta.get("io.modelcontextprotocol/serverInfo")
+                            server_info = discover_meta.get(
+                                "io.modelcontextprotocol/serverInfo"
+                            )
                             if server_info is not None and (
                                 not _is_mapping(server_info)
                                 or not isinstance(server_info.get("name"), str)
