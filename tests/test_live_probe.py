@@ -861,8 +861,6 @@ def test_run_probe_rejects_malformed_bearer_token_before_network(monkeypatch) ->
         )
 
 
-
-
 def test_decode_sse_messages_supports_comments_multiline_data_and_ignored_fields() -> None:
     from mcp_assurance.live_probe import _decode_sse_messages
 
