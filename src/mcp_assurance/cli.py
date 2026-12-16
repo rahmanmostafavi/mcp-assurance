@@ -281,7 +281,7 @@ def protocol_validate(
     if output is not None:
         try:
             output.write_text(report + "\\n", encoding="utf-8")
-        except OSError as exc:
+            output.write_text(report + "\n", encoding="utf-8")
             console.print(f"[red]Cannot write protocol report:[/red] {exc}")
             raise typer.Exit(code=2) from exc
         console.print(f"{normalized_format.upper()} protocol report written to {output}")
