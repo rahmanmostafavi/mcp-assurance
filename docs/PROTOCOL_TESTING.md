@@ -45,7 +45,7 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Stateless `server/discover` supported-version, capabilities, cache-hint, and optional server-identity structure.
 - Stateless `tools/list` cache-hint values and non-negative TTL.
 
-The validator returns stable issue codes and message indexes. JSON is the default report format. `--format sarif` emits SARIF 2.1.0 with one rule per issue code, error-level results, the transcript artifact URI, and the zero-based message index in result properties. The report is deterministic for the same transcript content. A failed validation still writes the report before returning exit code 1.
+The validator returns stable issue codes and message indexes. JSON is the default report format. `--format text` emits a concise pass/fail summary with message counts and ordered issue details. `--format sarif` emits SARIF 2.1.0 with one rule per issue code, error-level results, the transcript artifact URI, and the zero-based message index in result properties. The report is deterministic for the same transcript content. A failed validation still writes the report before returning exit code 1.
 
 ## Usage
 
