@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -193,6 +195,11 @@ def protocol_probe(
     timeout: float = _PROBE_TIMEOUT_OPTION,
     max_response_bytes: int = _MAX_PROBE_RESPONSE_OPTION,
     protocol_version: str = _PROTOCOL_VERSION_OPTION,
+    bearer_token_env: str | None = typer.Option(
+        None,
+        "--bearer-token-env",
+        help="Read a bearer token from this environment variable (explicit opt-in).",
+    ),
 ) -> None:
     """Run an explicitly authorized, read-only HTTPS MCP protocol probe."""
     if not allow_network:
@@ -204,13 +211,28 @@ def protocol_probe(
     if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
         console.print("[red]Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.[/red]")
         raise typer.Exit(code=2)
+    bearer_token = None
+    if bearer_token_env is not None:
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", bearer_token_env) is None:
+            console.print("[red]Bearer token environment variable name is invalid.[/red]")
+            raise typer.Exit(code=2)
+        bearer_token = os.environ.get(bearer_token_env)
+        if not bearer_token:
+            console.print("[red]The requested bearer token environment variable is unset or empty.[/red]")
+            raise typer.Exit(code=2)
     methods = (
         "server/discover and tools/list only"
         if protocol_version == "2026-07-28"
         else "initialize, notifications/initialized, tools/list, and session DELETE when assigned"
     )
+    auth_disclosure = (
+        " A bearer Authorization header will be sent."
+        if bearer_token is not None
+        else " No authorization header will be sent."
+    )
     console.print(
-        f"[yellow]Network disclosure:[/yellow] sending {methods}. No tools will be invoked."
+        f"[yellow]Network disclosure:[/yellow] sending {methods}. "
+        f"No tools will be invoked.{auth_disclosure}"
     )
     try:
         report = run_read_only_probe(
@@ -219,6 +241,7 @@ def protocol_probe(
             timeout=timeout,
             max_response_bytes=max_response_bytes,
             protocol_version=protocol_version,
+            bearer_token=bearer_token,
         )
     except LiveProbeError as exc:
         console.print(f"[red]Protocol probe failed:[/red] {exc}")

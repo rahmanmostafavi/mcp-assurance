@@ -11,6 +11,7 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import json
+import re
 import socket
 import ssl
 from dataclasses import dataclass
@@ -53,6 +54,14 @@ def _validate_session_id(value: str) -> str:
         or any(ord(character) < 33 or ord(character) > 126 for character in value)
     ):
         raise LiveProbeError("Server returned an invalid MCP session identifier.")
+    return value
+
+
+def _validate_bearer_token(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if len(value) > 8192 or re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", value) is None:
+        raise LiveProbeError("Bearer token contains invalid characters or exceeds the size limit.")
     return value
 
 
@@ -188,6 +197,7 @@ def _post_json(
     method_header: str | None = None,
     session: ProbeSession | None = None,
     allow_session_assignment: bool = False,
+    bearer_token: str | None = None,
 ) -> dict[str, object] | None:
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     connection = _PinnedHTTPSConnection(endpoint, timeout)
@@ -201,6 +211,8 @@ def _post_json(
         headers["Mcp-Method"] = method_header
     if session is not None and session.session_id is not None:
         headers["Mcp-Session-Id"] = session.session_id
+    if bearer_token is not None:
+        headers["Authorization"] = f"Bearer {bearer_token}"
     try:
         connection.request(
             "POST",
@@ -279,6 +291,7 @@ def _delete_session(
     *,
     timeout: float,
     max_response_bytes: int,
+    bearer_token: str | None = None,
 ) -> str:
     """Attempt to terminate only the session created by this probe."""
     if session.session_id is None:
@@ -288,6 +301,8 @@ def _delete_session(
         "MCP-Protocol-Version": PROTOCOL_VERSION,
         "Mcp-Session-Id": session.session_id,
     }
+    if bearer_token is not None:
+        headers["Authorization"] = f"Bearer {bearer_token}"
     try:
         connection.request("DELETE", endpoint.request_target, headers=headers)
         response = connection.getresponse()
@@ -317,6 +332,7 @@ def _cleanup_probe_session(
     *,
     timeout: float,
     max_response_bytes: int,
+    bearer_token: str | None = None,
 ) -> dict[str, object]:
     created = session.session_id is not None
     if not created:
@@ -327,6 +343,7 @@ def _cleanup_probe_session(
             session,
             timeout=timeout,
             max_response_bytes=max_response_bytes,
+            bearer_token=bearer_token,
         )
     except LiveProbeError as exc:
         return {
@@ -344,6 +361,7 @@ def run_read_only_probe(
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     max_response_bytes: int = MAX_RESPONSE_BYTES,
     protocol_version: str = PROTOCOL_VERSION,
+    bearer_token: str | None = None,
 ) -> dict[str, object]:
     """Run a bounded read-only probe for a supported MCP protocol revision."""
     if not 0 < timeout <= 30:
@@ -352,6 +370,7 @@ def run_read_only_probe(
         raise LiveProbeError(f"Response limit must be between 1 and {MAX_RESPONSE_BYTES} bytes.")
     if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
         raise LiveProbeError("Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.")
+    bearer_token = _validate_bearer_token(bearer_token)
     endpoint = authorize_endpoint(url, allowed_hosts)
     if protocol_version == STATELESS_PROTOCOL_VERSION:
         request_meta = {
@@ -374,6 +393,7 @@ def run_read_only_probe(
             max_response_bytes=max_response_bytes,
             protocol_version=STATELESS_PROTOCOL_VERSION,
             method_header="server/discover",
+            bearer_token=bearer_token,
         )
         discovery = discovered.get("result") if discovered is not None else None
         if (
@@ -402,6 +422,7 @@ def run_read_only_probe(
             max_response_bytes=max_response_bytes,
             protocol_version=STATELESS_PROTOCOL_VERSION,
             method_header="tools/list",
+            bearer_token=bearer_token,
         )
         result = listed.get("result") if listed is not None else None
         if (
@@ -449,7 +470,7 @@ def run_read_only_probe(
             "methods_sent": ["server/discover", "tools/list"],
             "tools_invoked": False,
             "configured_credentials_loaded": False,
-            "authorization_headers_sent": False,
+            "authorization_headers_sent": bearer_token is not None,
             "result_type": result["resultType"],
             "cache_scope": result["cacheScope"],
             "ttl_ms": result["ttlMs"],
@@ -472,6 +493,7 @@ def run_read_only_probe(
             max_response_bytes=max_response_bytes,
             session=session,
             allow_session_assignment=True,
+            bearer_token=bearer_token,
         )
         if initialize is None or initialize.get("error") is not None:
             raise LiveProbeError("Server rejected the initialize request.")
@@ -503,6 +525,7 @@ def run_read_only_probe(
             notification=True,
             protocol_version=PROTOCOL_VERSION,
             session=session,
+            bearer_token=bearer_token,
         )
         listed = _post_json(
             endpoint,
@@ -511,6 +534,7 @@ def run_read_only_probe(
             max_response_bytes=max_response_bytes,
             protocol_version=PROTOCOL_VERSION,
             session=session,
+            bearer_token=bearer_token,
         )
         list_result = listed.get("result") if listed is not None else None
         if (
@@ -536,6 +560,7 @@ def run_read_only_probe(
             session,
             timeout=timeout,
             max_response_bytes=max_response_bytes,
+            bearer_token=bearer_token,
         )
         raise
     cleanup_report = _cleanup_probe_session(
@@ -543,6 +568,7 @@ def run_read_only_probe(
         session,
         timeout=timeout,
         max_response_bytes=max_response_bytes,
+        bearer_token=bearer_token,
     )
     return {
         "schema_version": 1,
@@ -555,6 +581,6 @@ def run_read_only_probe(
         "methods_sent": ["initialize", "notifications/initialized", "tools/list"],
         "tools_invoked": False,
         "configured_credentials_loaded": False,
-        "authorization_headers_sent": False,
+        "authorization_headers_sent": bearer_token is not None,
         **cleanup_report,
     }
