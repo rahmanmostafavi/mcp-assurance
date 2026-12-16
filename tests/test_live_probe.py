@@ -466,9 +466,9 @@ def test_post_json_decodes_sse_response_and_ignores_notifications(monkeypatch) -
 
         def read(self, size=-1):
             body = (
-                b"event: message\r\ndata: {\\"jsonrpc\\":\\"2.0\\",\\"method\\":\\"notifications/message\\","
-                b"\\"params\\":{\\"level\\":\\"info\\"}}\r\n\r\n"
-                b"event: message\r\ndata: {\\"jsonrpc\\":\\"2.0\\",\\"id\\":7,\\"result\\":{}}\r\n\r\n"
+                b'event: message\r\ndata: {"jsonrpc":"2.0","method":"notifications/message",'
+                b'"params":{"level":"info"}}\r\n\r\n'
+                b'event: message\r\ndata: {"jsonrpc":"2.0","id":7,"result":{}}\r\n\r\n'
             )
             return body[:size]
 
