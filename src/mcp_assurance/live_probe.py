@@ -336,6 +336,7 @@ def _cleanup_probe_session(
         }
     return {"session_created": True, "session_cleanup": status}
 
+
 def run_read_only_probe(
     url: str,
     allowed_hosts: tuple[str, ...],
