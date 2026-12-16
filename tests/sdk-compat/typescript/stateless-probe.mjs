@@ -87,7 +87,7 @@ const httpServer = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
 await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
 try {
   const port = httpServer.address().port;
-  process.stderr.write(`TS fixture listening on ${port}\\n`);
+  process.stderr.write(`TS fixture listening on ${JSON.stringify(httpServer.address())}\\n`);
   const repositoryRoot = resolve(process.cwd(), "../../..");
   const probe = spawnSync(
     "uv",
