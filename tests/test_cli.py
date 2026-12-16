@@ -207,7 +207,6 @@ def test_scan_command_rejects_combined_policy_and_severity_option(tmp_path) -> N
     assert "Use either --policy" in result.stdout
 
 
-
 def test_protocol_probe_reads_only_explicit_bearer_environment_variable(monkeypatch) -> None:
     token = "secret.bearer.token"
     monkeypatch.setenv("MCP_TEST_BEARER_TOKEN", token)
