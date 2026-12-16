@@ -115,6 +115,10 @@ jobs:
         with:
           go-version: "1.25.0"
 
+      - name: Download pinned Go SDK dependencies
+        working-directory: tests/sdk-compat/go
+        run: go mod download
+
       - name: Verify stateless Streamable HTTP protocol responses
         working-directory: tests/sdk-compat/go
         run: go run .
