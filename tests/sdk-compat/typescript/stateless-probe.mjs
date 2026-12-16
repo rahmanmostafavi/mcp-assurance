@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
@@ -70,6 +73,58 @@ assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], {
   name: serverName,
   version: serverVersion,
 });
+
+const httpServer = createServer(async (incoming, outgoing) => {
+  try {
+    const chunks = [];
+    for await (const chunk of incoming) chunks.push(chunk);
+    const body = chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined;
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(incoming.headers)) {
+      if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+    }
+    const request = new Request(`http://${incoming.headers.host}${incoming.url}`, {
+      method: incoming.method,
+      headers,
+      body,
+    });
+    const response = await handler.fetch(request);
+    outgoing.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+    outgoing.end(Buffer.from(await response.arrayBuffer()));
+  } catch (error) {
+    outgoing.writeHead(500);
+    outgoing.end(String(error));
+  }
+});
+
+await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
+try {
+  const port = httpServer.address().port;
+  const repositoryRoot = resolve(process.cwd(), "../../..");
+  const probe = spawnSync(
+    "uv",
+    [
+      "run",
+      "--no-sync",
+      "python",
+      "tests/sdk-compat/probe_against_local_server.py",
+      String(port),
+      serverName,
+      "/mcp",
+    ],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  );
+  if (probe.error || probe.status !== 0) {
+    throw new Error(`Python live probe failed: ${probe.stdout ?? ""} ${probe.stderr ?? ""}`, {
+      cause: probe.error,
+    });
+  }
+  process.stdout.write(probe.stdout);
+} finally {
+  await new Promise((resolveClose, rejectClose) =>
+    httpServer.close((error) => (error ? rejectClose(error) : resolveClose())),
+  );
+}
 
 const listing = await post("tools/list", 2);
 assert.equal(listing.resultType, "complete");

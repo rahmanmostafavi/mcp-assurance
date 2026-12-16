@@ -50,6 +50,8 @@ try
     probe.ArgumentList.Add("python");
     probe.ArgumentList.Add("tests/sdk-compat/probe_against_local_server.py");
     probe.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    probe.ArgumentList.Add(serverName);
+    probe.ArgumentList.Add("/");
     using (var process = Process.Start(probe)
         ?? throw new InvalidOperationException("Could not start the Python compatibility probe."))
     {

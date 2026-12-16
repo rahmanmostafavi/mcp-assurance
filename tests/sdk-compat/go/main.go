@@ -8,6 +8,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os/exec"
+	"path/filepath"
+	"strconv"
 	"sync/atomic"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -152,6 +156,31 @@ func main() {
 	}
 	if toolCalls.Load() != 0 {
 		panic("read-only compatibility probe invoked a tool")
+	}
+	serverURL, err := url.Parse(httpServer.URL)
+	must(err)
+	port, err := strconv.Atoi(serverURL.Port())
+	must(err)
+	repositoryRoot, err := filepath.Abs("../../..")
+	must(err)
+	probe := exec.Command(
+		"uv",
+		"run",
+		"--no-sync",
+		"python",
+		"tests/sdk-compat/probe_against_local_server.py",
+		strconv.Itoa(port),
+		"mcp-assurance-go-compatibility-fixture",
+		"/",
+	)
+	probe.Dir = repositoryRoot
+	output, err := probe.CombinedOutput()
+	if err != nil {
+		panic(fmt.Sprintf("Python live probe failed: %v: %s", err, output))
+	}
+	fmt.Print(string(output))
+	if toolCalls.Load() != 0 {
+		panic("Python read-only probe invoked a Go SDK tool")
 	}
 	fmt.Println("Go MCP SDK 1.9.1 stateless server/discover + tools/list compatibility: PASS")
 }
