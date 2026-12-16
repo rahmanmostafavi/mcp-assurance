@@ -264,8 +264,14 @@ def run_read_only_probe(
         initialize.get("jsonrpc") != "2.0"
         or initialize.get("id") != 1
         or not isinstance(server_result, dict)
+        or not isinstance(server_result.get("capabilities"), dict)
+        or not isinstance(server_result.get("serverInfo"), dict)
+        or not isinstance(server_result["serverInfo"].get("name"), str)
+        or not isinstance(server_result["serverInfo"].get("version"), str)
     ):
         raise LiveProbeError("Server returned an invalid initialize response.")
+    if "tools" not in server_result["capabilities"]:
+        raise LiveProbeError("Server did not advertise the tools capability.")
     _post_json(
         endpoint,
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
@@ -294,6 +300,7 @@ def run_read_only_probe(
     if any(
         not isinstance(tool, dict)
         or not isinstance(tool.get("name"), str)
+        or not tool.get("name")
         or not isinstance(tool.get("inputSchema"), dict)
         for tool in tools
     ):

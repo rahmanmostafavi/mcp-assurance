@@ -220,7 +220,8 @@ def test_post_json_sends_transport_headers_and_redacts_response_target(monkeypat
         {"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
         timeout=4,
         max_response_bytes=1024,
-        protocol_version="2025-11-25",
+        protocol_version="2026-07-28",
+        method_header="tools/list",
     )
 
     assert result == {"jsonrpc": "2.0", "id": 3, "result": {}}
@@ -228,7 +229,8 @@ def test_post_json_sends_transport_headers_and_redacts_response_target(monkeypat
     assert method == "POST"
     assert target == "/mcp?access_token=secret"
     assert headers["Accept"] == "application/json, text/event-stream"
-    assert headers["MCP-Protocol-Version"] == "2025-11-25"
+    assert headers["MCP-Protocol-Version"] == "2026-07-28"
+    assert headers["Mcp-Method"] == "tools/list"
 
 
 def test_post_json_rejects_oversized_response(monkeypatch) -> None:
@@ -345,4 +347,36 @@ def test_stateless_probe_rejects_missing_result_metadata(monkeypatch) -> None:
             "https://mcp.example.com/mcp",
             ("mcp.example.com",),
             protocol_version="2026-07-28",
+        )
+
+
+def test_legacy_probe_requires_advertised_tools_capability(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
+    monkeypatch.setattr(
+        live_probe,
+        "_post_json",
+        lambda *args, **kwargs: {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "serverInfo": {"name": "fixture", "version": "1.0"},
+            },
+        },
+    )
+
+    with pytest.raises(LiveProbeError, match="tools capability"):
+        live_probe.run_read_only_probe(
+            "https://mcp.example.com/mcp",
+            ("mcp.example.com",),
         )
