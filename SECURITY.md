@@ -1,15 +1,19 @@
-# Security Policy
+# Security policy
 
 ## Reporting a vulnerability
 
-Do not disclose suspected vulnerabilities in public issues. Until a private security contact is published, use GitHub's private vulnerability reporting feature if it is enabled for this repository.
+Please do not report suspected vulnerabilities in public issues or discussions.
 
-Include the affected version or commit, reproduction steps, impact, and sanitized logs. Do not include live credentials, access tokens, or personal data.
+Use GitHub's **Report a vulnerability** workflow in the repository's Security tab to submit a private report with:
+- affected version or commit;
+- a concise impact description;
+- reproducible steps or a minimal proof of concept;
+- any suggested mitigation.
+
+Do not include real credentials, production MCP endpoints, or private configuration files in a report unless they are essential and have been safely redacted.
 
 ## Scope
 
-This project is early-stage software. Do not use it as the sole security control for production systems. Assessment output is advisory and limited to the checks implemented in the reported version.
+Security reports are in scope for the MCP Assurance application, its CLI, configuration parsers, protocol validators, live probe, reusable GitHub Actions workflow, and release artifacts.
 
-## Safe use
-
-Only assess systems and configurations you own or are authorized to test. Active tests will require explicit user opt-in and will be limited to documented, non-destructive behavior.
+The live probe is opt-in and must remain constrained by exact target allowlists, bounded requests and responses, explicit network disclosure, and read-only protocol methods. Reports should not expose bearer tokens, session identifiers, or literal credential values.

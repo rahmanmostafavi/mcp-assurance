@@ -59,6 +59,8 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 ## 0.6 — Desktop and release
 - [ ] Windows desktop application
 - [x] Validate wheel and source distribution builds in CI and smoke-test wheel installation
+- [x] Add automated dependency vulnerability auditing and CodeQL analysis
+- [x] Configure Dependabot for Python dependencies and GitHub Actions
 - [ ] Signed and reproducible packaging plan
 - [ ] Installation and upgrade documentation
 - [ ] Release checklist, changelog, and compatibility statement

@@ -47,6 +47,10 @@ jobs:
       - name: Static type checking
         run: uv run mypy src
 
+      - name: Audit installed dependencies
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: uv run pip-audit --local
+
       - name: Unit tests
         run: uv run pytest --cov=mcp_assurance --cov-report=term-missing
 
