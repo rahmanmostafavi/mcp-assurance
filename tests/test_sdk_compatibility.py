@@ -127,7 +127,6 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
     assert report["tools_invoked"] is False
 
 
-
 def test_stateless_live_probe_interoperates_with_official_python_sdk_http(monkeypatch) -> None:
     import anyio
     import httpx2
