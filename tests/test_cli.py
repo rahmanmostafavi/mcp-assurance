@@ -305,3 +305,44 @@ def test_protocol_validate_rejects_unsupported_report_format() -> None:
 
     assert result.exit_code == 2
     assert "Unsupported protocol report format" in result.stdout
+
+
+
+def test_protocol_validate_writes_text_summary_before_protocol_failure(tmp_path) -> None:
+    output = tmp_path / "protocol.txt"
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-validate",
+            "tests/fixtures/protocol-invalid-lifecycle.json",
+            "--format",
+            "text",
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 1
+    rendered = output.read_text(encoding="utf-8")
+    assert rendered.startswith("MCP protocol validation: FAIL\n")
+    assert "Issues: " in rendered
+    assert "Issue details:" in rendered
+    assert rendered.endswith("\n")
+    assert "TEXT protocol report written" in result.stdout
+
+
+def test_protocol_validate_prints_text_summary_for_valid_transcript() -> None:
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-validate",
+            "tests/fixtures/protocol-valid.json",
+            "--format",
+            "text",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert "MCP protocol validation: PASS" in result.stdout
+    assert "Messages checked: 5" in result.stdout
+    assert "Issues: 0" in result.stdout
