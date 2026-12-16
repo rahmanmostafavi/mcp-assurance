@@ -10,18 +10,25 @@ The probe validates every DNS answer and pins the TCP connection to one validate
 
 ## Requests sent
 
-The probe supports two bounded Streamable HTTP modes. Both send the required Accept media types and accept JSON responses only; SSE responses are rejected explicitly.\n\nFor the legacy MCP 2025-11-25 flow, without server-assigned sessions, it includes the negotiated MCP-Protocol-Version header on requests after initialization and sends exactly:
+The probe supports two bounded Streamable HTTP modes. Both send the required Accept media types and accept JSON responses only; SSE responses are rejected explicitly.
+
+For the legacy MCP 2025-11-25 flow, without server-assigned sessions, it includes the negotiated MCP-Protocol-Version header on requests after initialization and sends exactly:
 1. initialize
 2. notifications/initialized
 3. tools/list
 
-It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-assigned sessions are not supported. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body.\n\nFor stateless MCP 2026-07-28, it first sends server/discover with per-request protocol metadata, the MCP-Protocol-Version header, and Mcp-Method: server/discover. It verifies that the server advertises 2026-07-28 and the tools capability. It then sends tools/list with the same per-request metadata and Mcp-Method: tools/list. It validates the list result discriminator, cache hints, and tool descriptors, and reports server identity from the response _meta when present. No initialize handshake, notification, or session is used.
+It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-assigned sessions are not supported. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body.
+
+For stateless MCP 2026-07-28, it first sends server/discover with per-request protocol metadata, the MCP-Protocol-Version header, and Mcp-Method: server/discover. It verifies that the server advertises 2026-07-28 and the tools capability. It then sends tools/list with the same per-request metadata and Mcp-Method: tools/list. It validates the list result discriminator, cache hints, and tool descriptors, and reports server identity from the response _meta when present. No initialize handshake, notification, or session is used.
 
 Each network request has a timeout bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
 
 ## Usage
 
-    mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com\n\n# Stateless protocol revision\nmcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --protocol-version 2026-07-28
+    mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com
+
+# Stateless protocol revision
+mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --protocol-version 2026-07-28
 
 The operator is responsible for ensuring they own the target or have explicit authorization to test it. The allowlist is a technical guardrail, not proof of authorization.
 

@@ -3,12 +3,12 @@
 import pytest
 from mcp import Client
 from mcp.server import Server, ServerRequestContext
-from mcp.types import ListToolsResult, Tool
+from mcp.types import ListToolsResult, PaginatedRequestParams, Tool
 
 
 async def _list_tools(
     ctx: ServerRequestContext,
-    params: object,
+    params: PaginatedRequestParams | None,
 ) -> ListToolsResult:
     return ListToolsResult(
         tools=[Tool(name="status", input_schema={"type": "object"})],

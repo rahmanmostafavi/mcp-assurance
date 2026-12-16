@@ -300,7 +300,12 @@ def test_stateless_probe_discovers_then_lists_without_invoking_tools(monkeypatch
                     "capabilities": {"tools": {}},
                     "ttlMs": 0,
                     "cacheScope": "private",
-                    "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "fixture", "version": "2.0"}},
+                    "_meta": {
+                        "io.modelcontextprotocol/serverInfo": {
+                            "name": "fixture",
+                            "version": "2.0",
+                        }
+                    },
                 },
             }
         return {
