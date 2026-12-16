@@ -273,7 +273,6 @@ def _post_json(
         connection.close()
 
 
-
 def _delete_session(
     endpoint: AuthorizedEndpoint,
     session: ProbeSession,

@@ -581,7 +581,6 @@ def test_post_json_rejects_duplicate_json_properties(monkeypatch) -> None:
         )
 
 
-
 def test_post_json_tracks_legacy_session_id_and_sends_it_on_followup(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
