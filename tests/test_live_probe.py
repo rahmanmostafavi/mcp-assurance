@@ -300,8 +300,8 @@ def test_stateless_probe_discovers_then_lists_without_invoking_tools(monkeypatch
                     "capabilities": {"tools": {}},
                     "ttlMs": 0,
                     "cacheScope": "private",
+                    "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "fixture", "version": "2.0"}},
                 },
-                "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "fixture", "version": "2.0"}},
             }
         return {
             "jsonrpc": "2.0",
@@ -354,7 +354,7 @@ def test_stateless_probe_rejects_server_without_modern_version(monkeypatch) -> N
             "id": 1,
             "result": {
                 "supportedVersions": ["2025-11-25"],
-                "capabilities": {},
+                "capabilities": {"tools": {}},
                 "ttlMs": 0,
                 "cacheScope": "private",
             },
@@ -387,7 +387,7 @@ def test_stateless_probe_rejects_missing_tools_list_cache_metadata(monkeypatch) 
                 "id": 1,
                 "result": {
                     "supportedVersions": ["2026-07-28"],
-                    "capabilities": {},
+                    "capabilities": {"tools": {}},
                     "ttlMs": 0,
                     "cacheScope": "private",
                 },

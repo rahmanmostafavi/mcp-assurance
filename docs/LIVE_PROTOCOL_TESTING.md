@@ -15,7 +15,7 @@ The probe supports two bounded Streamable HTTP modes. Both send the required Acc
 2. notifications/initialized
 3. tools/list
 
-It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-assigned sessions are not supported. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body.\n\nFor stateless MCP 2026-07-28, it sends one tools/list request with per-request protocol metadata, the MCP-Protocol-Version header, and the required Mcp-Method header. It validates resultType, ttlMs, cacheScope, and tool descriptors. No initialize handshake, notification, or session is used.
+It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-assigned sessions are not supported. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body.\n\nFor stateless MCP 2026-07-28, it first sends server/discover with per-request protocol metadata, the MCP-Protocol-Version header, and Mcp-Method: server/discover. It verifies that the server advertises 2026-07-28 and the tools capability. It then sends tools/list with the same per-request metadata and Mcp-Method: tools/list. It validates the list result discriminator, cache hints, and tool descriptors, and reports server identity from the response _meta when present. No initialize handshake, notification, or session is used.
 
 Each network request has a timeout bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
 
@@ -27,4 +27,4 @@ The operator is responsible for ensuring they own the target or have explicit au
 
 ## Limitations
 
-This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, SSE, redirects, retries, pagination, or SDK compatibility. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.
+This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, SSE, redirects, retries, pagination, or full SDK conformance. The pinned official Python SDK is exercised separately by the in-process compatibility smoke tests. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.

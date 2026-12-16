@@ -2,23 +2,38 @@
 
 ## Scope
 
-MCP Assurance currently validates offline JSON-RPC transcript data for two explicitly pinned lifecycle revisions. These checks are deterministic fixture-based checks, not certification of an SDK, server, transport, or deployment.
+MCP Assurance validates offline JSON-RPC transcript data for two explicitly pinned lifecycle revisions. These checks are deterministic fixture-based checks, not certification of an SDK, server, transport, or deployment.
 
 | Specification revision | Lifecycle profile | Implemented transcript checks | Not established |
 |---|---|---|---|
-| 2025-11-25 | Stateful initialize / initialized handshake | Initialize request and matching result; protocol version, capabilities and server identity; initialized notification ordering; JSON-RPC request/response correlation; selected `tools/list` response shape | Transport behavior, SDK interoperability, authorization, streaming and full feature conformance |
-| 2026-07-28 | Stateless per-request metadata | Request `_meta` protocol version and client capabilities; rejection of legacy initialize lifecycle messages; result type; selected `tools/list` shape and cache metadata (`ttlMs`, `cacheScope`) | HTTP header requirements, `server/discover` schema, subscriptions, multi-round-trip requests, authorization, streaming and full feature conformance |
+| 2025-11-25 | Stateful initialize / initialized handshake | Initialize request and matching result; protocol version, capabilities and server identity; initialized notification ordering; JSON-RPC request/response correlation; selected `tools/list` response shape | Transport behavior, authorization, streaming and full feature conformance |
+| 2026-07-28 | Stateless per-request metadata | Request `_meta` protocol version and client capabilities; rejection of legacy initialize lifecycle messages; result type; selected `tools/list` shape and cache metadata (`ttlMs`, `cacheScope`) | Full `server/discover` transcript validation, subscriptions, multi-round-trip requests, authorization, streaming and full feature conformance |
+
+The opt-in live HTTP probe additionally exercises the 2025-11-25 initialize flow and the 2026-07-28 `server/discover` then `tools/list` flow. It remains a narrow read-only check, not a complete transport conformance suite.
 
 ## SDK compatibility matrix
 
+The project records exact upstream versions and distinguishes actual automated tests from upstream claims. A version appearing in this table does not imply full protocol certification.
 
-No MCP SDK has been certified or compatibility-tested by this project yet. The CI matrix currently validates MCP Assurance itself on Python 3.12 and 3.13 across Ubuntu and Windows; it does not test the TypeScript, Python, C#, Go, Java, or Kotlin MCP SDKs.
+| Official SDK | Pinned upstream release | Official tier / protocol support | MCP Assurance test status |
+|---|---|---|---|
+| Python | [v2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) | Tier 1; supports 2026-07-28 and legacy interoperability | **Tested:** official in-process Client/Server smoke test for 2025-11-25 and 2026-07-28; runs in the project CI matrix |
+| TypeScript | [v2.5.0](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.5.0) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
+| Go | [v1.9.1](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.1) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
+| C# | [v2.4.1](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) | Tier 1; official SDK list includes 2026-07-28 | Not yet executed by MCP Assurance CI |
+| Java | Not pinned | Tier 2 in the official SDK list | Not yet evaluated |
 
-An SDK entry may be marked tested only after:
-1. The SDK and exact version are pinned.
-2. A reproducible fixture or controlled test server is used.
-3. The captured transcript is validated against the declared specification revision.
-4. The test is run in CI and its result is recorded with the fixture provenance.
+The Python compatibility test uses the SDK's public `Client` and `Server` APIs with an in-process transport. It verifies protocol negotiation and a read-only `tools/list` exchange for both protocol eras. It does not claim network transport, authentication, streaming, or every feature is compatible.
+
+The CI matrix runs the pinned Python SDK smoke test on Python 3.12 and 3.13 across Ubuntu and Windows. This tests the SDK interoperability fixture in those environments; it does not certify every MCP SDK implementation or transport.
+
+### Criteria for adding an SDK as tested
+
+1. Pin an exact SDK release and record the official repository and release.
+2. Use a reproducible fixture or controlled test server; do not contact public MCP services from CI.
+3. Exercise the protocol revision and transport actually claimed.
+4. Run the test in CI and retain the test provenance.
+5. Record unsupported features and distinguish smoke interoperability from conformance certification.
 
 ## Versioning policy
 
@@ -32,4 +47,5 @@ An SDK entry may be marked tested only after:
 
 - [MCP 2025-11-25 specification](https://modelcontextprotocol.io/specification/2025-11-25)
 - [MCP 2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28)
+- [Official SDK list and tiers](https://modelcontextprotocol.io/specification/2026-07-28/sdk)
 - [2026-07-28 specification changelog](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx)

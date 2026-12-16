@@ -39,11 +39,11 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 ## 0.4 — Controlled protocol testing
 - [x] Add offline MCP JSON-RPC transcript validation for legacy 2025-11-25 and stateless 2026-07-28 lifecycles
 - [x] Pin transcript validation to MCP specification revisions 2025-11-25 and 2026-07-28
-- [ ] Establish and test an MCP SDK compatibility matrix
+- [x] Add an initial Python SDK interoperability smoke test for both protocol eras
 - [x] Add opt-in, non-destructive protocol checks for legacy 2025-11-25 and stateless 2026-07-28
 - [x] Add bounded timeouts, exact target allowlists, and explicit network disclosure
 - [x] Add live probe safety and protocol-flow tests
-- [ ] Establish and test an MCP SDK compatibility matrix
+- [ ] Expand SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
 - [ ] Add Streamable HTTP SSE response support
 - [ ] Add server-assigned session support for legacy HTTP
 - [ ] Add authentication support with explicit secret handling

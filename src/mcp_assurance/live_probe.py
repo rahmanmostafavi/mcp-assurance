@@ -209,6 +209,7 @@ def run_read_only_probe(
             or not isinstance(discovery.get("supportedVersions"), list)
             or STATELESS_PROTOCOL_VERSION not in discovery["supportedVersions"]
             or not isinstance(discovery.get("capabilities"), dict)
+            or not isinstance(discovery["capabilities"].get("tools"), dict)
             or isinstance(discovery.get("ttlMs"), bool)
             or not isinstance(discovery.get("ttlMs"), int)
             or discovery.get("cacheScope") not in {"public", "private"}
@@ -249,8 +250,12 @@ def run_read_only_probe(
             for tool in tools
         ):
             raise LiveProbeError("Server returned a malformed tool descriptor.")
-        response_meta = discovered.get("_meta")
-        server_info = response_meta.get("io.modelcontextprotocol/serverInfo") if isinstance(response_meta, dict) else None
+        response_meta = discovery.get("_meta")
+        server_info = (
+            response_meta.get("io.modelcontextprotocol/serverInfo")
+            if isinstance(response_meta, dict)
+            else None
+        )
         if server_info is not None and (
             not isinstance(server_info, dict)
             or not isinstance(server_info.get("name"), str)
