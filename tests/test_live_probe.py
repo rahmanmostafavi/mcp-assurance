@@ -797,7 +797,6 @@ def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> 
     assert bearer_tokens == [token, token, token]
 
 
-
 def test_post_json_sends_explicit_bearer_token_without_echoing_it(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
