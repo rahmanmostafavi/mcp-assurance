@@ -19,6 +19,8 @@ from urllib.parse import urlsplit
 MAX_RESPONSE_BYTES = 1_048_576
 DEFAULT_TIMEOUT_SECONDS = 5.0
 PROTOCOL_VERSION = "2025-11-25"
+STATELESS_PROTOCOL_VERSION = "2026-07-28"
+SUPPORTED_PROTOCOL_VERSIONS = (PROTOCOL_VERSION, STATELESS_PROTOCOL_VERSION)
 
 
 class LiveProbeError(ValueError):
@@ -107,7 +109,8 @@ def _post_json(
     timeout: float,
     max_response_bytes: int,
     notification: bool = False,
-    include_protocol_version: bool = False,
+    protocol_version: str | None = None,
+    method_header: str | None = None,
 ) -> dict[str, object] | None:
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     connection = _PinnedHTTPSConnection(endpoint, timeout)
@@ -115,8 +118,10 @@ def _post_json(
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
     }
-    if include_protocol_version:
-        headers["MCP-Protocol-Version"] = PROTOCOL_VERSION
+    if protocol_version is not None:
+        headers["MCP-Protocol-Version"] = protocol_version
+    if method_header is not None:
+        headers["Mcp-Method"] = method_header
     try:
         connection.request(
             "POST",
@@ -163,13 +168,76 @@ def run_read_only_probe(
     *,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     max_response_bytes: int = MAX_RESPONSE_BYTES,
+    protocol_version: str = PROTOCOL_VERSION,
 ) -> dict[str, object]:
-    """Run legacy initialize/initialized and tools/list; never invoke tools."""
+    """Run a bounded read-only probe for a supported MCP protocol revision."""
     if not 0 < timeout <= 30:
         raise LiveProbeError("Timeout must be greater than 0 and at most 30 seconds.")
     if not 1 <= max_response_bytes <= MAX_RESPONSE_BYTES:
         raise LiveProbeError(f"Response limit must be between 1 and {MAX_RESPONSE_BYTES} bytes.")
+    if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
+        raise LiveProbeError("Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.")
     endpoint = authorize_endpoint(url, allowed_hosts)
+    if protocol_version == STATELESS_PROTOCOL_VERSION:
+        listed = _post_json(
+            endpoint,
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list",
+                "params": {
+                    "_meta": {
+                        "io.modelcontextprotocol/protocolVersion": STATELESS_PROTOCOL_VERSION,
+                        "io.modelcontextprotocol/clientInfo": {
+                            "name": "MCP Assurance",
+                            "version": "0.1.0",
+                        },
+                        "io.modelcontextprotocol/clientCapabilities": {},
+                    }
+                },
+            },
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+            protocol_version=STATELESS_PROTOCOL_VERSION,
+            method_header="tools/list",
+        )
+        result = listed.get("result") if listed is not None else None
+        if (
+            listed is None
+            or listed.get("jsonrpc") != "2.0"
+            or listed.get("id") != 1
+            or not isinstance(result, dict)
+            or result.get("resultType") != "complete"
+            or not isinstance(result.get("tools"), list)
+            or isinstance(result.get("ttlMs"), bool)
+            or not isinstance(result.get("ttlMs"), int)
+            or result.get("cacheScope") not in {"public", "private"}
+        ):
+            raise LiveProbeError("Server returned an invalid stateless tools/list response.")
+        tools = result["tools"]
+        if any(
+            not isinstance(tool, dict)
+            or not isinstance(tool.get("name"), str)
+            or not isinstance(tool.get("inputSchema"), dict)
+            for tool in tools
+        ):
+            raise LiveProbeError("Server returned a malformed tool descriptor.")
+        return {
+            "schema_version": 1,
+            "target": endpoint.url,
+            "pinned_ip": endpoint.pinned_ip,
+            "protocol_version": STATELESS_PROTOCOL_VERSION,
+            "server_info": None,
+            "tools_discovered": len(tools),
+            "tool_names": [tool["name"] for tool in tools],
+            "methods_sent": ["tools/list"],
+            "tools_invoked": False,
+            "configured_credentials_loaded": False,
+            "authorization_headers_sent": False,
+            "result_type": result["resultType"],
+            "cache_scope": result["cacheScope"],
+            "ttl_ms": result["ttlMs"],
+        }
     initialize = _post_json(
         endpoint,
         {
@@ -204,14 +272,14 @@ def run_read_only_probe(
         timeout=timeout,
         max_response_bytes=max_response_bytes,
         notification=True,
-        include_protocol_version=True,
+        protocol_version=PROTOCOL_VERSION,
     )
     listed = _post_json(
         endpoint,
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         timeout=timeout,
         max_response_bytes=max_response_bytes,
-        include_protocol_version=True,
+        protocol_version=PROTOCOL_VERSION,
     )
     list_result = listed.get("result") if listed is not None else None
     if (

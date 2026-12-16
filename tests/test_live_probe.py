@@ -136,9 +136,9 @@ def test_read_only_probe_sends_only_handshake_and_tools_list(monkeypatch) -> Non
         "notifications/initialized",
         "tools/list",
     ]
-    assert calls[0][1].get("include_protocol_version", False) is False
-    assert calls[1][1]["include_protocol_version"] is True
-    assert calls[2][1]["include_protocol_version"] is True
+    assert calls[0][1].get("protocol_version") is None
+    assert calls[1][1]["protocol_version"] == "2025-11-25"
+    assert calls[2][1]["protocol_version"] == "2025-11-25"
     assert report["target"] == "https://mcp.example.com"
     assert report["tools_discovered"] == 1
     assert report["tools_invoked"] is False
@@ -220,7 +220,7 @@ def test_post_json_sends_transport_headers_and_redacts_response_target(monkeypat
         {"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
         timeout=4,
         max_response_bytes=1024,
-        include_protocol_version=True,
+        protocol_version="2025-11-25",
     )
 
     assert result == {"jsonrpc": "2.0", "id": 3, "result": {}}
@@ -271,4 +271,78 @@ def test_post_json_rejects_oversized_response(monkeypatch) -> None:
             {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
             timeout=1,
             max_response_bytes=10,
+        )
+
+
+def test_stateless_probe_sends_only_metadata_bearing_tools_list(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
+    calls = []
+
+    def fake_post(target, payload, **kwargs):
+        calls.append((payload, kwargs))
+        return {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "resultType": "complete",
+                "tools": [{"name": "status", "inputSchema": {"type": "object"}}],
+                "ttlMs": 30000,
+                "cacheScope": "private",
+            },
+        }
+
+    monkeypatch.setattr(live_probe, "_post_json", fake_post)
+    report = live_probe.run_read_only_probe(
+        "https://mcp.example.com/mcp",
+        ("mcp.example.com",),
+        protocol_version="2026-07-28",
+    )
+
+    payload, kwargs = calls[0]
+    metadata = payload["params"]["_meta"]
+    assert payload["method"] == "tools/list"
+    assert metadata["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
+    assert metadata["io.modelcontextprotocol/clientCapabilities"] == {}
+    assert kwargs["protocol_version"] == "2026-07-28"
+    assert kwargs["method_header"] == "tools/list"
+    assert report["methods_sent"] == ["tools/list"]
+    assert report["tools_invoked"] is False
+    assert report["cache_scope"] == "private"
+
+
+def test_stateless_probe_rejects_missing_result_metadata(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
+    monkeypatch.setattr(
+        live_probe,
+        "_post_json",
+        lambda *args, **kwargs: {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {"tools": [], "ttlMs": 1000, "cacheScope": "private"},
+        },
+    )
+
+    with pytest.raises(LiveProbeError, match="stateless tools/list"):
+        live_probe.run_read_only_probe(
+            "https://mcp.example.com/mcp",
+            ("mcp.example.com",),
+            protocol_version="2026-07-28",
         )

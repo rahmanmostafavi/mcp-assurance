@@ -40,9 +40,14 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add offline MCP JSON-RPC transcript validation for legacy 2025-11-25 and stateless 2026-07-28 lifecycles
 - [x] Pin transcript validation to MCP specification revisions 2025-11-25 and 2026-07-28
 - [ ] Establish and test an MCP SDK compatibility matrix
-- [ ] Add opt-in, non-destructive protocol checks
-- [ ] Add bounded timeouts, target allowlists, and explicit network disclosure
-- [ ] Add protocol test reports and reproducible fixtures
+- [x] Add opt-in, non-destructive protocol checks for legacy 2025-11-25 and stateless 2026-07-28
+- [x] Add bounded timeouts, exact target allowlists, and explicit network disclosure
+- [x] Add live probe safety and protocol-flow tests
+- [ ] Establish and test an MCP SDK compatibility matrix
+- [ ] Add Streamable HTTP SSE response support
+- [ ] Add server-assigned session support for legacy HTTP
+- [ ] Add authentication support with explicit secret handling
+- [ ] Add protocol test reports and broader transport fixtures
 
 ## 0.5 — CI policy and reporting
 - [x] SARIF 2.1.0 output for static configuration findings

@@ -18,7 +18,11 @@ from mcp_assurance.inventory import (
     load_manifest,
     load_snapshot,
 )
-from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe
+from mcp_assurance.live_probe import (
+    LiveProbeError,
+    SUPPORTED_PROTOCOL_VERSIONS,
+    run_read_only_probe,
+)
 from mcp_assurance.policy import PolicyParseError, load_policy
 from mcp_assurance.protocol import TranscriptParseError, load_transcript, validate_transcript
 from mcp_assurance.reporting import to_html, to_sarif
@@ -63,6 +67,11 @@ _ALLOWED_HOSTS_OPTION = typer.Option(
     help="Exact authorized hostname; repeat for multiple hosts. Wildcards are not supported.",
 )
 _PROBE_TIMEOUT_OPTION = typer.Option(5.0, "--timeout", min=0.1, max=30.0)
+_PROTOCOL_VERSION_OPTION = typer.Option(
+    "2025-11-25",
+    "--protocol-version",
+    help="MCP revision: 2025-11-25 or 2026-07-28 (stateless).",
+)
 _MAX_PROBE_RESPONSE_OPTION = typer.Option(1_048_576, "--max-response-bytes", min=1, max=1_048_576)
 _HOME_OPTION = typer.Option(
     None,
@@ -183,6 +192,7 @@ def protocol_probe(
     allowed_hosts: list[str] = _ALLOWED_HOSTS_OPTION,
     timeout: float = _PROBE_TIMEOUT_OPTION,
     max_response_bytes: int = _MAX_PROBE_RESPONSE_OPTION,
+    protocol_version: str = _PROTOCOL_VERSION_OPTION,
 ) -> None:
     """Run an explicitly authorized, read-only HTTPS MCP protocol probe."""
     if not allow_network:
@@ -191,9 +201,16 @@ def protocol_probe(
     if not allowed_hosts:
         console.print("[red]At least one exact --allow-host value is required.[/red]")
         raise typer.Exit(code=2)
+    if protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
+        console.print("[red]Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.[/red]")
+        raise typer.Exit(code=2)
+    methods = (
+        "tools/list only"
+        if protocol_version == "2026-07-28"
+        else "initialize, notifications/initialized, and tools/list only"
+    )
     console.print(
-        "[yellow]Network disclosure:[/yellow] sending initialize, "
-        "notifications/initialized, and tools/list only. No tools will be invoked."
+        f"[yellow]Network disclosure:[/yellow] sending {methods}. No tools will be invoked."
     )
     try:
         report = run_read_only_probe(
@@ -201,6 +218,7 @@ def protocol_probe(
             tuple(allowed_hosts),
             timeout=timeout,
             max_response_bytes=max_response_bytes,
+            protocol_version=protocol_version,
         )
     except LiveProbeError as exc:
         console.print(f"[red]Protocol probe failed:[/red] {exc}")
