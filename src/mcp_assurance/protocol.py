@@ -232,7 +232,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         has_result = "result" in message
         has_error = "error" in message
 
-        if is_stateless and item.direction == "client" and has_method and "id" in message:
+        if is_stateless and item.direction == "client" and has_method:
             if message.get("method") in {"initialize", "notifications/initialized"}:
                 add_issue(
                     index,
@@ -241,13 +241,13 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     "notifications/initialized.",
                 )
             params_value = message.get("params")
-            if not _is_mapping(params_value):
+            if "id" in message and not _is_mapping(params_value):
                 add_issue(
                     index,
                     "MCP-STATELESS-002",
                     "Client requests must include an object params.",
                 )
-            else:
+            elif "id" in message and _is_mapping(params_value):
                 meta = params_value.get("_meta")
                 if not _is_mapping(meta):
                     add_issue(
@@ -392,6 +392,68 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             if request_index is not None:
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
+                if request_method == "server/discover" and is_stateless:
+                    if not _is_mapping(result):
+                        add_issue(
+                            index,
+                            "MCP-DISCOVER-001",
+                            "server/discover result must be an object.",
+                        )
+                    else:
+                        versions = result.get("supportedVersions")
+                        if (
+                            not isinstance(versions, list)
+                            or not versions
+                            or any(not isinstance(version, str) or not version for version in versions)
+                            or len(set(versions)) != len(versions)
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-DISCOVER-002",
+                                "server/discover must include a non-empty, unique supportedVersions string array.",
+                            )
+                        if not _is_mapping(result.get("capabilities")):
+                            add_issue(
+                                index,
+                                "MCP-DISCOVER-003",
+                                "server/discover must include an object capabilities.",
+                            )
+                        if (
+                            isinstance(result.get("ttlMs"), bool)
+                            or not isinstance(result.get("ttlMs"), int)
+                            or result.get("ttlMs", -1) < 0
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-DISCOVER-004",
+                                "2026-07-28 server/discover must include a non-negative integer ttlMs.",
+                            )
+                        if result.get("cacheScope") not in {"public", "private"}:
+                            add_issue(
+                                index,
+                                "MCP-DISCOVER-005",
+                                "2026-07-28 server/discover must include cacheScope public or private.",
+                            )
+                        discover_meta = result.get("_meta")
+                        if discover_meta is not None and not _is_mapping(discover_meta):
+                            add_issue(
+                                index,
+                                "MCP-DISCOVER-006",
+                                "Optional server/discover _meta must be an object.",
+                            )
+                        elif _is_mapping(discover_meta):
+                            server_info = discover_meta.get("io.modelcontextprotocol/serverInfo")
+                            if server_info is not None and (
+                                not _is_mapping(server_info)
+                                or not isinstance(server_info.get("name"), str)
+                                or not isinstance(server_info.get("version"), str)
+                            ):
+                                add_issue(
+                                    index,
+                                    "MCP-DISCOVER-007",
+                                    "Optional serverInfo metadata must include string name and version.",
+                                )
+
                 if request_method == "tools/list":
                     if not _is_mapping(result) or not isinstance(result.get("tools"), list):
                         add_issue(

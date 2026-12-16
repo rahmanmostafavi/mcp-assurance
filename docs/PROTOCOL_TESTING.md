@@ -42,6 +42,8 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Required protocolVersion, capabilities, and serverInfo metadata.
 - Client notifications/initialized before subsequent client requests.
 - Basic tools/list result and tool descriptor structure.
+- Stateless `server/discover` supported-version, capabilities, cache-hint, and optional server-identity structure.
+- Stateless `tools/list` cache-hint values and non-negative TTL.
 
 The validator returns stable issue codes and message indexes. The report is deterministic for the same transcript content.
 
@@ -59,4 +61,4 @@ Exit codes:
 
 ## Limitations
 
-This initial validator does not test transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in milestone and will require explicit target authorization, bounded timeouts, and process/network safety controls.
+This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in milestone and will require explicit target authorization, bounded timeouts, and process/network safety controls.

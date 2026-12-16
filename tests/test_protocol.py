@@ -152,7 +152,7 @@ def test_valid_stateless_2026_transcript() -> None:
     result = validate_transcript(load_transcript(fixture))
 
     assert result.valid
-    assert result.messages_checked == 2
+    assert result.messages_checked == 4
     assert result.issues == ()
 
 
@@ -188,3 +188,63 @@ def test_stateless_request_requires_metadata_and_result_type() -> None:
     assert "MCP-STATELESS-007" in codes
     assert "MCP-TOOLS-003" in codes
     assert "MCP-TOOLS-004" in codes
+
+
+def test_stateless_server_discover_requires_version_capabilities_and_cache_hints() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "server/discover",
+                        "params": {
+                            "_meta": {
+                                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                                "io.modelcontextprotocol/clientCapabilities": {},
+                            }
+                        },
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {"resultType": "complete", "capabilities": {}},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    codes = {issue.code for issue in result.issues}
+    assert {"MCP-DISCOVER-002", "MCP-DISCOVER-004", "MCP-DISCOVER-005"} <= codes
+
+
+def test_stateless_lifecycle_rejects_initialized_notification() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/initialized",
+                    },
+                }
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert any(issue.code == "MCP-STATELESS-001" for issue in result.issues)
