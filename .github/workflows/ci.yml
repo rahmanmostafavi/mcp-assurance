@@ -135,10 +135,23 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+
+      - name: Install MCP Assurance test dependencies
+        run: uv sync
+
       - name: Restore pinned C# SDK fixture dependencies
         working-directory: tests/sdk-compat/csharp
         run: dotnet restore
 
-      - name: Verify stateless Streamable HTTP protocol responses
+      - name: Verify C# server and Python probe interoperability
         working-directory: tests/sdk-compat/csharp
         run: dotnet run --no-restore
