@@ -38,6 +38,24 @@ class AuthorizedEndpoint:
     pinned_ip: str
 
 
+@dataclass
+class ProbeSession:
+    """A legacy MCP session identifier assigned by the remote server."""
+
+    session_id: str | None = None
+
+
+def _validate_session_id(value: str) -> str:
+    if (
+        not value
+        or len(value) > 512
+        or not value.isascii()
+        or any(ord(character) < 33 or ord(character) > 126 for character in value)
+    ):
+        raise LiveProbeError("Server returned an invalid MCP session identifier.")
+    return value
+
+
 def authorize_endpoint(
     url: str,
     allowed_hosts: tuple[str, ...],
@@ -168,6 +186,8 @@ def _post_json(
     notification: bool = False,
     protocol_version: str | None = None,
     method_header: str | None = None,
+    session: ProbeSession | None = None,
+    allow_session_assignment: bool = False,
 ) -> dict[str, object] | None:
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     connection = _PinnedHTTPSConnection(endpoint, timeout)
@@ -179,6 +199,8 @@ def _post_json(
         headers["MCP-Protocol-Version"] = protocol_version
     if method_header is not None:
         headers["Mcp-Method"] = method_header
+    if session is not None and session.session_id is not None:
+        headers["Mcp-Session-Id"] = session.session_id
     try:
         connection.request(
             "POST",
@@ -187,8 +209,17 @@ def _post_json(
             headers=headers,
         )
         response = connection.getresponse()
-        if response.getheader("Mcp-Session-Id") is not None:
-            raise LiveProbeError("Session-based MCP HTTP servers are not supported yet.")
+        response_session_id = response.getheader("Mcp-Session-Id")
+        if response_session_id is not None:
+            if protocol_version == STATELESS_PROTOCOL_VERSION or session is None:
+                raise LiveProbeError("Stateless MCP responses must not assign a session identifier.")
+            response_session_id = _validate_session_id(response_session_id)
+            if session.session_id is None:
+                if not allow_session_assignment:
+                    raise LiveProbeError("Server assigned a session outside the initialize response.")
+                session.session_id = response_session_id
+            elif session.session_id != response_session_id:
+                raise LiveProbeError("Server changed the MCP session identifier during the probe.")
         if notification:
             if response.status != 202:
                 raise LiveProbeError("Server must accept notifications with HTTP 202.")
@@ -237,6 +268,70 @@ def _post_json(
     finally:
         connection.close()
 
+
+
+def _delete_session(
+    endpoint: AuthorizedEndpoint,
+    session: ProbeSession,
+    *,
+    timeout: float,
+    max_response_bytes: int,
+) -> str:
+    """Attempt to terminate only the session created by this probe."""
+    if session.session_id is None:
+        return "not_required"
+    connection = _PinnedHTTPSConnection(endpoint, timeout)
+    headers = {
+        "MCP-Protocol-Version": PROTOCOL_VERSION,
+        "Mcp-Session-Id": session.session_id,
+    }
+    try:
+        connection.request("DELETE", endpoint.request_target, headers=headers)
+        response = connection.getresponse()
+        if response.status == 405:
+            return "unsupported"
+        if response.status == 404:
+            session.session_id = None
+            return "already_closed"
+        if response.status not in {200, 202, 204}:
+            raise LiveProbeError(
+                f"Server returned HTTP status {response.status} while closing the MCP session."
+            )
+        body = response.read(max_response_bytes + 1)
+        if len(body) > max_response_bytes:
+            raise LiveProbeError("Session termination response exceeded the configured size limit.")
+        session.session_id = None
+        return "terminated"
+    except (OSError, http.client.HTTPException, ssl.SSLError) as exc:
+        raise LiveProbeError("MCP session termination request failed or timed out.") from exc
+    finally:
+        connection.close()
+
+
+def _cleanup_probe_session(
+    endpoint: AuthorizedEndpoint,
+    session: ProbeSession,
+    *,
+    timeout: float,
+    max_response_bytes: int,
+) -> dict[str, object]:
+    created = session.session_id is not None
+    if not created:
+        return {"session_created": False, "session_cleanup": "not_required"}
+    try:
+        status = _delete_session(
+            endpoint,
+            session,
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+        )
+    except LiveProbeError as exc:
+        return {
+            "session_created": True,
+            "session_cleanup": "failed",
+            "session_cleanup_error": str(exc),
+        }
+    return {"session_created": True, "session_cleanup": status}
 
 def run_read_only_probe(
     url: str,
@@ -355,73 +450,93 @@ def run_read_only_probe(
             "cache_scope": result["cacheScope"],
             "ttl_ms": result["ttlMs"],
         }
-    initialize = _post_json(
-        endpoint,
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": PROTOCOL_VERSION,
-                "capabilities": {},
-                "clientInfo": {"name": "MCP Assurance", "version": "0.1.0"},
+    session = ProbeSession()
+    try:
+        initialize = _post_json(
+            endpoint,
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {},
+                    "clientInfo": {"name": "MCP Assurance", "version": "0.1.0"},
+                },
             },
-        },
-        timeout=timeout,
-        max_response_bytes=max_response_bytes,
-    )
-    if initialize is None or initialize.get("error") is not None:
-        raise LiveProbeError("Server rejected the initialize request.")
-    server_result = initialize.get("result")
-    if isinstance(server_result, dict) and server_result.get("protocolVersion") != PROTOCOL_VERSION:
-        raise LiveProbeError(
-            f"Server negotiated an unsupported protocol version; expected {PROTOCOL_VERSION}."
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+            session=session,
+            allow_session_assignment=True,
         )
-    if (
-        initialize.get("jsonrpc") != "2.0"
-        or initialize.get("id") != 1
-        or not isinstance(server_result, dict)
-        or not isinstance(server_result.get("capabilities"), dict)
-        or not isinstance(server_result.get("serverInfo"), dict)
-        or not isinstance(server_result["serverInfo"].get("name"), str)
-        or not isinstance(server_result["serverInfo"].get("version"), str)
-    ):
-        raise LiveProbeError("Server returned an invalid initialize response.")
-    if "tools" not in server_result["capabilities"]:
-        raise LiveProbeError("Server did not advertise the tools capability.")
-    _post_json(
+        if initialize is None or initialize.get("error") is not None:
+            raise LiveProbeError("Server rejected the initialize request.")
+        server_result = initialize.get("result")
+        if isinstance(server_result, dict) and server_result.get("protocolVersion") != PROTOCOL_VERSION:
+            raise LiveProbeError(
+                f"Server negotiated an unsupported protocol version; expected {PROTOCOL_VERSION}."
+            )
+        if (
+            initialize.get("jsonrpc") != "2.0"
+            or initialize.get("id") != 1
+            or not isinstance(server_result, dict)
+            or not isinstance(server_result.get("capabilities"), dict)
+            or not isinstance(server_result.get("serverInfo"), dict)
+            or not isinstance(server_result["serverInfo"].get("name"), str)
+            or not isinstance(server_result["serverInfo"].get("version"), str)
+        ):
+            raise LiveProbeError("Server returned an invalid initialize response.")
+        if "tools" not in server_result["capabilities"]:
+            raise LiveProbeError("Server did not advertise the tools capability.")
+        _post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+            notification=True,
+            protocol_version=PROTOCOL_VERSION,
+            session=session,
+        )
+        listed = _post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+            protocol_version=PROTOCOL_VERSION,
+            session=session,
+        )
+        list_result = listed.get("result") if listed is not None else None
+        if (
+            listed is None
+            or listed.get("jsonrpc") != "2.0"
+            or listed.get("id") != 2
+            or not isinstance(list_result, dict)
+            or not isinstance(list_result.get("tools"), list)
+        ):
+            raise LiveProbeError("Server returned an invalid tools/list response.")
+        tools = list_result["tools"]
+        if any(
+            not isinstance(tool, dict)
+            or not isinstance(tool.get("name"), str)
+            or not tool.get("name")
+            or not isinstance(tool.get("inputSchema"), dict)
+            for tool in tools
+        ):
+            raise LiveProbeError("Server returned a malformed tool descriptor.")
+    except Exception:
+        _cleanup_probe_session(
+            endpoint,
+            session,
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+        )
+        raise
+    cleanup_report = _cleanup_probe_session(
         endpoint,
-        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        session,
         timeout=timeout,
         max_response_bytes=max_response_bytes,
-        notification=True,
-        protocol_version=PROTOCOL_VERSION,
     )
-    listed = _post_json(
-        endpoint,
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        timeout=timeout,
-        max_response_bytes=max_response_bytes,
-        protocol_version=PROTOCOL_VERSION,
-    )
-    list_result = listed.get("result") if listed is not None else None
-    if (
-        listed is None
-        or listed.get("jsonrpc") != "2.0"
-        or listed.get("id") != 2
-        or not isinstance(list_result, dict)
-        or not isinstance(list_result.get("tools"), list)
-    ):
-        raise LiveProbeError("Server returned an invalid tools/list response.")
-    tools = list_result["tools"]
-    if any(
-        not isinstance(tool, dict)
-        or not isinstance(tool.get("name"), str)
-        or not tool.get("name")
-        or not isinstance(tool.get("inputSchema"), dict)
-        for tool in tools
-    ):
-        raise LiveProbeError("Server returned a malformed tool descriptor.")
     return {
         "schema_version": 1,
         "target": endpoint.url,
@@ -434,4 +549,6 @@ def run_read_only_probe(
         "tools_invoked": False,
         "configured_credentials_loaded": False,
         "authorization_headers_sent": False,
+        **cleanup_report,
     }
+
