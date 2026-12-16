@@ -85,17 +85,19 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     """HTTPS connection that never performs a second DNS lookup."""
 
     def __init__(self, endpoint: AuthorizedEndpoint, timeout: float) -> None:
+        ssl_context = ssl.create_default_context()
         super().__init__(
             endpoint.hostname,
             endpoint.port,
             timeout=timeout,
-            context=ssl.create_default_context(),
+            context=ssl_context,
         )
+        self._ssl_context = ssl_context
         self._pinned_ip = endpoint.pinned_ip
 
     def connect(self) -> None:
         raw_socket = socket.create_connection((self._pinned_ip, self.port), self.timeout)
-        self.sock = self._context.wrap_socket(raw_socket, server_hostname=self.host)
+        self.sock = self._ssl_context.wrap_socket(raw_socket, server_hostname=self.host)
 
 
 def _post_json(
