@@ -29,7 +29,9 @@ def main() -> None:
             )
 
         def request(self, method, target, *, body=None, headers=None):
-            self._connection.request(method, target, body=body, headers=headers)
+            request_headers = dict(headers or {})
+            request_headers["Host"] = "localhost"
+            self._connection.request(method, target, body=body, headers=request_headers)
 
         def getresponse(self):
             return self._connection.getresponse()

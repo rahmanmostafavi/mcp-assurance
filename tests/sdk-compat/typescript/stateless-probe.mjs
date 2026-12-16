@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
-import { toNodeHandler } from "@modelcontextprotocol/node";
+import { serve } from "@hono/node-server";
+import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { resolve } from "node:path";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
@@ -75,7 +75,9 @@ assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], {
   version: serverVersion,
 });
 
-const httpServer = createServer(toNodeHandler(handler));
+const app = createMcpHonoApp();
+app.all("/mcp", (context) => handler.fetch(context.req.raw));
+const httpServer = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
 
 await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
 try {
