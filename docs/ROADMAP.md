@@ -47,7 +47,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add a Go SDK 2026-07-28 stateless Streamable HTTP smoke test
 - [x] Add a C# SDK 2026-07-28 stateless ASP.NET Core HTTP smoke test
 - [x] Run the Python read-only probe against official Go and C# stateless servers in CI
-- [ ] Run the Python read-only probe against the official TypeScript stateless server
+- [x] Run the Python read-only probe against the official TypeScript stateless server
 - [ ] Evaluate Java SDK compatibility
 - [x] Add bounded Streamable HTTP SSE response parsing
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
