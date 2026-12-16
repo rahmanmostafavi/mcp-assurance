@@ -231,10 +231,7 @@ def test_stateless_live_probe_interoperates_with_official_python_sdk_http(monkey
     assert all(item["session_id"] is None for item in sent_messages)
     assert sent_messages[0]["headers"]["Mcp-Method"] == "server/discover"
     assert sent_messages[1]["headers"]["Mcp-Method"] == "tools/list"
-    assert all(
-        item["headers"]["MCP-Protocol-Version"] == "2026-07-28"
-        for item in sent_messages
-    )
+    assert all(item["headers"]["MCP-Protocol-Version"] == "2026-07-28" for item in sent_messages)
     assert report["protocol_version"] == "2026-07-28"
     assert report["server_info"] == {
         "name": "mcp-assurance-stateless-http-fixture",
