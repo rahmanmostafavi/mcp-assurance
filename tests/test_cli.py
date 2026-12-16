@@ -282,7 +282,10 @@ def test_protocol_validate_writes_sarif_before_protocol_failure(tmp_path) -> Non
 
     assert result.exit_code == 1
     assert output.exists()
-    report = json.loads(output.read_text(encoding="utf-8"))
+    rendered = output.read_text(encoding="utf-8")
+    assert rendered.endswith("\\n")
+    assert not rendered.endswith("\\\\n")
+    report = json.loads(rendered)
     assert report["version"] == "2.1.0"
     assert report["runs"][0]["results"]
     assert report["runs"][0]["results"][0]["ruleId"] == "MCP-LIFECYCLE-001"
