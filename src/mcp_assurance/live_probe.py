@@ -240,5 +240,6 @@ def run_read_only_probe(
         "tool_names": [tool["name"] for tool in tools],
         "methods_sent": ["initialize", "notifications/initialized", "tools/list"],
         "tools_invoked": False,
-        "credentials_sent": False,
+        "configured_credentials_loaded": False,
+        "authorization_headers_sent": False,
     }

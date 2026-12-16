@@ -6,7 +6,7 @@ The protocol-probe command makes network requests. It is separate from protocol-
 
 A probe is refused unless the operator supplies both --allow-network and at least one exact --allow-host value. The target must use HTTPS on port 443, contain no URL credentials or fragment, exactly match an allowlisted hostname, and resolve only to globally routable IP addresses. Wildcards and suffix matching are not supported.
 
-The probe validates every DNS answer and pins the TCP connection to one validated address, while retaining the original hostname for TLS certificate verification and the HTTP Host header. Redirects are not followed. No configured credentials, environment variables, or authorization headers are read or sent.
+The probe validates every DNS answer and pins the TCP connection to one validated address, while retaining the original hostname for TLS certificate verification and the HTTP Host header. Redirects are not followed. No configured credentials, environment variables, or authorization headers are read or sent. Any query string explicitly supplied in the target URL is forwarded unchanged, so do not place secrets in it. The report prints only the target origin, not its path or query.
 
 ## Requests sent
 

@@ -139,8 +139,10 @@ def test_read_only_probe_sends_only_handshake_and_tools_list(monkeypatch) -> Non
     assert calls[0][1].get("include_protocol_version", False) is False
     assert calls[1][1]["include_protocol_version"] is True
     assert calls[2][1]["include_protocol_version"] is True
+    assert report["target"] == "https://mcp.example.com"
     assert report["tools_discovered"] == 1
     assert report["tools_invoked"] is False
+    assert report["configured_credentials_loaded"] is False
 
 
 def test_read_only_probe_rejects_unexpected_protocol_version(monkeypatch) -> None:
