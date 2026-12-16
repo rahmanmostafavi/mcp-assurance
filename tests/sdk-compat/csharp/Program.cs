@@ -83,7 +83,7 @@ try
         string jsonBody;
         if (contentType == "text/event-stream")
         {
-            var dataLines = responseBody.Split('\\n', StringSplitOptions.RemoveEmptyEntries)
+            var dataLines = responseBody.Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Where(line => line.StartsWith("data:", StringComparison.Ordinal))
                 .Select(line => line["data:".Length..].TrimStart())
                 .ToArray();
