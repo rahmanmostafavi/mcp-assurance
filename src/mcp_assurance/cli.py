@@ -264,7 +264,9 @@ def protocol_validate(
     """Validate an offline MCP JSON-RPC transcript without connecting to a server."""
     normalized_format = report_format.lower()
     if normalized_format not in {"json", "sarif", "text"}:
-        console.print("[red]Unsupported protocol report format. Choose 'json', 'sarif', or 'text'.[/red]")
+        console.print(
+            "[red]Unsupported protocol report format. Choose 'json', 'sarif', or 'text'.[/red]"
+        )
         raise typer.Exit(code=2)
 
     try:
