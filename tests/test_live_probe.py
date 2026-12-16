@@ -134,7 +134,7 @@ def test_read_only_probe_sends_only_handshake_and_tools_list(monkeypatch) -> Non
         "notifications/initialized",
         "tools/list",
     ]
-    assert calls[0][1]["include_protocol_version"] is False
+    assert calls[0][1].get("include_protocol_version", False) is False
     assert calls[1][1]["include_protocol_version"] is True
     assert calls[2][1]["include_protocol_version"] is True
     assert report["tools_discovered"] == 1

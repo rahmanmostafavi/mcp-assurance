@@ -188,11 +188,14 @@ def run_read_only_probe(
     if initialize is None or initialize.get("error") is not None:
         raise LiveProbeError("Server rejected the initialize request.")
     server_result = initialize.get("result")
+    if isinstance(server_result, dict) and server_result.get("protocolVersion") != PROTOCOL_VERSION:
+        raise LiveProbeError(
+            f"Server negotiated an unsupported protocol version; expected {PROTOCOL_VERSION}."
+        )
     if (
         initialize.get("jsonrpc") != "2.0"
         or initialize.get("id") != 1
         or not isinstance(server_result, dict)
-        or server_result.get("protocolVersion") != PROTOCOL_VERSION
     ):
         raise LiveProbeError("Server returned an invalid initialize response.")
     _post_json(
