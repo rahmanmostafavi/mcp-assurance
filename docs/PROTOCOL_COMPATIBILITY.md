@@ -7,7 +7,7 @@ MCP Assurance validates offline JSON-RPC transcript data for two explicitly pinn
 | Specification revision | Lifecycle profile | Implemented transcript checks | Not established |
 |---|---|---|---|
 | 2025-11-25 | Stateful initialize / initialized handshake | Initialize request and matching result; protocol version, capabilities and server identity; initialized notification ordering; JSON-RPC request/response correlation; selected `tools/list` response shape | Transport behavior, authorization, streaming and full feature conformance |
-| 2026-07-28 | Stateless per-request metadata | Request `_meta` protocol version and client capabilities; rejection of legacy initialize lifecycle messages; result type; selected `tools/list` shape and cache metadata (`ttlMs`, `cacheScope`) | Full `server/discover` transcript validation, subscriptions, multi-round-trip requests, authorization, streaming and full feature conformance |
+| 2026-07-28 | Stateless per-request metadata | Request `_meta` protocol version and client capabilities; rejection of legacy initialize lifecycle messages; result type; selected `tools/list` shape and cache metadata (`ttlMs`, `cacheScope`) | Subscriptions, multi-round-trip requests, authorization, streaming and full feature conformance |
 
 The opt-in live HTTP probe additionally exercises the 2025-11-25 initialize flow and the 2026-07-28 `server/discover` then `tools/list` flow. It remains a narrow read-only check, not a complete transport conformance suite.
 

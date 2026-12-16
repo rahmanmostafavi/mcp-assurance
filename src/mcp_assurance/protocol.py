@@ -405,6 +405,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             not isinstance(versions, list)
                             or not versions
                             or any(not isinstance(version, str) or not version for version in versions)
+                            or "2026-07-28" not in versions
                             or len(set(versions)) != len(versions)
                         ):
                             add_issue(

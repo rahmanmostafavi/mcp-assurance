@@ -237,9 +237,36 @@ def test_stateless_lifecycle_rejects_initialized_notification() -> None:
                     "direction": "client",
                     "message": {
                         "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/list",
+                        "params": {
+                            "_meta": {
+                                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                                "io.modelcontextprotocol/clientCapabilities": {},
+                            }
+                        },
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "resultType": "complete",
+                            "ttlMs": 0,
+                            "cacheScope": "private",
+                            "tools": [],
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
                         "method": "notifications/initialized",
                     },
-                }
+                },
             ],
         }
     )
