@@ -212,11 +212,15 @@ def _post_json(
         response_session_id = response.getheader("Mcp-Session-Id")
         if response_session_id is not None:
             if protocol_version == STATELESS_PROTOCOL_VERSION or session is None:
-                raise LiveProbeError("Stateless MCP responses must not assign a session identifier.")
+                raise LiveProbeError(
+                    "Stateless MCP responses must not assign a session identifier."
+                )
             response_session_id = _validate_session_id(response_session_id)
             if session.session_id is None:
                 if not allow_session_assignment:
-                    raise LiveProbeError("Server assigned a session outside the initialize response.")
+                    raise LiveProbeError(
+                        "Server assigned a session outside the initialize response."
+                    )
                 session.session_id = response_session_id
             elif session.session_id != response_session_id:
                 raise LiveProbeError("Server changed the MCP session identifier during the probe.")
@@ -472,7 +476,10 @@ def run_read_only_probe(
         if initialize is None or initialize.get("error") is not None:
             raise LiveProbeError("Server rejected the initialize request.")
         server_result = initialize.get("result")
-        if isinstance(server_result, dict) and server_result.get("protocolVersion") != PROTOCOL_VERSION:
+        if (
+            isinstance(server_result, dict)
+            and server_result.get("protocolVersion") != PROTOCOL_VERSION
+        ):
             raise LiveProbeError(
                 f"Server negotiated an unsupported protocol version; expected {PROTOCOL_VERSION}."
             )
