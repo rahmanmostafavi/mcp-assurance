@@ -2,7 +2,8 @@
 
 Only HTTPS targets with an exact hostname allowlist are accepted. DNS results
 are checked and the socket is pinned to a validated public IP to prevent
-re-resolution between validation and connection. No credentials or tools/call
+re-resolution between validation and connection. Credentials are not loaded
+unless a caller explicitly supplies a validated bearer token. No tools/call
 requests are sent.
 """
 

@@ -6,7 +6,7 @@ The protocol-probe command makes network requests. It is separate from protocol-
 
 A probe is refused unless the operator supplies both --allow-network and at least one exact --allow-host value. The target must use HTTPS on port 443, contain no URL credentials or fragment, exactly match an allowlisted hostname, and resolve only to globally routable IP addresses. Wildcards and suffix matching are not supported.
 
-The probe validates every DNS answer and pins the TCP connection to one validated address, while retaining the original hostname for TLS certificate verification and the HTTP Host header. Redirects are not followed. No configured credentials, environment variables, or authorization headers are read or sent. Any query string explicitly supplied in the target URL is forwarded unchanged, so do not place secrets in it. The report prints only the target origin, not its path or query.
+The probe validates every DNS answer and pins the TCP connection to one validated address, while retaining the original hostname for TLS certificate verification and the HTTP Host header. Redirects are not followed. By default, no environment variables or configured MCP credentials are read and no Authorization header is sent. If and only if `--bearer-token-env NAME` is supplied, the named environment variable is read and its value is sent as an HTTPS Bearer Authorization header to the exact allowlisted target. The token is validated, never printed, stored in the report, or loaded from MCP configuration files. OAuth flows are not supported. Any query string explicitly supplied in the target URL is forwarded unchanged, so do not place secrets in it. The report prints only the target origin, not its path or query.
 
 ## Requests sent
 
@@ -27,6 +27,13 @@ Each network request has a timeout bounded to 30 seconds (default 5 seconds). Ea
 
     mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com
 
+For an endpoint requiring a bearer token, set it in the environment and explicitly name that variable; never pass the token value as a command-line argument:
+
+```bash
+export MCP_BEARER_TOKEN
+mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --bearer-token-env MCP_BEARER_TOKEN
+```
+
 # Stateless protocol revision
 mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --protocol-version 2026-07-28
 
@@ -34,4 +41,4 @@ The operator is responsible for ensuring they own the target or have explicit au
 
 ## Limitations
 
-This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, redirects, retries, pagination, or full SDK conformance. The pinned official Python SDK is exercised separately by the in-process compatibility smoke tests. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.
+This is a narrowly scoped compatibility probe, not a penetration test or security certification. Bearer authentication is supported only through explicit environment-variable opt-in; OAuth, token refresh, redirects, retries, pagination, and full SDK conformance are not tested. The pinned official Python SDK is exercised separately by the in-process compatibility smoke tests. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.

@@ -46,7 +46,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [ ] Expand SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
 - [x] Add bounded Streamable HTTP SSE response parsing
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
-- [ ] Add authentication support with explicit secret handling
+- [x] Add explicit environment-based bearer authentication with secret redaction
 - [ ] Add protocol test reports and broader transport fixtures
 
 ## 0.5 — CI policy and reporting

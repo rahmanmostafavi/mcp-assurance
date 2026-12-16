@@ -723,6 +723,7 @@ def test_delete_session_terminates_only_the_assigned_session(monkeypatch) -> Non
         session,
         timeout=1,
         max_response_bytes=1024,
+        bearer_token="cleanup.token",
     )
 
     assert status == "terminated"
@@ -730,6 +731,7 @@ def test_delete_session_terminates_only_the_assigned_session(monkeypatch) -> Non
     assert captured["method"] == "DELETE"
     assert captured["headers"]["Mcp-Session-Id"] == "session-123"
     assert captured["headers"]["MCP-Protocol-Version"] == "2025-11-25"
+    assert captured["headers"]["Authorization"] == "Bearer cleanup.token"
 
 
 def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> None:
@@ -744,9 +746,12 @@ def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> 
     )
     monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
     session_ids = []
+    bearer_tokens = []
+    token = "read.only.token"
 
     def fake_post(target, payload, **kwargs):
         session = kwargs["session"]
+        bearer_tokens.append(kwargs["bearer_token"])
         method = payload["method"]
         if method == "initialize":
             assert kwargs["allow_session_assignment"] is True
@@ -771,6 +776,7 @@ def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> 
 
     def close_session(target, session, **kwargs):
         assert session.session_id == "session-123"
+        assert kwargs["bearer_token"] == token
         session.session_id = None
         return "terminated"
 
@@ -779,8 +785,78 @@ def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> 
     report = live_probe.run_read_only_probe(
         "https://mcp.example.com/mcp",
         ("mcp.example.com",),
+        bearer_token=token,
     )
 
     assert session_ids == ["session-123", "session-123"]
     assert report["session_created"] is True
     assert report["session_cleanup"] == "terminated"
+    assert report["authorization_headers_sent"] is True
+    assert report["configured_credentials_loaded"] is False
+    assert token not in str(report)
+    assert bearer_tokens == [token, token, token]
+
+
+
+def test_post_json_sends_explicit_bearer_token_without_echoing_it(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    token = "abc.DEF_123~+/=="
+    captured = {}
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "application/json" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":4,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, method, target, *, body, headers):
+            captured.update(headers)
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    result = live_probe._post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/list"},
+        timeout=1,
+        max_response_bytes=1024,
+        bearer_token=token,
+    )
+
+    assert captured["Authorization"] == f"Bearer {token}"
+    assert token not in str(result)
+
+
+def test_run_probe_rejects_malformed_bearer_token_before_network(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    monkeypatch.setattr(
+        live_probe,
+        "authorize_endpoint",
+        lambda *args, **kwargs: pytest.fail("endpoint authorization must not run"),
+    )
+    with pytest.raises(LiveProbeError, match="Bearer token"):
+        live_probe.run_read_only_probe(
+            "https://mcp.example.com/mcp",
+            ("mcp.example.com",),
+            bearer_token="not a valid token",
+        )
