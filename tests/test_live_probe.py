@@ -349,7 +349,6 @@ def test_stateless_probe_rejects_missing_result_metadata(monkeypatch) -> None:
             protocol_version="2026-07-28",
         )
 
-
 def test_legacy_probe_requires_advertised_tools_capability(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
