@@ -262,3 +262,42 @@ def test_protocol_probe_does_not_read_environment_token_without_opt_in(monkeypat
     assert token not in result.stdout
     assert "No authorization" in result.stdout
     assert "header will be sent." in result.stdout
+
+
+
+def test_protocol_validate_writes_sarif_before_protocol_failure(tmp_path) -> None:
+    output = tmp_path / "protocol.sarif"
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-validate",
+            "tests/fixtures/protocol-invalid-lifecycle.json",
+            "--format",
+            "sarif",
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert output.exists()
+    report = __import__("json").loads(output.read_text(encoding="utf-8"))
+    assert report["version"] == "2.1.0"
+    assert report["runs"][0]["results"]
+    assert report["runs"][0]["results"][0]["ruleId"] == "MCP-LIFECYCLE-001"
+    assert "SARIF protocol report written" in result.stdout
+
+
+def test_protocol_validate_rejects_unsupported_report_format() -> None:
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-validate",
+            "tests/fixtures/protocol-valid.json",
+            "--format",
+            "xml",
+        ],
+    )
+
+    assert result.exit_code == 2
+    assert "Unsupported protocol report format" in result.stdout

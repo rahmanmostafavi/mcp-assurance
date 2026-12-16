@@ -45,19 +45,20 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Stateless `server/discover` supported-version, capabilities, cache-hint, and optional server-identity structure.
 - Stateless `tools/list` cache-hint values and non-negative TTL.
 
-The validator returns stable issue codes and message indexes. The report is deterministic for the same transcript content.
+The validator returns stable issue codes and message indexes. JSON is the default report format. `--format sarif` emits SARIF 2.1.0 with one rule per issue code, error-level results, the transcript artifact URI, and the zero-based message index in result properties. The report is deterministic for the same transcript content. A failed validation still writes the report before returning exit code 1.
 
 ## Usage
 
 ```bash
 mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
 mcp-assurance protocol-validate capture.json --output protocol-report.json
+mcp-assurance protocol-validate capture.json --format sarif --output protocol-report.sarif
 ```
 
 Exit codes:
 - `0`: all implemented checks passed.
-- `1`: one or more protocol issues were found.
-- `2`: input validation, file access, or report writing failed.
+- `1`: one or more protocol issues were found (the JSON or SARIF report is still emitted).
+- `2`: input validation, unsupported report format, file access, or report writing failed.
 
 ## Limitations
 

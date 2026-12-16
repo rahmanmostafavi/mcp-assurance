@@ -1,7 +1,8 @@
 import json
 
 from mcp_assurance.models import Finding, ScanResult, Severity
-from mcp_assurance.reporting import to_html, to_sarif
+from mcp_assurance.protocol import ProtocolIssue, ProtocolValidationResult
+from mcp_assurance.reporting import to_html, to_protocol_sarif, to_sarif
 
 
 def test_sarif_report_contains_rules_results_and_evidence() -> None:
@@ -120,3 +121,73 @@ def test_html_report_handles_empty_findings() -> None:
 
     assert "No findings were detected." in report
     assert "Findings</strong><br>0" in report
+
+
+
+def test_protocol_sarif_report_contains_stable_rules_and_message_indexes() -> None:
+    result = ProtocolValidationResult(
+        valid=False,
+        messages_checked=3,
+        checks_run=5,
+        issues=(
+            ProtocolIssue(
+                message_index=2,
+                code="MCP-TOOLS-001",
+                message="tools/list result must contain a tools array.",
+            ),
+            ProtocolIssue(
+                message_index=1,
+                code="MCP-STATELESS-003",
+                message="Client requests must include params._meta.",
+            ),
+            ProtocolIssue(
+                message_index=0,
+                code="MCP-TOOLS-001",
+                message="tools/list result must contain a tools array.",
+            ),
+        ),
+    )
+
+    report = to_protocol_sarif(result, target="capture.json")
+    run = report["runs"][0]
+
+    assert report["version"] == "2.1.0"
+    assert run["tool"]["driver"]["name"] == "MCP Assurance Protocol Validator"
+    assert [rule["id"] for rule in run["tool"]["driver"]["rules"]] == [
+        "MCP-STATELESS-003",
+        "MCP-TOOLS-001",
+    ]
+    assert [item["properties"]["messageIndex"] for item in run["results"]] == [0, 1, 2]
+    assert all(item["level"] == "error" for item in run["results"])
+    assert all(
+        item["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "capture.json"
+        for item in run["results"]
+    )
+    assert run["properties"] == {
+        "target": "capture.json",
+        "valid": False,
+        "messagesChecked": 3,
+        "checksRun": 5,
+        "issueCount": 3,
+    }
+    json.dumps(report)
+
+
+def test_protocol_sarif_report_is_deterministic() -> None:
+    result = ProtocolValidationResult(
+        valid=False,
+        messages_checked=1,
+        checks_run=1,
+        issues=(
+            ProtocolIssue(
+                message_index=0,
+                code="JSONRPC-001",
+                message="Message must declare jsonrpc='2.0'.",
+            ),
+        ),
+    )
+
+    assert to_protocol_sarif(result, target="capture.json") == to_protocol_sarif(
+        result,
+        target="capture.json",
+    )
