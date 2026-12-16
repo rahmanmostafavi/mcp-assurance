@@ -132,7 +132,9 @@ def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
                     "\n".join(data_lines),
                     object_pairs_hook=_unique_json_object,
                 )
-            except (json.JSONDecodeError, LiveProbeError) as exc:
+            except LiveProbeError:
+                raise
+            except json.JSONDecodeError as exc:
                 raise LiveProbeError("Server returned an invalid JSON-RPC SSE event.") from exc
             if not isinstance(message, dict):
                 raise LiveProbeError("SSE event data must be a JSON-RPC object.")
@@ -203,7 +205,9 @@ def _post_json(
         if content_type == "application/json":
             try:
                 result = json.loads(raw, object_pairs_hook=_unique_json_object)
-            except (UnicodeDecodeError, json.JSONDecodeError, LiveProbeError) as exc:
+            except LiveProbeError:
+                raise
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 raise LiveProbeError("Server returned an invalid JSON response.") from exc
             if not isinstance(result, dict):
                 raise LiveProbeError("Server response must be a JSON-RPC object.")
