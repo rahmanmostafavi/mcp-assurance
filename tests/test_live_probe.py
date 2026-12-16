@@ -908,3 +908,101 @@ def test_decode_sse_messages_ignores_empty_events_and_comment_only_stream() -> N
     from mcp_assurance.live_probe import _decode_sse_messages
 
     assert _decode_sse_messages(b": heartbeat\n\ndata: \n\n") == []
+
+
+
+@pytest.mark.parametrize(
+    ("content_type", "body"),
+    [
+        ("application/json", b'{"jsonrpc":"2.0","id":true,"result":{}}'),
+        ("text/event-stream", b'event: message\\ndata: {"jsonrpc":"2.0","id":true,"result":{}}\\n\\n'),
+    ],
+)
+def test_post_json_rejects_boolean_response_id_for_integer_request(
+    monkeypatch,
+    content_type: str,
+    body: bytes,
+) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return content_type if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return body
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="matching JSON-RPC response|mismatched JSON-RPC"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
+
+
+def test_post_json_rejects_response_with_both_result_and_error(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "application/json" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":1,"result":{},"error":{"code":-1,"message":"bad"}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="exactly one"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )

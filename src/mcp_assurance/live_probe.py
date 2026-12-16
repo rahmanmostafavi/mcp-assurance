@@ -188,6 +188,33 @@ def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
     return messages
 
 
+def _validate_jsonrpc_response(
+    response: dict[str, object],
+    request: dict[str, object],
+) -> dict[str, object]:
+    """Validate the JSON-RPC response envelope and its exact request ID."""
+    expected_id = request.get("id")
+    response_id = response.get("id")
+    if (
+        response.get("jsonrpc") != "2.0"
+        or isinstance(response_id, bool)
+        or type(response_id) is not type(expected_id)
+        or response_id != expected_id
+    ):
+        raise LiveProbeError("Server returned a mismatched JSON-RPC response envelope.")
+    if ("result" in response) == ("error" in response):
+        raise LiveProbeError("JSON-RPC response must contain exactly one of result or error.")
+    error = response.get("error")
+    if error is not None and (
+        not isinstance(error, dict)
+        or isinstance(error.get("code"), bool)
+        or not isinstance(error.get("code"), int)
+        or not isinstance(error.get("message"), str)
+    ):
+        raise LiveProbeError("Server returned a malformed JSON-RPC error response.")
+    return response
+
+
 def _post_json(
     endpoint: AuthorizedEndpoint,
     payload: dict[str, object],
@@ -260,7 +287,7 @@ def _post_json(
                 raise LiveProbeError("Server returned an invalid JSON response.") from exc
             if not isinstance(result, dict):
                 raise LiveProbeError("Server response must be a JSON-RPC object.")
-            return result
+            return _validate_jsonrpc_response(result, payload)
         if content_type == "text/event-stream":
             messages = _decode_sse_messages(raw)
             request_id = payload.get("id")
@@ -268,6 +295,8 @@ def _post_json(
                 message
                 for message in messages
                 if "id" in message
+                and not isinstance(message.get("id"), bool)
+                and type(message.get("id")) is type(request_id)
                 and message.get("id") == request_id
                 and ("result" in message or "error" in message)
             ]
@@ -277,7 +306,7 @@ def _post_json(
                 raise LiveProbeError(
                     "SSE response did not contain exactly one matching JSON-RPC response."
                 )
-            return responses[0]
+            return _validate_jsonrpc_response(responses[0], payload)
         raise LiveProbeError(
             "Server response content type must be application/json or text/event-stream."
         )
