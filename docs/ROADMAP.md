@@ -58,6 +58,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 
 ## 0.6 — Desktop and release
 - [ ] Windows desktop application
+- [x] Validate wheel and source distribution builds in CI and smoke-test wheel installation
 - [ ] Signed and reproducible packaging plan
 - [ ] Installation and upgrade documentation
 - [ ] Release checklist, changelog, and compatibility statement

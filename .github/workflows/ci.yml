@@ -54,6 +54,22 @@ jobs:
         run: |
           python -c "from pathlib import Path; text = Path('.github/workflows/security-scan.yml').read_text(encoding='utf-8'); assert 'workflow_call:' in text; assert 'mcp-assurance scan' in text; assert 'upload-sarif' in text"
 
+      - name: Build and smoke-test distributions
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: |
+          uv build --out-dir dist
+          python -m pip install --no-deps --target .wheel-smoke dist/*.whl
+          python -c "import sys; sys.path.insert(0, '.wheel-smoke'); from mcp_assurance.cli import app; assert callable(app)"
+
+      - name: Upload package distributions
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-assurance-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
       - name: CLI smoke test
         run: |
           uv run mcp-assurance version
