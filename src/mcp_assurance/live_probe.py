@@ -179,22 +179,48 @@ def run_read_only_probe(
         raise LiveProbeError("Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.")
     endpoint = authorize_endpoint(url, allowed_hosts)
     if protocol_version == STATELESS_PROTOCOL_VERSION:
-        listed = _post_json(
+        request_meta = {
+            "io.modelcontextprotocol/protocolVersion": STATELESS_PROTOCOL_VERSION,
+            "io.modelcontextprotocol/clientInfo": {
+                "name": "MCP Assurance",
+                "version": "0.1.0",
+            },
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        discovered = _post_json(
             endpoint,
             {
                 "jsonrpc": "2.0",
                 "id": 1,
+                "method": "server/discover",
+                "params": {"_meta": request_meta},
+            },
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+            protocol_version=STATELESS_PROTOCOL_VERSION,
+            method_header="server/discover",
+        )
+        discovery = discovered.get("result") if discovered is not None else None
+        if (
+            discovered is None
+            or discovered.get("jsonrpc") != "2.0"
+            or discovered.get("id") != 1
+            or not isinstance(discovery, dict)
+            or not isinstance(discovery.get("supportedVersions"), list)
+            or STATELESS_PROTOCOL_VERSION not in discovery["supportedVersions"]
+            or not isinstance(discovery.get("capabilities"), dict)
+            or isinstance(discovery.get("ttlMs"), bool)
+            or not isinstance(discovery.get("ttlMs"), int)
+            or discovery.get("cacheScope") not in {"public", "private"}
+        ):
+            raise LiveProbeError("Server returned an invalid stateless server/discover response.")
+        listed = _post_json(
+            endpoint,
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
                 "method": "tools/list",
-                "params": {
-                    "_meta": {
-                        "io.modelcontextprotocol/protocolVersion": STATELESS_PROTOCOL_VERSION,
-                        "io.modelcontextprotocol/clientInfo": {
-                            "name": "MCP Assurance",
-                            "version": "0.1.0",
-                        },
-                        "io.modelcontextprotocol/clientCapabilities": {},
-                    }
-                },
+                "params": {"_meta": request_meta},
             },
             timeout=timeout,
             max_response_bytes=max_response_bytes,
@@ -205,7 +231,7 @@ def run_read_only_probe(
         if (
             listed is None
             or listed.get("jsonrpc") != "2.0"
-            or listed.get("id") != 1
+            or listed.get("id") != 2
             or not isinstance(result, dict)
             or result.get("resultType") != "complete"
             or not isinstance(result.get("tools"), list)
@@ -218,19 +244,29 @@ def run_read_only_probe(
         if any(
             not isinstance(tool, dict)
             or not isinstance(tool.get("name"), str)
+            or not tool.get("name")
             or not isinstance(tool.get("inputSchema"), dict)
             for tool in tools
         ):
             raise LiveProbeError("Server returned a malformed tool descriptor.")
+        response_meta = discovered.get("_meta")
+        server_info = response_meta.get("io.modelcontextprotocol/serverInfo") if isinstance(response_meta, dict) else None
+        if server_info is not None and (
+            not isinstance(server_info, dict)
+            or not isinstance(server_info.get("name"), str)
+            or not isinstance(server_info.get("version"), str)
+        ):
+            server_info = None
         return {
             "schema_version": 1,
             "target": endpoint.url,
             "pinned_ip": endpoint.pinned_ip,
             "protocol_version": STATELESS_PROTOCOL_VERSION,
-            "server_info": None,
+            "supported_versions": discovery["supportedVersions"],
+            "server_info": server_info,
             "tools_discovered": len(tools),
             "tool_names": [tool["name"] for tool in tools],
-            "methods_sent": ["tools/list"],
+            "methods_sent": ["server/discover", "tools/list"],
             "tools_invoked": False,
             "configured_credentials_loaded": False,
             "authorization_headers_sent": False,

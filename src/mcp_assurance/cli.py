@@ -205,7 +205,7 @@ def protocol_probe(
         console.print("[red]Unsupported protocol version. Choose 2025-11-25 or 2026-07-28.[/red]")
         raise typer.Exit(code=2)
     methods = (
-        "tools/list only"
+        "server/discover and tools/list only"
         if protocol_version == "2026-07-28"
         else "initialize, notifications/initialized, and tools/list only"
     )

@@ -276,7 +276,7 @@ def test_post_json_rejects_oversized_response(monkeypatch) -> None:
         )
 
 
-def test_stateless_probe_sends_only_metadata_bearing_tools_list(monkeypatch) -> None:
+def test_stateless_probe_discovers_then_lists_without_invoking_tools(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
     endpoint = live_probe.AuthorizedEndpoint(
@@ -291,9 +291,21 @@ def test_stateless_probe_sends_only_metadata_bearing_tools_list(monkeypatch) -> 
 
     def fake_post(target, payload, **kwargs):
         calls.append((payload, kwargs))
+        if payload["method"] == "server/discover":
+            return {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                    "supportedVersions": ["2026-07-28"],
+                    "capabilities": {"tools": {}},
+                    "ttlMs": 0,
+                    "cacheScope": "private",
+                },
+                "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "fixture", "version": "2.0"}},
+            }
         return {
             "jsonrpc": "2.0",
-            "id": 1,
+            "id": 2,
             "result": {
                 "resultType": "complete",
                 "tools": [{"name": "status", "inputSchema": {"type": "object"}}],
@@ -309,19 +321,21 @@ def test_stateless_probe_sends_only_metadata_bearing_tools_list(monkeypatch) -> 
         protocol_version="2026-07-28",
     )
 
-    payload, kwargs = calls[0]
-    metadata = payload["params"]["_meta"]
-    assert payload["method"] == "tools/list"
-    assert metadata["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
-    assert metadata["io.modelcontextprotocol/clientCapabilities"] == {}
-    assert kwargs["protocol_version"] == "2026-07-28"
-    assert kwargs["method_header"] == "tools/list"
-    assert report["methods_sent"] == ["tools/list"]
+    assert [payload["method"] for payload, _ in calls] == ["server/discover", "tools/list"]
+    for payload, kwargs in calls:
+        metadata = payload["params"]["_meta"]
+        assert metadata["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
+        assert metadata["io.modelcontextprotocol/clientCapabilities"] == {}
+        assert kwargs["protocol_version"] == "2026-07-28"
+    assert calls[0][1]["method_header"] == "server/discover"
+    assert calls[1][1]["method_header"] == "tools/list"
+    assert report["methods_sent"] == ["server/discover", "tools/list"]
+    assert report["server_info"] == {"name": "fixture", "version": "2.0"}
     assert report["tools_invoked"] is False
     assert report["cache_scope"] == "private"
 
 
-def test_stateless_probe_rejects_missing_result_metadata(monkeypatch) -> None:
+def test_stateless_probe_rejects_server_without_modern_version(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
     endpoint = live_probe.AuthorizedEndpoint(
@@ -338,9 +352,54 @@ def test_stateless_probe_rejects_missing_result_metadata(monkeypatch) -> None:
         lambda *args, **kwargs: {
             "jsonrpc": "2.0",
             "id": 1,
-            "result": {"tools": [], "ttlMs": 1000, "cacheScope": "private"},
+            "result": {
+                "supportedVersions": ["2025-11-25"],
+                "capabilities": {},
+                "ttlMs": 0,
+                "cacheScope": "private",
+            },
         },
     )
+
+    with pytest.raises(LiveProbeError, match="server/discover"):
+        live_probe.run_read_only_probe(
+            "https://mcp.example.com/mcp",
+            ("mcp.example.com",),
+            protocol_version="2026-07-28",
+        )
+
+
+def test_stateless_probe_rejects_missing_tools_list_cache_metadata(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
+    responses = iter(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                    "supportedVersions": ["2026-07-28"],
+                    "capabilities": {},
+                    "ttlMs": 0,
+                    "cacheScope": "private",
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "result": {"resultType": "complete", "tools": []},
+            },
+        ]
+    )
+    monkeypatch.setattr(live_probe, "_post_json", lambda *args, **kwargs: next(responses))
 
     with pytest.raises(LiveProbeError, match="stateless tools/list"):
         live_probe.run_read_only_probe(
