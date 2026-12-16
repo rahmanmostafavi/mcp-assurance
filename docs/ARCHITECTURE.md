@@ -33,9 +33,9 @@ Rules must be deterministic for the same normalized input. Ordering of rules and
 
 ## Protocol compatibility
 
-The compatibility layer tracks a declared MCP specification revision. The initial target is the official 2026-07-28 revision. Protocol message schemas and transport behavior must be tested against pinned fixtures and versioned test cases.
+The compatibility layer tracks a declared MCP specification revision. The initial supported revisions are the legacy 2025-11-25 lifecycle and the stateless 2026-07-28 request-metadata lifecycle. Protocol message schemas and transport behavior must be tested against pinned fixtures and versioned test cases.
 
-The protocol adapter is isolated from rule logic so future specification revisions do not require rewriting the domain model.
+The protocol adapter is isolated from rule logic so future specification revisions do not require rewriting the domain model. Offline transcript validation and opt-in live Streamable HTTP probing are separate paths with distinct trust boundaries.
 
 ## Planned components
 
@@ -44,7 +44,7 @@ The protocol adapter is isolated from rule logic so future specification revisio
 - assessment: execute static rules and policy checks.
 - integrity: create and compare canonical inventory snapshots.
 - protocol: perform opt-in, non-destructive protocol tests.
-- reporting: JSON, HTML, and SARIF output.
+- reporting: JSON, HTML, and SARIF output for static findings; JSON and SARIF output for offline protocol validation.
 - cli: user-facing commands.
 
 ## Quality attributes
