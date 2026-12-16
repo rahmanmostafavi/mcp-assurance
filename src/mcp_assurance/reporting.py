@@ -246,3 +246,22 @@ def to_protocol_sarif(result: ProtocolValidationResult, *, target: str) -> dict[
             }
         ],
     }
+
+
+def to_protocol_text(result: ProtocolValidationResult) -> str:
+    """Render a concise, deterministic human-readable protocol validation summary."""
+    status = "PASS" if result.valid else "FAIL"
+    lines = [
+        f"MCP protocol validation: {status}",
+        f"Messages checked: {result.messages_checked}",
+        f"Checks run: {result.checks_run}",
+        f"Issues: {len(result.issues)}",
+    ]
+    if result.issues:
+        lines.append("Issue details:")
+        for issue in sorted(
+            result.issues,
+            key=lambda item: (item.message_index, item.code, item.message),
+        ):
+            lines.append(f"  - message[{issue.message_index}] {issue.code}: {issue.message}")
+    return "\n".join(lines)
