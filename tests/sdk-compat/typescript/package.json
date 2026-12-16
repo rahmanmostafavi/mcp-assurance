@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
-    "zod": "4.3.6"
+    "zod": "4.2.0"
   }
 }
