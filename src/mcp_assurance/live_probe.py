@@ -47,7 +47,7 @@ def authorize_endpoint(
         parsed = urlsplit(url)
         port = parsed.port
     except ValueError as exc:
-        raise LiveProbeError("Target URL has an invalid port.") from exc
+        raise LiveProbeError("Target URL is malformed or has an invalid port.") from exc
     if (
         parsed.scheme != "https"
         or not parsed.hostname
@@ -78,7 +78,7 @@ def authorize_endpoint(
     target = parsed.path or "/"
     if parsed.query:
         target = f"{target}?{parsed.query}"
-    return AuthorizedEndpoint(url, hostname, 443, target, pinned_ip)
+    return AuthorizedEndpoint(f"https://{hostname}", hostname, 443, target, pinned_ip)
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):

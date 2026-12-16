@@ -25,6 +25,7 @@ def test_authorizes_exact_allowlisted_public_hostname() -> None:
         resolver=_resolver_for("93.184.216.34"),
     )
     assert endpoint.hostname == "mcp.example.com"
+    assert endpoint.url == "https://mcp.example.com"
     assert endpoint.pinned_ip == "93.184.216.34"
     assert endpoint.request_target == "/mcp?tenant=demo"
 
@@ -36,6 +37,7 @@ def test_authorizes_exact_allowlisted_public_hostname() -> None:
         "https://user:secret@mcp.example.com/mcp",
         "https://mcp.example.com:8443/mcp",
         "https://mcp.example.com/mcp#fragment",
+        "https://[malformed/mcp",
     ],
 )
 def test_rejects_unsafe_url_shapes(url: str) -> None:
@@ -170,4 +172,101 @@ def test_read_only_probe_rejects_unexpected_protocol_version(monkeypatch) -> Non
         live_probe.run_read_only_probe(
             "https://mcp.example.com/mcp",
             ("mcp.example.com",),
+        )
+
+
+def test_post_json_sends_transport_headers_and_redacts_response_target(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp?access_token=secret",
+        "93.184.216.34",
+    )
+    captured = {}
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            if name == "Content-Type":
+                return "application/json"
+            return default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":3,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            captured["target"] = target
+            captured["timeout"] = timeout
+
+        def request(self, method, target, *, body, headers):
+            captured["request"] = (method, target, body, headers)
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    result = live_probe._post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
+        timeout=4,
+        max_response_bytes=1024,
+        include_protocol_version=True,
+    )
+
+    assert result == {"jsonrpc": "2.0", "id": 3, "result": {}}
+    method, target, _, headers = captured["request"]
+    assert method == "POST"
+    assert target == "/mcp?access_token=secret"
+    assert headers["Accept"] == "application/json, text/event-stream"
+    assert headers["MCP-Protocol-Version"] == "2025-11-25"
+
+
+def test_post_json_rejects_oversized_response(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "application/json" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b"x" * 11
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="size limit"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=10,
         )
