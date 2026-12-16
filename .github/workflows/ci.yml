@@ -49,7 +49,7 @@ jobs:
 
       - name: Audit installed dependencies
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
-        run: uv run pip-audit --local
+        run: uv run pip-audit --local --skip-editable
 
       - name: Unit tests
         run: uv run pytest --cov=mcp_assurance --cov-report=term-missing
