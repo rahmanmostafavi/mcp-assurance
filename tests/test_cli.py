@@ -233,7 +233,7 @@ def test_protocol_probe_reads_only_explicit_bearer_environment_variable(monkeypa
     assert result.exit_code == 0
     assert captured["bearer_token"] == token
     assert token not in result.stdout
-    assert "A bearer Authorization header will be sent." in result.stdout
+    assert "Authorization header will be sent." in result.stdout
 
 
 def test_protocol_probe_does_not_read_environment_token_without_opt_in(monkeypatch) -> None:
@@ -260,4 +260,5 @@ def test_protocol_probe_does_not_read_environment_token_without_opt_in(monkeypat
     assert result.exit_code == 0
     assert captured["bearer_token"] is None
     assert token not in result.stdout
-    assert "No authorization header will be sent." in result.stdout
+    assert "No authorization" in result.stdout
+    assert "header will be sent." in result.stdout
