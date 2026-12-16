@@ -152,12 +152,13 @@ def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
 
     def dispatch_event() -> None:
         nonlocal event_name, data_lines
-        if data_lines:
+        data = "\n".join(data_lines)
+        if data:
             if event_name != "message":
                 raise LiveProbeError("Server returned an unsupported SSE event type.")
             try:
                 message = json.loads(
-                    "\n".join(data_lines),
+                    data,
                     object_pairs_hook=_unique_json_object,
                 )
             except LiveProbeError:
