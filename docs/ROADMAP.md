@@ -22,7 +22,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add stable parser profile IDs, source revisions, and schema-status metadata
 - [x] Validate VS Code editor-managed root inputs and sandbox rule scopes
 - [x] Validate VS Code development-mode watch/debug options and stdio-only server sandbox scope
-- [x] Pin a normalized, versioned snapshot of VS Code's runtime-defined `vscode://schemas/mcp` schema subset
+- [x] Pin a normalized, versioned snapshot of VS Code's runtime-defined \`vscode://schemas/mcp\` schema subset
 - [ ] Import and pin other client-published JSON Schemas when vendors publish stable machine-readable schemas
 - [x] Add safe automatic discovery with explicit opt-in and path boundaries
 - [x] Track current Devin Local/Windsurf user and workspace configuration paths plus legacy path compatibility
@@ -48,7 +48,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add a C# SDK 2026-07-28 stateless ASP.NET Core HTTP smoke test
 - [x] Run the Python read-only probe against official Go and C# stateless servers in CI
 - [x] Run the Python read-only probe against the official TypeScript stateless server
-- [ ] Evaluate Java SDK compatibility
+- [x] Add a Java SDK 2.2.0 modern Servlet compatibility fixture and run the Python read-only probe against it in CI
 - [x] Add bounded Streamable HTTP SSE response parsing
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
 - [x] Add explicit environment-based bearer authentication with secret redaction

@@ -2,11 +2,11 @@
 
 ## Purpose and trust boundary
 
-`protocol-validate` checks a captured MCP JSON-RPC transcript as data. It does not connect to a server, execute a configured command, invoke a tool, or establish that a live implementation is compatible with the MCP specification.
+\`protocol-validate\` checks a captured MCP JSON-RPC transcript as data. It does not connect to a server, execute a configured command, invoke a tool, or establish that a live implementation is compatible with the MCP specification.
 
 Transcript files use a versioned JSON envelope:
 
-```json
+\`\`\`json
 {
   "schema_version": 1,
   "messages": [
@@ -25,7 +25,7 @@ Transcript files use a versioned JSON envelope:
     }
   ]
 }
-```
+\`\`\`
 
 Each entry records the direction and the original JSON-RPC message. Preserve message order.
 
@@ -42,28 +42,30 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Required protocolVersion, capabilities, and serverInfo metadata.
 - Client notifications/initialized before subsequent client requests.
 - Basic tools/list result and tool descriptor structure.
-- Stateless `server/discover` supported-version, capabilities, cache-hint, and optional server-identity structure.
-- Stateless `tools/list` cache-hint values and non-negative TTL.
+- Stateless \`server/discover\` supported-version, capabilities, cache-hint, and optional server-identity structure.
+- Stateless \`tools/list\` cache-hint values and non-negative TTL.
 
-The validator returns stable issue codes and message indexes. JSON is the default report format. `--format text` emits a concise pass/fail summary with message counts and ordered issue details. `--format sarif` emits SARIF 2.1.0 with one rule per issue code, error-level results, the transcript artifact URI, and the zero-based message index in result properties. The report is deterministic for the same transcript content. A failed validation still writes the report before returning exit code 1.
+The validator returns stable issue codes and message indexes. JSON is the default report format. \`--format text\` emits a concise pass/fail summary with message counts and ordered issue details. \`--format sarif\` emits SARIF 2.1.0 with one rule per issue code, error-level results, the transcript artifact URI, and the zero-based message index in result properties. The report is deterministic for the same transcript content. A failed validation still writes the report before returning exit code 1.
 
 ## Usage
 
-```bash
+\`\`\`bash
 mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
 mcp-assurance protocol-validate capture.json --output protocol-report.json
 mcp-assurance protocol-validate capture.json --format sarif --output protocol-report.sarif
-```
+\`\`\`
 
 Exit codes:
-- `0`: all implemented checks passed.
-- `1`: one or more protocol issues were found (the JSON or SARIF report is still emitted).
-- `2`: input validation, unsupported report format, file access, or report writing failed.
+- \`0\`: all implemented checks passed.
+- \`1\`: one or more protocol issues were found (the JSON or SARIF report is still emitted).
+- \`2\`: input validation, unsupported report format, file access, or report writing failed.
 
 ## Cross-SDK compatibility
 
-CI exercises the production read-only Python probe against pinned official SDK servers. The stateless 2026-07-28 flow is covered by the Go, C#, and TypeScript fixtures; the TypeScript fixture runs the SDK handler through a loopback HTTP bridge. The test adapter replaces only DNS authorization and the HTTPS socket, so the production probe still constructs requests and validates responses. No public network target is contacted, and no tool is invoked.
+CI exercises the production read-only Python probe against pinned official SDK servers. The stateless 2026-07-28 flow is covered by the Go, C#, TypeScript, and Java fixtures. The Java fixture runs the official Java SDK 2.2.0 modern Servlet server on embedded Tomcat and executes the Python probe against its loopback HTTP endpoint. The test verifies \`server/discover\`, \`tools/list\`, server identity, and that no tool handler was invoked. No public network target is contacted.
+
+The Go and C# test adapters replace DNS authorization and the HTTPS socket only inside the fixture. The TypeScript fixture uses a loopback HTTP bridge. The Java fixture uses local HTTP directly. Request construction and response validation remain in the production Python probe.
 
 ## Limitations
 
-This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in milestone and will require explicit target authorization, bounded timeouts, and process/network safety controls.
+This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in feature and will require explicit target authorization, bounded timeouts, and process/network safety controls.

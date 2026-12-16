@@ -11,13 +11,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-\${{ github.workflow }}-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   quality:
-    name: Quality and tests (Python ${{ matrix.python-version }} / ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Quality and tests (Python \${{ matrix.python-version }} / \${{ matrix.os }})
+    runs-on: \${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -33,7 +33,7 @@ jobs:
           enable-cache: true
 
       - name: Set up Python
-        run: uv python install ${{ matrix.python-version }}
+        run: uv python install \${{ matrix.python-version }}
 
       - name: Install dependencies
         run: uv sync --all-groups
@@ -181,3 +181,29 @@ jobs:
       - name: Verify C# server and Python probe interoperability
         working-directory: tests/sdk-compat/csharp
         run: dotnet run --no-restore
+
+  java-sdk-compatibility:
+    name: Java MCP SDK compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+
+      - name: Install MCP Assurance test dependencies
+        run: uv sync
+
+      - name: Verify Java server and Python probe interoperability
+        working-directory: tests/sdk-compat/java
+        run: mvn --batch-mode --no-transfer-progress compile exec:java
