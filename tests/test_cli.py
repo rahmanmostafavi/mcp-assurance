@@ -307,7 +307,6 @@ def test_protocol_validate_rejects_unsupported_report_format() -> None:
     assert "Unsupported protocol report format" in result.stdout
 
 
-
 def test_protocol_validate_writes_text_summary_before_protocol_failure(tmp_path) -> None:
     output = tmp_path / "protocol.txt"
     result = CliRunner().invoke(
