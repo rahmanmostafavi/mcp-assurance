@@ -579,3 +579,209 @@ def test_post_json_rejects_duplicate_json_properties(monkeypatch) -> None:
             timeout=1,
             max_response_bytes=1024,
         )
+
+
+
+def test_post_json_tracks_legacy_session_id_and_sends_it_on_followup(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    session = live_probe.ProbeSession()
+    captured_headers = []
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            if name == "Mcp-Session-Id":
+                return "session-123"
+            if name == "Content-Type":
+                return "application/json"
+            return default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, method, target, *, body, headers):
+            captured_headers.append(headers)
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    for allow_assignment in (True, False):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+            timeout=1,
+            max_response_bytes=1024,
+            session=session,
+            allow_session_assignment=allow_assignment,
+        )
+
+    assert session.session_id == "session-123"
+    assert "Mcp-Session-Id" not in captured_headers[0]
+    assert captured_headers[1]["Mcp-Session-Id"] == "session-123"
+
+
+def test_post_json_rejects_malformed_session_id(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            if name == "Mcp-Session-Id":
+                return "bad\r\nheader"
+            if name == "Content-Type":
+                return "application/json"
+            return default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="invalid MCP session"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+            timeout=1,
+            max_response_bytes=1024,
+            session=live_probe.ProbeSession(),
+            allow_session_assignment=True,
+        )
+
+
+def test_delete_session_terminates_only_the_assigned_session(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    session = live_probe.ProbeSession("session-123")
+    captured = {}
+
+    class FakeResponse:
+        status = 204
+
+        def read(self, size=-1):
+            return b""
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, method, target, *, headers):
+            captured.update(method=method, target=target, headers=headers)
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    status = live_probe._delete_session(
+        endpoint,
+        session,
+        timeout=1,
+        max_response_bytes=1024,
+    )
+
+    assert status == "terminated"
+    assert session.session_id is None
+    assert captured["method"] == "DELETE"
+    assert captured["headers"]["Mcp-Session-Id"] == "session-123"
+    assert captured["headers"]["MCP-Protocol-Version"] == "2025-11-25"
+
+
+def test_legacy_probe_reuses_and_closes_server_assigned_session(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    monkeypatch.setattr(live_probe, "authorize_endpoint", lambda url, hosts: endpoint)
+    session_ids = []
+
+    def fake_post(target, payload, **kwargs):
+        session = kwargs["session"]
+        method = payload["method"]
+        if method == "initialize":
+            assert kwargs["allow_session_assignment"] is True
+            session.session_id = "session-123"
+            return {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                    "protocolVersion": "2025-11-25",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "fixture", "version": "1.0"},
+                },
+            }
+        session_ids.append(session.session_id)
+        if method == "notifications/initialized":
+            return None
+        return {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "result": {"tools": [{"name": "status", "inputSchema": {"type": "object"}}]},
+        }
+
+    def close_session(target, session, **kwargs):
+        assert session.session_id == "session-123"
+        session.session_id = None
+        return "terminated"
+
+    monkeypatch.setattr(live_probe, "_post_json", fake_post)
+    monkeypatch.setattr(live_probe, "_delete_session", close_session)
+    report = live_probe.run_read_only_probe(
+        "https://mcp.example.com/mcp",
+        ("mcp.example.com",),
+    )
+
+    assert session_ids == ["session-123", "session-123"]
+    assert report["session_created"] is True
+    assert report["session_cleanup"] == "terminated"

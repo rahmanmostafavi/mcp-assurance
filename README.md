@@ -56,7 +56,7 @@ The versioned transcript format checks JSON-RPC 2.0 message shapes, request/resp
 
 See [Protocol Transcript Validation](docs/PROTOCOL_TESTING.md) for the transcript contract and scope.
 
-An explicitly authorized, read-only HTTPS probe is also available for the legacy 2025-11-25 and stateless 2026-07-28 protocol flows. It requires both --allow-network and an exact --allow-host entry; it pins validated public DNS results, bounds timeouts and response sizes, and sends only initialize/initialized/tools/list for legacy or server/discover/tools/list for stateless. It never invokes a tool or loads configured credentials. See [Live Protocol Probe](docs/LIVE_PROTOCOL_TESTING.md) for the safety contract and limitations.
+An explicitly authorized, read-only HTTPS probe is also available for the legacy 2025-11-25 and stateless 2026-07-28 protocol flows. It requires both --allow-network and an exact --allow-host entry; it pins validated public DNS results, bounds timeouts and response sizes, and sends only initialize/initialized/tools/list for legacy or server/discover/tools/list for stateless. It never invokes a tool or loads configured credentials. Legacy session IDs are forwarded only when assigned by the server, with an explicit cleanup attempt after the probe. See [Live Protocol Probe](docs/LIVE_PROTOCOL_TESTING.md) for the safety contract and limitations.
 
 ### Offline inventory and integrity snapshots
 

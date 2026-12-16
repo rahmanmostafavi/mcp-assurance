@@ -45,7 +45,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add live probe safety and protocol-flow tests
 - [ ] Expand SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
 - [x] Add bounded Streamable HTTP SSE response parsing
-- [ ] Add server-assigned session support for legacy HTTP
+- [x] Support legacy HTTP session IDs and attempt explicit session cleanup
 - [ ] Add authentication support with explicit secret handling
 - [ ] Add protocol test reports and broader transport fixtures
 

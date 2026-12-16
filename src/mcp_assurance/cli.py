@@ -207,7 +207,7 @@ def protocol_probe(
     methods = (
         "server/discover and tools/list only"
         if protocol_version == "2026-07-28"
-        else "initialize, notifications/initialized, and tools/list only"
+        else "initialize, notifications/initialized, tools/list, and session DELETE when assigned"
     )
     console.print(
         f"[yellow]Network disclosure:[/yellow] sending {methods}. No tools will be invoked."

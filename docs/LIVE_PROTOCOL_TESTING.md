@@ -12,12 +12,12 @@ The probe validates every DNS answer and pins the TCP connection to one validate
 
 The probe supports two bounded Streamable HTTP modes. Both send the required Accept media types and accept bounded JSON or server-sent event (SSE) responses. SSE message events are parsed as JSON-RPC and the response ID must match the request.
 
-For the legacy MCP 2025-11-25 flow, without server-assigned sessions, it includes the negotiated MCP-Protocol-Version header on requests after initialization and sends exactly:
+For the legacy MCP 2025-11-25 flow, it sends exactly:
 1. initialize
 2. notifications/initialized
 3. tools/list
 
-It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-assigned sessions are not supported yet. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body.
+It sends the negotiated MCP-Protocol-Version header after initialization. If the server assigns a Mcp-Session-Id during initialization, the probe validates it, sends it on subsequent requests, and attempts DELETE to close that session after the read-only check. The report records whether a session was created and whether cleanup succeeded, was unsupported, or failed; the identifier itself is never reported. Legacy notification delivery must be acknowledged with HTTP 202 and an empty response body. The probe never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods.
 
 For stateless MCP 2026-07-28, it first sends server/discover with per-request protocol metadata, the MCP-Protocol-Version header, and Mcp-Method: server/discover. It verifies that the server advertises 2026-07-28 and the tools capability. It then sends tools/list with the same per-request metadata and Mcp-Method: tools/list. It validates the list result discriminator, cache hints, and tool descriptors, and reports server identity from the response _meta when present. No initialize handshake, notification, or session is used.
 
