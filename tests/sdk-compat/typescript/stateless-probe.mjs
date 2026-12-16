@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
@@ -115,25 +115,28 @@ await new Promise((resolve, reject) => {
 try {
   const address = httpServer.address();
   assert.ok(address && typeof address === "object");
-  const probe = spawnSync(
-    "uv",
-    [
-      "run",
-      "python",
-      "../probe_against_local_server.py",
-      String(address.port),
-      serverName,
-      "/mcp",
-    ],
-    { encoding: "utf8" },
-  );
-  if (probe.error) throw probe.error;
+  const probe = spawn("uv", [
+    "run",
+    "python",
+    "../probe_against_local_server.py",
+    String(address.port),
+    serverName,
+    "/mcp",
+  ]);
+  let stdout = "";
+  let stderr = "";
+  probe.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
+  probe.stderr.setEncoding("utf8").on("data", (chunk) => (stderr += chunk));
+  const exitCode = await new Promise((resolve, reject) => {
+    probe.once("error", reject);
+    probe.once("close", resolve);
+  });
   assert.equal(
-    probe.status,
+    exitCode,
     0,
-    `Python read-only probe failed.\nstdout:\n${probe.stdout}\nstderr:\n${probe.stderr}`,
+    `Python read-only probe failed.\\nstdout:\\n${stdout}\\nstderr:\\n${stderr}`,
   );
-  process.stdout.write(probe.stdout);
+  process.stdout.write(stdout);
 } finally {
   await new Promise((resolve, reject) => {
     httpServer.close((error) => (error ? reject(error) : resolve()));
