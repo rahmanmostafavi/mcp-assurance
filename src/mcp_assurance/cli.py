@@ -218,7 +218,9 @@ def protocol_probe(
             raise typer.Exit(code=2)
         bearer_token = os.environ.get(bearer_token_env)
         if not bearer_token:
-            console.print("[red]The requested bearer token environment variable is unset or empty.[/red]")
+            console.print(
+                "[red]The requested bearer token environment variable is unset or empty.[/red]"
+            )
             raise typer.Exit(code=2)
     methods = (
         "server/discover and tools/list only"

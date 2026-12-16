@@ -25,17 +25,27 @@ Each network request has a timeout bounded to 30 seconds (default 5 seconds). Ea
 
 ## Usage
 
-    mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com
-
-For an endpoint requiring a bearer token, set it in the environment and explicitly name that variable; never pass the token value as a command-line argument:
+Unauthenticated endpoint:
 
 ```bash
-export MCP_BEARER_TOKEN
-mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --bearer-token-env MCP_BEARER_TOKEN
+mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com
 ```
 
-# Stateless protocol revision
+For an endpoint requiring a bearer token, read it into an environment variable and explicitly name that variable. Never pass the token value as a command-line argument:
+
+```bash
+read -s -p "Bearer token: " MCP_BEARER_TOKEN
+echo
+export MCP_BEARER_TOKEN
+mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --bearer-token-env MCP_BEARER_TOKEN
+unset MCP_BEARER_TOKEN
+```
+
+Stateless protocol revision:
+
+```bash
 mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com --protocol-version 2026-07-28
+```
 
 The operator is responsible for ensuring they own the target or have explicit authorization to test it. The allowlist is a technical guardrail, not proof of authorization.
 
