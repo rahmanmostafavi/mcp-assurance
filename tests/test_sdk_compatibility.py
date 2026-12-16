@@ -90,13 +90,15 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
                 self.response = None
 
             def request(self, method, target, *, body=None, headers=None):
-                self.response = portal.call(
-                    client.request,
-                    method,
-                    target,
-                    content=body,
-                    headers=headers,
-                )
+                async def send_request():
+                    return await client.request(
+                        method,
+                        target,
+                        content=body,
+                        headers=headers,
+                    )
+
+                self.response = portal.call(send_request)
 
             def getresponse(self):
                 return ASGIResponse(self.response)
