@@ -35,6 +35,7 @@ async def test_official_python_sdk_client_and_server_interoperate_in_both_protoc
 
 
 def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monkeypatch) -> None:
+    import anyio
     import httpx2
     from anyio.from_thread import start_blocking_portal
     from mcp.server.transport_security import TransportSecuritySettings
@@ -59,8 +60,6 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
 
-    import anyio
-
     async def serve(*, task_status):
         stop_event = anyio.Event()
         async with server.session_manager.run():
@@ -71,7 +70,6 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
             task_status.started((client, stop_event))
             await stop_event.wait()
             await client.aclose()
-
 
     class ASGIResponse:
         def __init__(self, response):
