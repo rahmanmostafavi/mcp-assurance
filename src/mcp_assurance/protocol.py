@@ -455,9 +455,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 )
 
                 if request_method == "tools/list":
-                    if not _is_mapping(result) or not isinstance(
-                        result.get("tools"), list
-                    ):
+                    if not _is_mapping(result) or not isinstance(result.get("tools"), list):
                         add_issue(
                             index,
                             "MCP-TOOLS-001",
