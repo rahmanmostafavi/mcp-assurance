@@ -27,7 +27,7 @@ from mcp_assurance.live_probe import (
 )
 from mcp_assurance.policy import PolicyParseError, load_policy
 from mcp_assurance.protocol import TranscriptParseError, load_transcript, validate_transcript
-from mcp_assurance.reporting import to_html, to_protocol_sarif, to_sarif
+from mcp_assurance.reporting import to_html, to_protocol_sarif, to_protocol_text, to_sarif
 from mcp_assurance.scanner import scan_file
 
 app = typer.Typer(
@@ -258,13 +258,13 @@ def protocol_validate(
     report_format: str = typer.Option(
         "json",
         "--format",
-        help="Report format: json or sarif.",
+        help="Report format: json, sarif, or text.",
     ),
 ) -> None:
     """Validate an offline MCP JSON-RPC transcript without connecting to a server."""
     normalized_format = report_format.lower()
-    if normalized_format not in {"json", "sarif"}:
-        console.print("[red]Unsupported protocol report format. Choose 'json' or 'sarif'.[/red]")
+    if normalized_format not in {"json", "sarif", "text"}:
+        console.print("[red]Unsupported protocol report format. Choose 'json', 'sarif', or 'text'.[/red]")
         raise typer.Exit(code=2)
 
     try:
@@ -273,11 +273,14 @@ def protocol_validate(
         console.print(f"[red]Transcript error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
-    if normalized_format == "sarif":
-        payload = to_protocol_sarif(result, target=transcript.as_posix())
+    if normalized_format == "text":
+        report = to_protocol_text(result)
     else:
-        payload = result.model_dump(mode="json")
-    report = json.dumps(payload, indent=2, ensure_ascii=False)
+        if normalized_format == "sarif":
+            payload = to_protocol_sarif(result, target=transcript.as_posix())
+        else:
+            payload = result.model_dump(mode="json")
+        report = json.dumps(payload, indent=2, ensure_ascii=False)
     if output is not None:
         try:
             output.write_text(report + "\n", encoding="utf-8")
