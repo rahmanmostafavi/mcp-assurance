@@ -1,0 +1,61 @@
+"""Exercise the production probe against a local SDK fixture without external network access."""
+
+from __future__ import annotations
+
+import http.client
+import sys
+
+from mcp_assurance import live_probe
+
+
+def main() -> None:
+    port = int(sys.argv[1])
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com/",
+        "mcp.example.com",
+        port,
+        "/",
+        "93.184.216.34",
+    )
+
+    class LocalHTTPConnection:
+        def __init__(self, target, timeout):
+            self._connection = http.client.HTTPConnection(
+                "127.0.0.1",
+                target.port,
+                timeout=timeout,
+            )
+
+        def request(self, method, target, *, body=None, headers=None):
+            self._connection.request(method, target, body=body, headers=headers)
+
+        def getresponse(self):
+            return self._connection.getresponse()
+
+        def close(self):
+            self._connection.close()
+
+    live_probe.authorize_endpoint = lambda url, hosts: endpoint
+    live_probe._PinnedHTTPSConnection = LocalHTTPConnection
+
+    report = live_probe.run_read_only_probe(
+        endpoint.url,
+        ("mcp.example.com",),
+        protocol_version="2026-07-28",
+        timeout=5,
+    )
+
+    assert report["protocol_version"] == "2026-07-28"
+    assert report["methods_sent"] == ["server/discover", "tools/list"]
+    assert report["tools_discovered"] == 1
+    assert report["tools_invoked"] is False
+    assert report["authorization_headers_sent"] is False
+    assert report["server_info"] == {
+        "name": "mcp-assurance-csharp-compatibility-fixture",
+        "version": "1.0.0",
+    }
+    print("MCP Assurance Python probe ↔ C# MCP SDK stateless HTTP: PASS")
+
+
+if __name__ == "__main__":
+    main()

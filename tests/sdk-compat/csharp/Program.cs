@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Server;
+using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -35,6 +36,36 @@ try
     var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses
         ?? throw new InvalidOperationException("Kestrel did not publish its listening address.");
     var address = addresses.Single(value => value.StartsWith("http://127.0.0.1:", StringComparison.Ordinal));
+    var port = new Uri(address).Port;
+    var repositoryRoot = Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "../../.."));
+    var probe = new ProcessStartInfo("uv")
+    {
+        WorkingDirectory = repositoryRoot,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+    };
+    probe.ArgumentList.Add("run");
+    probe.ArgumentList.Add("--no-sync");
+    probe.ArgumentList.Add("python");
+    probe.ArgumentList.Add("tests/sdk-compat/probe_against_local_server.py");
+    probe.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    using (var process = Process.Start(probe)
+        ?? throw new InvalidOperationException("Could not start the Python compatibility probe."))
+    {
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        var stdout = await stdoutTask;
+        var stderr = await stderrTask;
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"Python probe failed with exit code {process.ExitCode}: {stdout} {stderr}");
+        }
+        Console.Write(stdout);
+    }
+
     using var client = new HttpClient();
 
     var metadata = new Dictionary<string, object?>
