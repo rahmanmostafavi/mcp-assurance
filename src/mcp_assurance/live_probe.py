@@ -102,6 +102,61 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._ssl_context.wrap_socket(raw_socket, server_hostname=self.host)
 
 
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise LiveProbeError("Server response contains a duplicate JSON property.")
+        result[key] = value
+    return result
+
+
+def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
+    """Decode bounded MCP message events from a UTF-8 server-sent event stream."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise LiveProbeError("Server returned an invalid UTF-8 SSE response.") from exc
+
+    messages: list[dict[str, object]] = []
+    event_name = "message"
+    data_lines: list[str] = []
+
+    def dispatch_event() -> None:
+        nonlocal event_name, data_lines
+        if data_lines:
+            if event_name != "message":
+                raise LiveProbeError("Server returned an unsupported SSE event type.")
+            try:
+                message = json.loads(
+                    "\\n".join(data_lines),
+                    object_pairs_hook=_unique_json_object,
+                )
+            except (json.JSONDecodeError, LiveProbeError) as exc:
+                raise LiveProbeError("Server returned an invalid JSON-RPC SSE event.") from exc
+            if not isinstance(message, dict):
+                raise LiveProbeError("SSE event data must be a JSON-RPC object.")
+            messages.append(message)
+        event_name = "message"
+        data_lines = []
+
+    for line in text.splitlines():
+        if not line:
+            dispatch_event()
+        elif line.startswith(":"):
+            continue
+        elif ":" in line:
+            field, value = line.split(":", 1)
+            if value.startswith(" "):
+                value = value[1:]
+            if field == "event":
+                event_name = value
+            elif field == "data":
+                data_lines.append(value)
+    dispatch_event()
+    return messages
+
+
 def _post_json(
     endpoint: AuthorizedEndpoint,
     payload: dict[str, object],
@@ -142,20 +197,33 @@ def _post_json(
         if response.status != 200:
             raise LiveProbeError(f"Server returned HTTP status {response.status}.")
         content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
-        if content_type != "application/json":
-            raise LiveProbeError(
-                "Only application/json responses are supported; SSE is not enabled."
-            )
         raw = response.read(max_response_bytes + 1)
         if len(raw) > max_response_bytes:
             raise LiveProbeError("Server response exceeded the configured size limit.")
-        try:
-            result = json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise LiveProbeError("Server returned an invalid JSON response.") from exc
-        if not isinstance(result, dict):
-            raise LiveProbeError("Server response must be a JSON-RPC object.")
-        return result
+        if content_type == "application/json":
+            try:
+                result = json.loads(raw, object_pairs_hook=_unique_json_object)
+            except (UnicodeDecodeError, json.JSONDecodeError, LiveProbeError) as exc:
+                raise LiveProbeError("Server returned an invalid JSON response.") from exc
+            if not isinstance(result, dict):
+                raise LiveProbeError("Server response must be a JSON-RPC object.")
+            return result
+        if content_type == "text/event-stream":
+            messages = _decode_sse_messages(raw)
+            request_id = payload.get("id")
+            responses = [
+                message
+                for message in messages
+                if "id" in message
+                and message.get("id") == request_id
+                and ("result" in message or "error" in message)
+            ]
+            if any("method" in message and "id" in message for message in messages):
+                raise LiveProbeError("Server-initiated JSON-RPC requests are not supported.")
+            if len(responses) != 1:
+                raise LiveProbeError("SSE response did not contain exactly one matching JSON-RPC response.")
+            return responses[0]
+        raise LiveProbeError("Server response content type must be application/json or text/event-stream.")
     except (OSError, http.client.HTTPException, ssl.SSLError) as exc:
         raise LiveProbeError("Network request failed or timed out.") from exc
     finally:

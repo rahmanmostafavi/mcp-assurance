@@ -444,3 +444,139 @@ def test_legacy_probe_requires_advertised_tools_capability(monkeypatch) -> None:
             "https://mcp.example.com/mcp",
             ("mcp.example.com",),
         )
+
+
+
+def test_post_json_decodes_sse_response_and_ignores_notifications(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "text/event-stream; charset=utf-8" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            body = (
+                b"event: message\r\ndata: {\\"jsonrpc\\":\\"2.0\\",\\"method\\":\\"notifications/message\\","
+                b"\\"params\\":{\\"level\\":\\"info\\"}}\r\n\r\n"
+                b"event: message\r\ndata: {\\"jsonrpc\\":\\"2.0\\",\\"id\\":7,\\"result\\":{}}\r\n\r\n"
+            )
+            return body[:size]
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    result = live_probe._post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "id": 7, "method": "tools/list"},
+        timeout=1,
+        max_response_bytes=1024,
+    )
+
+    assert result == {"jsonrpc": "2.0", "id": 7, "result": {}}
+
+
+def test_post_json_rejects_mismatched_sse_response_id(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "text/event-stream" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b'event: message\ndata: {"jsonrpc":"2.0","id":99,"result":{}}\n\n'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="matching JSON-RPC response"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 7, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
+
+
+def test_post_json_rejects_duplicate_json_properties(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "application/json" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":7,"id":8,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="duplicate JSON property"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 7, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
