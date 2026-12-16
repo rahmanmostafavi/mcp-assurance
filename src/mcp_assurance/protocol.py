@@ -131,6 +131,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
     """Validate JSON-RPC request/response pairing and the MCP initialization lifecycle."""
     issues: list[ProtocolIssue] = []
     pending: dict[tuple[str, tuple[str, str | int | float]], int] = {}
+    matched_requests: dict[int, int] = {}
     checks_run = 0
 
     def add_issue(index: int, code: str, message: str) -> None:
@@ -342,7 +343,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "Response id does not match an outstanding request.",
                     )
                 else:
-                    del pending[response_key]
+                    matched_requests[index] = pending.pop(response_key)
 
         if (
             item.direction == "client"
@@ -380,15 +381,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 )
 
         if item.direction == "server" and "result" in message:
-            request_index = next(
-                (
-                    request_index
-                    for request_index, request in enumerate(messages[:index])
-                    if request.direction == "client"
-                    and request.message.get("id") == message.get("id")
-                ),
-                None,
-            )
+            request_index = matched_requests.get(index)
             if request_index is not None:
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
@@ -437,7 +430,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-005",
-                                "2026-07-28 server/discover must include cacheScope public or private.",
+                                "2026-07-28 server/discover must include cacheScope "
+                                "public or private.",
                             )
                         discover_meta = result.get("_meta")
                         if discover_meta is not None and not _is_mapping(discover_meta):
@@ -458,7 +452,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 add_issue(
                                     index,
                                     "MCP-DISCOVER-007",
-                                    "Optional serverInfo metadata must include string name and version.",
+                                    "Optional serverInfo metadata must include string name "
+                                    "and version.",
                                 )
 
                 if request_method == "tools/list":
