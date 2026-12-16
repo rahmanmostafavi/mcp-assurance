@@ -34,10 +34,9 @@ async def test_official_python_sdk_client_and_server_interoperate_in_both_protoc
         assert [tool.name for tool in modern_tools.tools] == ["status"]
 
 
-
 def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monkeypatch) -> None:
-    from anyio.from_thread import start_blocking_portal
     import httpx2
+    from anyio.from_thread import start_blocking_portal
     from mcp.server.transport_security import TransportSecuritySettings
 
     from mcp_assurance import live_probe
