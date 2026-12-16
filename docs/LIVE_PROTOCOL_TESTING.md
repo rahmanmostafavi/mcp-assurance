@@ -10,14 +10,14 @@ The probe validates every DNS answer and pins the TCP connection to one validate
 
 ## Requests sent
 
-The first implementation supports the legacy MCP 2025-11-25 Streamable HTTP JSON response flow only. It sends exactly:
+The first implementation supports the legacy MCP 2025-11-25 Streamable HTTP JSON response flow only, without server-assigned sessions. It sends both required Accept media types, and includes the negotiated MCP-Protocol-Version header on requests after initialization. It sends exactly:
 1. initialize
 2. notifications/initialized
 3. tools/list
 
-It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-sent events are not enabled. The negotiated protocol version must be 2025-11-25.
+It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-sent event responses and server-assigned sessions are not supported yet. The negotiated protocol version must be 2025-11-25. Notification delivery must be acknowledged with HTTP 202 and an empty response body.
 
-Timeout is bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
+Each network request has a timeout bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
 
 ## Usage
 

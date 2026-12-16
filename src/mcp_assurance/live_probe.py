@@ -43,8 +43,8 @@ def authorize_endpoint(
     resolver: object = socket.getaddrinfo,
 ) -> AuthorizedEndpoint:
     """Validate an exact host allowlist and pin a public DNS result."""
-    parsed = urlsplit(url)
     try:
+        parsed = urlsplit(url)
         port = parsed.port
     except ValueError as exc:
         raise LiveProbeError("Target URL has an invalid port.") from exc
@@ -107,23 +107,32 @@ def _post_json(
     timeout: float,
     max_response_bytes: int,
     notification: bool = False,
+    include_protocol_version: bool = False,
 ) -> dict[str, object] | None:
     body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     connection = _PinnedHTTPSConnection(endpoint, timeout)
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    if include_protocol_version:
+        headers["MCP-Protocol-Version"] = PROTOCOL_VERSION
     try:
         connection.request(
             "POST",
             endpoint.request_target,
             body=body,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            headers=headers,
         )
         response = connection.getresponse()
         if response.getheader("Mcp-Session-Id") is not None:
             raise LiveProbeError("Session-based MCP HTTP servers are not supported yet.")
-        if notification and response.status in {200, 202}:
+        if notification:
+            if response.status != 202:
+                raise LiveProbeError("Server must accept notifications with HTTP 202.")
             raw_notification = response.read(max_response_bytes + 1)
             if len(raw_notification) > max_response_bytes or raw_notification:
-                raise LiveProbeError("Notification response must be empty.")
+                raise LiveProbeError("Notification response must have an empty body.")
             return None
         if response.status != 200:
             raise LiveProbeError(f"Server returned HTTP status {response.status}.")
@@ -192,12 +201,14 @@ def run_read_only_probe(
         timeout=timeout,
         max_response_bytes=max_response_bytes,
         notification=True,
+        include_protocol_version=True,
     )
     listed = _post_json(
         endpoint,
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         timeout=timeout,
         max_response_bytes=max_response_bytes,
+        include_protocol_version=True,
     )
     list_result = listed.get("result") if listed is not None else None
     if (
