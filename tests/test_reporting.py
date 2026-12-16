@@ -219,10 +219,13 @@ def test_protocol_text_report_is_deterministic_and_summarizes_issues() -> None:
 
 def test_protocol_text_report_summarizes_valid_transcript() -> None:
     result = ProtocolValidationResult(valid=True, messages_checked=5, checks_run=6)
-
-    assert to_protocol_text(result) == (
-        "MCP protocol validation: PASS\n"
-        "Messages checked: 5\n"
-        "Checks run: 6\n"
-        "Issues: 0"
+    expected = "\n".join(
+        [
+            "MCP protocol validation: PASS",
+            "Messages checked: 5",
+            "Checks run: 6",
+            "Issues: 0",
+        ]
     )
+
+    assert to_protocol_text(result) == expected
