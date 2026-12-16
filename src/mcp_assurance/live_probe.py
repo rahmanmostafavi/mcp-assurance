@@ -115,10 +115,12 @@ def _post_json(
             headers={"Content-Type": "application/json", "Accept": "application/json"},
         )
         response = connection.getresponse()
+        if response.getheader("Mcp-Session-Id") is not None:
+            raise LiveProbeError("Session-based MCP HTTP servers are not supported yet.")
         if notification and response.status in {200, 202}:
             raw_notification = response.read(max_response_bytes + 1)
             if len(raw_notification) > max_response_bytes or raw_notification:
-                raise LiveProbeError("Notification response must be empty and within the size limit.")
+                raise LiveProbeError("Notification response must be empty.")
             return None
         if response.status != 200:
             raise LiveProbeError(f"Server returned HTTP status {response.status}.")
