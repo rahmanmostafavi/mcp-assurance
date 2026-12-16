@@ -122,7 +122,7 @@ def _post_json(
             raise LiveProbeError(f"Server returned HTTP status {response.status}.")
         content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
         if content_type != "application/json":
-            raise LiveProbeError("Only application/json responses are supported; SSE is not enabled.")
+            raise LiveProbeError(\n                "Only application/json responses are supported; SSE is not enabled."\n            )
         raw = response.read(max_response_bytes + 1)
         if len(raw) > max_response_bytes:
             raise LiveProbeError("Server response exceeded the configured size limit.")
