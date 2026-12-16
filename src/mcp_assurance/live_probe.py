@@ -558,4 +558,3 @@ def run_read_only_probe(
         "authorization_headers_sent": False,
         **cleanup_report,
     }
-
