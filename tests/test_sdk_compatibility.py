@@ -59,18 +59,19 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
 
-    async def startup():
-        manager = server.session_manager.run()
-        await manager.__aenter__()
-        client = httpx2.AsyncClient(
-            transport=httpx2.ASGITransport(app=app),
-            base_url=endpoint.url,
-        )
-        return manager, client
+    import anyio
 
-    async def shutdown(manager, client):
-        await client.aclose()
-        await manager.__aexit__(None, None, None)
+    async def serve(*, task_status):
+        stop_event = anyio.Event()
+        async with server.session_manager.run():
+            client = httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url=endpoint.url,
+            )
+            task_status.started((client, stop_event))
+            await stop_event.wait()
+            await client.aclose()
+
 
     class ASGIResponse:
         def __init__(self, response):
@@ -84,7 +85,7 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
             return self._response.content[:size]
 
     with start_blocking_portal() as portal:
-        manager, client = portal.call(startup)
+        future, (client, stop_event) = portal.start_task(serve)
 
         class ASGIConnection:
             def __init__(self, target, timeout):
@@ -114,7 +115,8 @@ def test_live_probe_interoperates_with_official_python_sdk_streamable_http(monke
                 timeout=2,
             )
         finally:
-            portal.call(shutdown, manager, client)
+            portal.call(stop_event.set)
+            future.result()
 
     assert report["protocol_version"] == "2025-11-25"
     assert report["session_created"] is True
