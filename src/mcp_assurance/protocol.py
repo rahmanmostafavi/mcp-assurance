@@ -434,7 +434,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "public or private.",
                             )
                         discover_meta = result.get("_meta")
-                        if discover_meta is not None and not _is_mapping(discover_meta):
+                        if discover_meta is not None and not _is_mapping(
+                            discover_meta
+                        ):
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-006",
@@ -455,7 +457,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 )
 
                 if request_method == "tools/list":
-                    if not _is_mapping(result) or not isinstance(result.get("tools"), list):
+                    if not _is_mapping(result) or not isinstance(
+                        result.get("tools"), list
+                    ):
                         add_issue(
                             index,
                             "MCP-TOOLS-001",
