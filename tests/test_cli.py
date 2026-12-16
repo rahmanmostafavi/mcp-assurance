@@ -1,3 +1,4 @@
+import mcp_assurance.cli as cli_module
 from typer.testing import CliRunner
 
 from mcp_assurance.cli import app
@@ -204,3 +205,60 @@ def test_scan_command_rejects_combined_policy_and_severity_option(tmp_path) -> N
 
     assert result.exit_code == 2
     assert "Use either --policy" in result.stdout
+
+
+
+def test_protocol_probe_reads_only_explicit_bearer_environment_variable(monkeypatch) -> None:
+    token = "secret.bearer.token"
+    monkeypatch.setenv("MCP_TEST_BEARER_TOKEN", token)
+    captured = {}
+
+    def fake_probe(url, allowed_hosts, **kwargs):
+        captured.update(kwargs)
+        return {"authorization_headers_sent": kwargs["bearer_token"] is not None}
+
+    monkeypatch.setattr(cli_module, "run_read_only_probe", fake_probe)
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-probe",
+            "https://mcp.example.com/mcp",
+            "--allow-network",
+            "--allow-host",
+            "mcp.example.com",
+            "--bearer-token-env",
+            "MCP_TEST_BEARER_TOKEN",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert captured["bearer_token"] == token
+    assert token not in result.stdout
+    assert "A bearer Authorization header will be sent." in result.stdout
+
+
+def test_protocol_probe_does_not_read_environment_token_without_opt_in(monkeypatch) -> None:
+    token = "secret.bearer.token"
+    monkeypatch.setenv("MCP_TEST_BEARER_TOKEN", token)
+    captured = {}
+
+    def fake_probe(url, allowed_hosts, **kwargs):
+        captured.update(kwargs)
+        return {"authorization_headers_sent": kwargs["bearer_token"] is not None}
+
+    monkeypatch.setattr(cli_module, "run_read_only_probe", fake_probe)
+    result = CliRunner().invoke(
+        app,
+        [
+            "protocol-probe",
+            "https://mcp.example.com/mcp",
+            "--allow-network",
+            "--allow-host",
+            "mcp.example.com",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert captured["bearer_token"] is None
+    assert token not in result.stdout
+    assert "No authorization header will be sent." in result.stdout
