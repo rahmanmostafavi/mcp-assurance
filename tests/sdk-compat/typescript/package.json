@@ -1,0 +1,12 @@
+{
+  "name": "mcp-assurance-typescript-sdk-compatibility",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node stateless-probe.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.3.6"
+  }
+}

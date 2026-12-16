@@ -43,7 +43,8 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add opt-in, non-destructive protocol checks for legacy 2025-11-25 and stateless 2026-07-28
 - [x] Add bounded timeouts, exact target allowlists, and explicit network disclosure
 - [x] Add live probe safety and protocol-flow tests
-- [ ] Expand SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
+- [x] Add a TypeScript SDK 2026-07-28 stateless response smoke test
+- [ ] Expand end-to-end SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
 - [x] Add bounded Streamable HTTP SSE response parsing
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
 - [x] Add explicit environment-based bearer authentication with secret redaction

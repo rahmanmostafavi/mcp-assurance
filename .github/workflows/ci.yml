@@ -82,3 +82,23 @@ jobs:
           uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
           uv run mcp-assurance protocol-probe --help
           uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --policy examples/policy.json
+
+  typescript-sdk-compatibility:
+    name: TypeScript MCP SDK compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned SDK fixture dependencies
+        working-directory: tests/sdk-compat/typescript
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Verify stateless Streamable HTTP protocol responses
+        working-directory: tests/sdk-compat/typescript
+        run: npm test
