@@ -87,7 +87,6 @@ def test_rejects_empty_allowlist() -> None:
         )
 
 
-
 def test_read_only_probe_sends_only_handshake_and_tools_list(monkeypatch) -> None:
     from mcp_assurance import live_probe
 
