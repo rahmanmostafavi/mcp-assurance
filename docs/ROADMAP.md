@@ -53,6 +53,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
 - [x] Add explicit environment-based bearer authentication with secret redaction
 - [x] Add deterministic SARIF 2.1.0 reports for offline protocol validation
+- [x] Add concise human-readable protocol validation summaries
 - [ ] Add broader transport fixtures and protocol test report summaries
 
 ## 0.5 — CI policy and reporting
