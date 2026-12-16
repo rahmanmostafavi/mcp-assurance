@@ -76,12 +76,18 @@ assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], {
 });
 
 const app = createMcpHonoApp();
-app.all("/mcp", (context) => handler.fetch(context.req.raw));
+app.all("/mcp", async (context) => {
+  process.stderr.write(`TS fixture received ${context.req.method} ${context.req.url} host=${context.req.header("host")}\\n`);
+  const response = await handler.fetch(context.req.raw);
+  process.stderr.write(`TS fixture responded ${response.status} ${response.headers.get("content-type")}\\n`);
+  return response;
+});
 const httpServer = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
 
 await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
 try {
   const port = httpServer.address().port;
+  process.stderr.write(`TS fixture listening on ${port}\\n`);
   const repositoryRoot = resolve(process.cwd(), "../../..");
   const probe = spawnSync(
     "uv",
