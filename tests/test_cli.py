@@ -283,8 +283,8 @@ def test_protocol_validate_writes_sarif_before_protocol_failure(tmp_path) -> Non
     assert result.exit_code == 1
     assert output.exists()
     rendered = output.read_text(encoding="utf-8")
-    assert rendered.endswith("\\n")
-    assert not rendered.endswith("\\\\n")
+    assert rendered.endswith("\n")
+    assert not rendered.endswith("\\n")
     report = json.loads(rendered)
     assert report["version"] == "2.1.0"
     assert report["runs"][0]["results"]
