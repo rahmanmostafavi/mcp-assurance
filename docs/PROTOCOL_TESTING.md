@@ -60,6 +60,10 @@ Exit codes:
 - `1`: one or more protocol issues were found (the JSON or SARIF report is still emitted).
 - `2`: input validation, unsupported report format, file access, or report writing failed.
 
+## Cross-SDK compatibility
+
+CI exercises the production read-only Python probe against pinned official SDK servers. The stateless 2026-07-28 flow is covered by the Go, C#, and TypeScript fixtures; the TypeScript fixture runs the SDK handler through a loopback HTTP bridge. The test adapter replaces only DNS authorization and the HTTPS socket, so the production probe still constructs requests and validates responses. No public network target is contacted, and no tool is invoked.
+
 ## Limitations
 
 This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, sampling, roots, elicitation, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in milestone and will require explicit target authorization, bounded timeouts, and process/network safety controls.
