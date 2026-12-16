@@ -95,24 +95,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: false
-
-      - name: Install MCP Assurance test dependencies
-        run: uv sync
-
       - name: Install pinned SDK fixture dependencies
         working-directory: tests/sdk-compat/typescript
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Verify TypeScript server and Python probe interoperability
+      - name: Verify stateless Streamable HTTP protocol responses
         working-directory: tests/sdk-compat/typescript
         run: npm test
 

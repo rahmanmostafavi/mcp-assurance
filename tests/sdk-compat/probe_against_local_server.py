@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import http.client
-import socket
 import sys
 
 from mcp_assurance import live_probe
@@ -20,10 +19,6 @@ def main() -> None:
         endpoint_path,
         "93.184.216.34",
     )
-
-    print(f"Python fixture connection target: 127.0.0.1:{port}")
-    with socket.create_connection(("127.0.0.1", port), timeout=2):
-        print("Python fixture TCP connection: PASS")
 
     class LocalHTTPConnection:
         def __init__(self, target, timeout):

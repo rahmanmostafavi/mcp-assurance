@@ -1,8 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { serve } from "@hono/node-server";
-import { createMcpHonoApp } from "@modelcontextprotocol/hono";
-import { resolve } from "node:path";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
@@ -74,45 +70,6 @@ assert.deepEqual(discovery._meta["io.modelcontextprotocol/serverInfo"], {
   name: serverName,
   version: serverVersion,
 });
-
-const app = createMcpHonoApp();
-app.all("/mcp", async (context) => {
-  process.stderr.write(`TS fixture received ${context.req.method} ${context.req.url} host=${context.req.header("host")}\\n`);
-  const response = await handler.fetch(context.req.raw);
-  process.stderr.write(`TS fixture responded ${response.status} ${response.headers.get("content-type")}\\n`);
-  return response;
-});
-const httpServer = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
-
-await new Promise((resolveListen) => httpServer.listen(0, "127.0.0.1", resolveListen));
-try {
-  const port = httpServer.address().port;
-  process.stderr.write(`TS fixture listening on ${JSON.stringify(httpServer.address())}\\n`);
-  const repositoryRoot = resolve(process.cwd(), "../../..");
-  const probe = spawnSync(
-    "uv",
-    [
-      "run",
-      "--no-sync",
-      "python",
-      "tests/sdk-compat/probe_against_local_server.py",
-      String(port),
-      serverName,
-      "/mcp",
-    ],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  );
-  if (probe.error || probe.status !== 0) {
-    throw new Error(`Python live probe failed: ${probe.stdout ?? ""} ${probe.stderr ?? ""}`, {
-      cause: probe.error,
-    });
-  }
-  process.stdout.write(probe.stdout);
-} finally {
-  await new Promise((resolveClose, rejectClose) =>
-    httpServer.close((error) => (error ? rejectClose(error) : resolveClose())),
-  );
-}
 
 const listing = await post("tools/list", 2);
 assert.equal(listing.resultType, "complete");

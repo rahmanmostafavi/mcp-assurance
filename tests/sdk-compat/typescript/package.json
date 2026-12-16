@@ -7,9 +7,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
-    "zod": "4.2.0",
-    "@modelcontextprotocol/hono": "2.0.2",
-    "@hono/node-server": "1.19.9",
-    "hono": "4.11.4"
+    "zod": "4.2.0"
   }
 }
