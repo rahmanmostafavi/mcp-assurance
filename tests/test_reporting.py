@@ -2,7 +2,7 @@ import json
 
 from mcp_assurance.models import Finding, ScanResult, Severity
 from mcp_assurance.protocol import ProtocolIssue, ProtocolValidationResult
-from mcp_assurance.reporting import to_html, to_protocol_sarif, to_sarif
+from mcp_assurance.reporting import to_html, to_protocol_sarif, to_protocol_text, to_sarif
 
 
 def test_sarif_report_contains_rules_results_and_evidence() -> None:
@@ -189,4 +189,41 @@ def test_protocol_sarif_report_is_deterministic() -> None:
     assert to_protocol_sarif(result, target="capture.json") == to_protocol_sarif(
         result,
         target="capture.json",
+    )
+
+
+
+def test_protocol_text_report_is_deterministic_and_summarizes_issues() -> None:
+    result = ProtocolValidationResult(
+        valid=False,
+        messages_checked=4,
+        checks_run=6,
+        issues=(
+            ProtocolIssue(message_index=3, code="MCP-TOOLS-001", message="Missing tools array."),
+            ProtocolIssue(message_index=1, code="JSONRPC-001", message="Missing JSON-RPC marker."),
+        ),
+    )
+
+    report = to_protocol_text(result)
+
+    assert report.splitlines() == [
+        "MCP protocol validation: FAIL",
+        "Messages checked: 4",
+        "Checks run: 6",
+        "Issues: 2",
+        "Issue details:",
+        "  - message[1] JSONRPC-001: Missing JSON-RPC marker.",
+        "  - message[3] MCP-TOOLS-001: Missing tools array.",
+    ]
+    assert report == to_protocol_text(result)
+
+
+def test_protocol_text_report_summarizes_valid_transcript() -> None:
+    result = ProtocolValidationResult(valid=True, messages_checked=5, checks_run=6)
+
+    assert to_protocol_text(result) == (
+        "MCP protocol validation: PASS\n"
+        "Messages checked: 5\n"
+        "Checks run: 6\n"
+        "Issues: 0"
     )
