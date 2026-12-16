@@ -12,13 +12,13 @@ from rich.console import Console
 from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.discovery import discover_config_paths
-from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe
 from mcp_assurance.inventory import (
     build_snapshot,
     diff_snapshots,
     load_manifest,
     load_snapshot,
 )
+from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe
 from mcp_assurance.policy import PolicyParseError, load_policy
 from mcp_assurance.protocol import TranscriptParseError, load_transcript, validate_transcript
 from mcp_assurance.reporting import to_html, to_sarif
@@ -57,6 +57,15 @@ _TRANSCRIPT_ARGUMENT = typer.Argument(
 )
 _BEFORE_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
 _AFTER_ARGUMENT = typer.Argument(..., exists=True, dir_okay=False, readable=True)
+_ALLOWED_HOSTS_OPTION = typer.Option(
+    [],
+    "--allow-host",
+    help="Exact authorized hostname; repeat for multiple hosts. Wildcards are not supported.",
+)
+_PROBE_TIMEOUT_OPTION = typer.Option(5.0, "--timeout", min=0.1, max=30.0)
+_MAX_PROBE_RESPONSE_OPTION = typer.Option(
+    1_048_576, "--max-response-bytes", min=1, max=1_048_576
+)
 _HOME_OPTION = typer.Option(
     None,
     "--home",
@@ -174,15 +183,9 @@ def protocol_probe(
         "--allow-network",
         help="Explicitly acknowledge that this command sends network requests.",
     ),
-    allowed_hosts: list[str] = typer.Option(
-        [],
-        "--allow-host",
-        help="Exact authorized hostname; repeat for multiple hosts. Wildcards are not supported.",
-    ),
-    timeout: float = typer.Option(5.0, "--timeout", min=0.1, max=30.0),
-    max_response_bytes: int = typer.Option(
-        1_048_576, "--max-response-bytes", min=1, max=1_048_576
-    ),
+    allowed_hosts: list[str] = _ALLOWED_HOSTS_OPTION,
+    timeout: float = _PROBE_TIMEOUT_OPTION,
+    max_response_bytes: int = _MAX_PROBE_RESPONSE_OPTION,
 ) -> None:
     """Run an explicitly authorized, read-only HTTPS MCP protocol probe."""
     if not allow_network:
