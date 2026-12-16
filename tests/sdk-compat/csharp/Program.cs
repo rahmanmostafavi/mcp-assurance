@@ -78,7 +78,32 @@ try
             throw new InvalidOperationException("Stateless response unexpectedly assigned a session ID.");
         }
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var responseBody = await response.Content.ReadAsStringAsync();
+        var contentType = response.Content.Headers.ContentType?.MediaType;
+        string jsonBody;
+        if (contentType == "text/event-stream")
+        {
+            var dataLines = responseBody.Split('\\n', StringSplitOptions.RemoveEmptyEntries)
+                .Where(line => line.StartsWith("data:", StringComparison.Ordinal))
+                .Select(line => line["data:".Length..].TrimStart())
+                .ToArray();
+            if (dataLines.Length != 1)
+            {
+                throw new InvalidOperationException(
+                    $"{method} SSE response did not contain exactly one data event: {responseBody}");
+            }
+            jsonBody = dataLines[0];
+        }
+        else if (contentType == "application/json")
+        {
+            jsonBody = responseBody;
+        }
+        else
+        {
+            throw new InvalidOperationException(
+                $"{method} returned unsupported content type: {contentType ?? "(missing)"}");
+        }
+        using var document = JsonDocument.Parse(jsonBody);
         var root = document.RootElement;
         if (root.GetProperty("jsonrpc").GetString() != "2.0" ||
             root.GetProperty("id").GetInt32() != id ||
