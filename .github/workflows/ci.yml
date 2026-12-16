@@ -117,7 +117,7 @@ jobs:
 
       - name: Download pinned Go SDK dependencies
         working-directory: tests/sdk-compat/go
-        run: go mod download
+        run: go mod tidy
 
       - name: Verify stateless Streamable HTTP protocol responses
         working-directory: tests/sdk-compat/go
