@@ -1,3 +1,5 @@
+import json
+
 from typer.testing import CliRunner
 
 import mcp_assurance.cli as cli_module
@@ -264,7 +266,6 @@ def test_protocol_probe_does_not_read_environment_token_without_opt_in(monkeypat
     assert "header will be sent." in result.stdout
 
 
-
 def test_protocol_validate_writes_sarif_before_protocol_failure(tmp_path) -> None:
     output = tmp_path / "protocol.sarif"
     result = CliRunner().invoke(
@@ -281,7 +282,7 @@ def test_protocol_validate_writes_sarif_before_protocol_failure(tmp_path) -> Non
 
     assert result.exit_code == 1
     assert output.exists()
-    report = __import__("json").loads(output.read_text(encoding="utf-8"))
+    report = json.loads(output.read_text(encoding="utf-8"))
     assert report["version"] == "2.1.0"
     assert report["runs"][0]["results"]
     assert report["runs"][0]["results"][0]["ruleId"] == "MCP-LIFECYCLE-001"

@@ -123,7 +123,6 @@ def test_html_report_handles_empty_findings() -> None:
     assert "Findings</strong><br>0" in report
 
 
-
 def test_protocol_sarif_report_contains_stable_rules_and_message_indexes() -> None:
     result = ProtocolValidationResult(
         valid=False,
