@@ -27,4 +27,4 @@ The operator is responsible for ensuring they own the target or have explicit au
 
 ## Limitations
 
-This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, SSE, redirects, retries, pagination, OAuth, or SDK compatibility. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.
+This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, SSE, redirects, retries, pagination, or SDK compatibility. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.

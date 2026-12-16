@@ -19,8 +19,8 @@ from mcp_assurance.inventory import (
     load_snapshot,
 )
 from mcp_assurance.live_probe import (
-    LiveProbeError,
     SUPPORTED_PROTOCOL_VERSIONS,
+    LiveProbeError,
     run_read_only_probe,
 )
 from mcp_assurance.policy import PolicyParseError, load_policy

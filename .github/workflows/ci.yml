@@ -60,4 +60,5 @@ jobs:
           uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif
           uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format html
           uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
+          uv run mcp-assurance protocol-probe --help
           uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --policy examples/policy.json
