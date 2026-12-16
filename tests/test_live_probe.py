@@ -859,3 +859,53 @@ def test_run_probe_rejects_malformed_bearer_token_before_network(monkeypatch) ->
             ("mcp.example.com",),
             bearer_token="not a valid token",
         )
+
+
+
+def test_decode_sse_messages_supports_comments_multiline_data_and_ignored_fields() -> None:
+    from mcp_assurance.live_probe import _decode_sse_messages
+
+    raw = (
+        b": keepalive\\r\\n"
+        b"id: event-1\\r\\n"
+        b"retry: 1000\\r\\n"
+        b"event: message\\r\\n"
+        b"data: {\\r\\n"
+        b'data: "jsonrpc":"2.0",\\r\\n'
+        b'data: "id":4,"result":{}\\r\\n'
+        b"\\r\\n"
+        b"event: message\\n"
+        b"data: {\\"jsonrpc\\":\\"2.0\\",\\"method\\":\\"notifications/message\\"}\\n"
+        b"\\n"
+    )
+
+    assert _decode_sse_messages(raw) == [
+        {"jsonrpc": "2.0", "id": 4, "result": {}},
+        {"jsonrpc": "2.0", "method": "notifications/message"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        (b"data: {not-json}\\n\\n", "invalid JSON-RPC SSE event"),
+        (b"data: []\\n\\n", "must be a JSON-RPC object"),
+        (b"event: endpoint\\ndata: /messages/123\\n\\n", "unsupported SSE event type"),
+        (b"data: {\\"id\\":1,\\"id\\":2}\\n\\n", "duplicate JSON property"),
+        (b"data: \\xff\\n\\n", "invalid UTF-8 SSE response"),
+    ],
+)
+def test_decode_sse_messages_rejects_malformed_or_unsupported_events(
+    raw: bytes,
+    message: str,
+) -> None:
+    from mcp_assurance.live_probe import _decode_sse_messages
+
+    with pytest.raises(LiveProbeError, match=message):
+        _decode_sse_messages(raw)
+
+
+def test_decode_sse_messages_ignores_empty_events_and_comment_only_stream() -> None:
+    from mcp_assurance.live_probe import _decode_sse_messages
+
+    assert _decode_sse_messages(b": heartbeat\\n\\ndata: \\n\\n") == []
