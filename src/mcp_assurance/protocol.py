@@ -434,9 +434,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "public or private.",
                             )
                         discover_meta = result.get("_meta")
-                        if discover_meta is not None and not _is_mapping(
-                            discover_meta
-                        ):
+                        if discover_meta is not None and not _is_mapping(discover_meta):
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-006",
