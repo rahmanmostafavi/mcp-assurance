@@ -122,3 +122,23 @@ jobs:
       - name: Verify stateless Streamable HTTP protocol responses
         working-directory: tests/sdk-compat/go
         run: go run .
+
+  csharp-sdk-compatibility:
+    name: C# MCP SDK compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore pinned C# SDK fixture dependencies
+        working-directory: tests/sdk-compat/csharp
+        run: dotnet restore
+
+      - name: Verify stateless Streamable HTTP protocol responses
+        working-directory: tests/sdk-compat/csharp
+        run: dotnet run --no-restore

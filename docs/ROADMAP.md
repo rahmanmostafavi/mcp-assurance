@@ -45,6 +45,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add live probe safety and protocol-flow tests
 - [x] Add a TypeScript SDK 2026-07-28 stateless response smoke test
 - [x] Add a Go SDK 2026-07-28 stateless Streamable HTTP smoke test
+- [x] Add a C# SDK 2026-07-28 stateless ASP.NET Core HTTP smoke test
 - [ ] Expand end-to-end SDK compatibility tests to TypeScript, Go, and C#; evaluate Java
 - [x] Add bounded Streamable HTTP SSE response parsing
 - [x] Support legacy HTTP session IDs and attempt explicit session cleanup
