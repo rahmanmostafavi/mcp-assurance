@@ -49,7 +49,7 @@ async function post(method, id) {
   );
 
   assert.equal(response.status, 200, `${method} returned HTTP ${response.status}`);
-  assert.match(response.headers.get("content-type") ?? "", /application\\/json/i);
+  assert.ok((response.headers.get("content-type") ?? "").includes("application/json"));
   assert.equal(response.headers.get("mcp-session-id"), null);
   const message = await response.json();
   assert.equal(message.jsonrpc, "2.0");
