@@ -12,7 +12,7 @@ from rich.console import Console
 from mcp_assurance import __version__
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.discovery import discover_config_paths
-from mcp_assurance.inventory import (
+from mcp_assurance.live_probe import LiveProbeError, run_read_only_probe\nfrom mcp_assurance.inventory import (
     build_snapshot,
     diff_snapshots,
     load_manifest,
@@ -162,6 +162,49 @@ def scan(
             f"[red]Policy gate failed:[/red] {len(blocking)} finding(s) matched the scan policy."
         )
         raise typer.Exit(code=1)
+
+
+
+@app.command("protocol-probe")
+def protocol_probe(
+    endpoint: str = typer.Argument(..., help="HTTPS MCP Streamable HTTP endpoint to probe."),
+    allow_network: bool = typer.Option(
+        False,
+        "--allow-network",
+        help="Explicitly acknowledge that this command sends network requests.",
+    ),
+    allowed_hosts: list[str] = typer.Option(
+        [],
+        "--allow-host",
+        help="Exact authorized hostname; repeat for multiple hosts. Wildcards are not supported.",
+    ),
+    timeout: float = typer.Option(5.0, "--timeout", min=0.1, max=30.0),
+    max_response_bytes: int = typer.Option(
+        1_048_576, "--max-response-bytes", min=1, max=1_048_576
+    ),
+) -> None:
+    """Run an explicitly authorized, read-only HTTPS MCP protocol probe."""
+    if not allow_network:
+        console.print("[red]Network access is disabled. Pass --allow-network to proceed.[/red]")
+        raise typer.Exit(code=2)
+    if not allowed_hosts:
+        console.print("[red]At least one exact --allow-host value is required.[/red]")
+        raise typer.Exit(code=2)
+    console.print(
+        "[yellow]Network disclosure:[/yellow] sending initialize, "
+        "notifications/initialized, and tools/list only. No tools will be invoked."
+    )
+    try:
+        report = run_read_only_probe(
+            endpoint,
+            tuple(allowed_hosts),
+            timeout=timeout,
+            max_response_bytes=max_response_bytes,
+        )
+    except LiveProbeError as exc:
+        console.print(f"[red]Protocol probe failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 @app.command("protocol-validate")

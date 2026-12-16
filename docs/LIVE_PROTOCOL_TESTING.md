@@ -1,0 +1,30 @@
+# Opt-in Live MCP Protocol Probe
+
+## Safety contract
+
+The protocol-probe command makes network requests. It is separate from protocol-validate, which remains offline-only.
+
+A probe is refused unless the operator supplies both --allow-network and at least one exact --allow-host value. The target must use HTTPS on port 443, contain no URL credentials or fragment, exactly match an allowlisted hostname, and resolve only to globally routable IP addresses. Wildcards and suffix matching are not supported.
+
+The probe validates every DNS answer and pins the TCP connection to one validated address, while retaining the original hostname for TLS certificate verification and the HTTP Host header. Redirects are not followed. No configured credentials, environment variables, or authorization headers are read or sent.
+
+## Requests sent
+
+The first implementation supports the legacy MCP 2025-11-25 Streamable HTTP JSON response flow only. It sends exactly:
+1. initialize
+2. notifications/initialized
+3. tools/list
+
+It never sends tools/call, resource or prompt reads, subscriptions, sampling, elicitation, or arbitrary methods. Server-sent events are not enabled. The negotiated protocol version must be 2025-11-25.
+
+Timeout is bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
+
+## Usage
+
+    mcp-assurance protocol-probe https://mcp.example.com/mcp --allow-network --allow-host mcp.example.com
+
+The operator is responsible for ensuring they own the target or have explicit authorization to test it. The allowlist is a technical guardrail, not proof of authorization.
+
+## Limitations
+
+This is a narrowly scoped compatibility probe, not a penetration test or security certification. It does not test authentication, OAuth, SSE, redirects, retries, pagination, stateless 2026-07-28 lifecycle, or SDK compatibility. Only one validated DNS address is used for the connection. A failed probe does not establish that the server is insecure; it may indicate unsupported transport behavior or access policy.

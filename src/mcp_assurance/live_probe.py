@@ -1,0 +1,221 @@
+"""Opt-in, read-only MCP Streamable HTTP probe.
+
+Only HTTPS targets with an exact hostname allowlist are accepted. DNS results
+are checked and the socket is pinned to a validated public IP to prevent
+re-resolution between validation and connection. No credentials or tools/call
+requests are sent.
+"""
+from __future__ import annotations
+
+import http.client
+import ipaddress
+import json
+import socket
+import ssl
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+MAX_RESPONSE_BYTES = 1_048_576
+DEFAULT_TIMEOUT_SECONDS = 5.0
+PROTOCOL_VERSION = "2025-11-25"
+
+
+class LiveProbeError(ValueError):
+    """Raised when a live probe cannot safely complete."""
+
+
+@dataclass(frozen=True)
+class AuthorizedEndpoint:
+    """An HTTPS endpoint authorized for one read-only probe."""
+
+    url: str
+    hostname: str
+    port: int
+    request_target: str
+    pinned_ip: str
+
+
+def authorize_endpoint(
+    url: str,
+    allowed_hosts: tuple[str, ...],
+    *,
+    resolver: object = socket.getaddrinfo,
+) -> AuthorizedEndpoint:
+    """Validate an exact host allowlist and pin a public DNS result."""
+    parsed = urlsplit(url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise LiveProbeError("Target URL has an invalid port.") from exc
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+        or port not in (None, 443)
+    ):
+        raise LiveProbeError("Target must be a credential-free HTTPS URL on port 443.")
+    hostname = parsed.hostname.rstrip(".").lower()
+    normalized_allowlist = {host.rstrip(".").lower() for host in allowed_hosts}
+    if not normalized_allowlist or hostname not in normalized_allowlist:
+        raise LiveProbeError("Target hostname must exactly match an --allow-host entry.")
+    try:
+        records = resolver(hostname, 443, type=socket.SOCK_STREAM)  # type: ignore[operator]
+    except OSError as exc:
+        raise LiveProbeError("Target hostname could not be resolved.") from exc
+    addresses = {record[4][0] for record in records}
+    if not addresses:
+        raise LiveProbeError("Target hostname resolved to no addresses.")
+    try:
+        parsed_addresses = [ipaddress.ip_address(value) for value in addresses]
+    except ValueError as exc:
+        raise LiveProbeError("DNS returned an invalid IP address.") from exc
+    if any(not address.is_global for address in parsed_addresses):
+        raise LiveProbeError("All target DNS addresses must be globally routable.")
+    pinned_ip = sorted(addresses)[0]
+    target = parsed.path or "/"
+    if parsed.query:
+        target = f"{target}?{parsed.query}"
+    return AuthorizedEndpoint(url, hostname, 443, target, pinned_ip)
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS connection that never performs a second DNS lookup."""
+
+    def __init__(self, endpoint: AuthorizedEndpoint, timeout: float) -> None:
+        super().__init__(
+            endpoint.hostname,
+            endpoint.port,
+            timeout=timeout,
+            context=ssl.create_default_context(),
+        )
+        self._pinned_ip = endpoint.pinned_ip
+
+    def connect(self) -> None:
+        raw_socket = socket.create_connection((self._pinned_ip, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(raw_socket, server_hostname=self.host)
+
+
+def _post_json(
+    endpoint: AuthorizedEndpoint,
+    payload: dict[str, object],
+    *,
+    timeout: float,
+    max_response_bytes: int,
+    notification: bool = False,
+) -> dict[str, object] | None:
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    connection = _PinnedHTTPSConnection(endpoint, timeout)
+    try:
+        connection.request(
+            "POST",
+            endpoint.request_target,
+            body=body,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+        )
+        response = connection.getresponse()
+        if notification and response.status == 202:
+            response.read(max_response_bytes + 1)
+            return None
+        if response.status != 200:
+            raise LiveProbeError(f"Server returned HTTP status {response.status}.")
+        content_type = response.getheader("Content-Type", "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise LiveProbeError("Only application/json responses are supported; SSE is not enabled.")
+        raw = response.read(max_response_bytes + 1)
+        if len(raw) > max_response_bytes:
+            raise LiveProbeError("Server response exceeded the configured size limit.")
+        try:
+            result = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise LiveProbeError("Server returned an invalid JSON response.") from exc
+        if not isinstance(result, dict):
+            raise LiveProbeError("Server response must be a JSON-RPC object.")
+        return result
+    except (OSError, http.client.HTTPException, ssl.SSLError) as exc:
+        raise LiveProbeError("Network request failed or timed out.") from exc
+    finally:
+        connection.close()
+
+
+def run_read_only_probe(
+    url: str,
+    allowed_hosts: tuple[str, ...],
+    *,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    max_response_bytes: int = MAX_RESPONSE_BYTES,
+) -> dict[str, object]:
+    """Run legacy initialize/initialized and tools/list; never invoke tools."""
+    if not 0 < timeout <= 30:
+        raise LiveProbeError("Timeout must be greater than 0 and at most 30 seconds.")
+    if not 1 <= max_response_bytes <= MAX_RESPONSE_BYTES:
+        raise LiveProbeError(f"Response limit must be between 1 and {MAX_RESPONSE_BYTES} bytes.")
+    endpoint = authorize_endpoint(url, allowed_hosts)
+    initialize = _post_json(
+        endpoint,
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {},
+                "clientInfo": {"name": "MCP Assurance", "version": "0.1.0"},
+            },
+        },
+        timeout=timeout,
+        max_response_bytes=max_response_bytes,
+    )
+    if initialize is None or initialize.get("error") is not None:
+        raise LiveProbeError("Server rejected the initialize request.")
+    server_result = initialize.get("result")
+    if (
+        initialize.get("jsonrpc") != "2.0"
+        or initialize.get("id") != 1
+        or not isinstance(server_result, dict)
+        or server_result.get("protocolVersion") != PROTOCOL_VERSION
+    ):
+        raise LiveProbeError("Server returned an invalid initialize response.")
+    _post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        timeout=timeout,
+        max_response_bytes=max_response_bytes,
+        notification=True,
+    )
+    listed = _post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        timeout=timeout,
+        max_response_bytes=max_response_bytes,
+    )
+    list_result = listed.get("result") if listed is not None else None
+    if (
+        listed is None
+        or listed.get("jsonrpc") != "2.0"
+        or listed.get("id") != 2
+        or not isinstance(list_result, dict)
+        or not isinstance(list_result.get("tools"), list)
+    ):
+        raise LiveProbeError("Server returned an invalid tools/list response.")
+    tools = list_result["tools"]
+    if any(
+        not isinstance(tool, dict)
+        or not isinstance(tool.get("name"), str)
+        or not isinstance(tool.get("inputSchema"), dict)
+        for tool in tools
+    ):
+        raise LiveProbeError("Server returned a malformed tool descriptor.")
+    return {
+        "schema_version": 1,
+        "target": endpoint.url,
+        "pinned_ip": endpoint.pinned_ip,
+        "protocol_version": PROTOCOL_VERSION,
+        "server_info": server_result.get("serverInfo"),
+        "tools_discovered": len(tools),
+        "tool_names": [tool["name"] for tool in tools],
+        "methods_sent": ["initialize", "notifications/initialized", "tools/list"],
+        "tools_invoked": False,
+        "credentials_sent": False,
+    }
