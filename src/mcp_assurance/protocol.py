@@ -424,7 +424,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 index,
                                 "MCP-DISCOVER-004",
                                 "2026-07-28 server/discover must include a non-negative "
-                            "integer ttlMs.",
+                                "integer ttlMs.",
                             )
                         if result.get("cacheScope") not in {"public", "private"}:
                             add_issue(
