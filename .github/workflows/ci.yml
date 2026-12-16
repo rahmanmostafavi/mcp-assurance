@@ -59,7 +59,7 @@ jobs:
         run: |
           uv build --out-dir dist
           python -m pip install --no-deps --target .wheel-smoke dist/*.whl
-          python -c "import sys; sys.path.insert(0, '.wheel-smoke'); from mcp_assurance.cli import app; assert callable(app)"
+          uv run python -c "import sys; sys.path.insert(0, '.wheel-smoke'); from mcp_assurance.cli import app; assert callable(app)"
 
       - name: Upload package distributions
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
