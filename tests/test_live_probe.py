@@ -1087,7 +1087,7 @@ def test_post_json_rejects_nonstandard_json_constants(
         ),
         (
             "text/event-stream",
-            b'event: message\\ndata: {"jsonrpc":"2.0","id":9,"error":null}\\n\\n',
+            b'event: message\ndata: {"jsonrpc":"2.0","id":9,"error":null}\n\n',
         ),
     ],
 )
