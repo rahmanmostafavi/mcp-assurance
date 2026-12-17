@@ -204,12 +204,18 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
             invalid("url", "a non-empty absolute HTTP(S) URL")
         from urllib.parse import urlparse
 
-        parsed_url = urlparse(server["url"])
+        try:
+            parsed_url = urlparse(server["url"])
+            hostname = parsed_url.hostname
+            username = parsed_url.username
+            password = parsed_url.password
+        except ValueError:
+            invalid("url", "a syntactically valid absolute HTTP(S) URL")
         if (
             parsed_url.scheme not in {"http", "https"}
-            or not parsed_url.hostname
-            or parsed_url.username is not None
-            or parsed_url.password is not None
+            or not hostname
+            or username is not None
+            or password is not None
         ):
             invalid("url", "an absolute HTTP(S) URL without embedded credentials")
         try:
