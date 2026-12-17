@@ -213,17 +213,19 @@ def build_snapshot(manifest: InventoryManifest) -> InventorySnapshot:
     return InventorySnapshot(servers=normalized_servers)
 
 
+def _read_bounded_utf8(path: Path, label: str) -> str:
+    """Read at most the configured limit plus one byte from an untrusted file."""
+    with path.open("rb") as stream:
+        content = stream.read(MAX_INVENTORY_BYTES + 1)
+    if len(content) > MAX_INVENTORY_BYTES:
+        raise ValueError(f"{label} exceeds the size limit.")
+    return content.decode("utf-8")
+
+
 def load_manifest(path: Path) -> InventoryManifest:
     """Load bounded JSON, rejecting duplicate keys and non-standard numbers."""
     try:
-        size = path.stat().st_size
-    except OSError as exc:
-        raise ValueError("Cannot access inventory manifest.") from exc
-    if size > MAX_INVENTORY_BYTES:
-        raise ValueError("Inventory manifest exceeds the size limit.")
-
-    try:
-        content = path.read_text(encoding="utf-8")
+        content = _read_bounded_utf8(path, "Inventory manifest")
         payload = json.loads(
             content,
             object_pairs_hook=_unique_json_object,
@@ -237,10 +239,9 @@ def load_manifest(path: Path) -> InventoryManifest:
 def load_snapshot(path: Path) -> InventorySnapshot:
     """Load a bounded snapshot, rejecting duplicate keys and non-standard numbers."""
     try:
-        if path.stat().st_size > MAX_INVENTORY_BYTES:
-            raise ValueError("Inventory snapshot exceeds the size limit.")
+        content = _read_bounded_utf8(path, "Inventory snapshot")
         payload = json.loads(
-            path.read_text(encoding="utf-8"),
+            content,
             object_pairs_hook=_unique_json_object,
             parse_constant=_reject_constant,
         )
