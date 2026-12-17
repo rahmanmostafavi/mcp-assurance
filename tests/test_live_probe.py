@@ -1149,10 +1149,7 @@ def test_post_json_rejects_non_utf8_application_json(monkeypatch, encoding: str)
         "/mcp",
         "93.184.216.34",
     )
-    body = (
-        '{"jsonrpc":"2.0","id":9,"result":{}}'
-        .encode(encoding)
-    )
+    body = '{"jsonrpc":"2.0","id":9,"result":{}}'.encode(encoding)
 
     class FakeResponse:
         status = 200
