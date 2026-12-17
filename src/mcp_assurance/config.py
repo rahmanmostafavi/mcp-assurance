@@ -517,17 +517,18 @@ def parse_config_text(content: str, source: str = "<memory>") -> ConfigDocument:
 def load_config(path: Path) -> ConfigDocument:
     """Read one explicitly selected configuration file within a strict size limit."""
     try:
-        size = path.stat().st_size
+        with path.open("rb") as stream:
+            raw_content = stream.read(MAX_CONFIG_BYTES + 1)
     except OSError as exc:
         detail = exc.strerror or "I/O error"
         raise ConfigParseError(f"Cannot access configuration file: {detail}.") from exc
 
-    if size > MAX_CONFIG_BYTES:
+    if len(raw_content) > MAX_CONFIG_BYTES:
         raise ConfigParseError(f"Configuration exceeds the {MAX_CONFIG_BYTES}-byte size limit.")
 
     try:
-        content = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
+        content = raw_content.decode("utf-8")
+    except UnicodeError as exc:
         raise ConfigParseError("Configuration must be a readable UTF-8 text file.") from exc
 
     return parse_config_text(content, str(path))
