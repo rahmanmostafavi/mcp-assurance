@@ -1136,3 +1136,51 @@ def test_post_json_rejects_null_jsonrpc_error_object(
             timeout=1,
             max_response_bytes=1024,
         )
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-32"])
+def test_post_json_rejects_non_utf8_application_json(monkeypatch, encoding: str) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+    body = (
+        '{"jsonrpc":"2.0","id":9,"result":{}}'
+        .encode(encoding)
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "application/json" if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return body
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="invalid JSON response"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 9, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
