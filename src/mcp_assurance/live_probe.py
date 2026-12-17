@@ -211,7 +211,7 @@ def _validate_jsonrpc_response(
     if ("result" in response) == ("error" in response):
         raise LiveProbeError("JSON-RPC response must contain exactly one of result or error.")
     error = response.get("error")
-    if error is not None and (
+    if "error" in response and (
         not isinstance(error, dict)
         or isinstance(error.get("code"), bool)
         or not isinstance(error.get("code"), int)
