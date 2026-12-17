@@ -161,8 +161,15 @@ def test_manifest_loader_rejects_non_finite_numbers(tmp_path: Path) -> None:
     [
         '{"schema_version": 1, "servers": [], "schema_version": 1}',
         '{"schema_version": 1, "servers": [{"name": "first", "name": "second"}]}',
-        '{"schema_version": 1, "servers": [{"name": "demo", "tools": [{"name": "first", "name": "second"}]}]}',
-        '{"schema_version": 1, "servers": [{"name": "demo", "tools": [{"name": "x", "input_schema": {"type": "object", "type": "string"}}]}]}',
+        (
+            '{"schema_version": 1, "servers": [{"name": "demo", '
+            '"tools": [{"name": "first", "name": "second"}]}]}'
+        ),
+        (
+            '{"schema_version": 1, "servers": [{"name": "demo", '
+            '"tools": [{"name": "x", "input_schema": '
+            '{"type": "object", "type": "string"}}]}]}'
+        ),
     ],
 )
 def test_manifest_loader_rejects_duplicate_json_keys(tmp_path: Path, content: str) -> None:
