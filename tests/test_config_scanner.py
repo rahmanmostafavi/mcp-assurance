@@ -368,6 +368,8 @@ def test_direct_commands_without_shell_string_switch_are_not_reported(
         ({"type": "http", "url": "file:///etc/passwd"}, "url"),
         ({"type": "http", "url": "https://user:password@example.test/mcp"}, "url"),
         ({"type": "http", "url": "https://example.test:invalid/mcp"}, "url"),
+        ({"type": "http", "url": "http://[::1"}, "url"),
+        ({"type": "http", "url": "http://[::1]x/mcp"}, "url"),
         ({"command": "   "}, "command"),
     ],
 )
