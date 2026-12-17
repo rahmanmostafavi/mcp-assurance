@@ -196,11 +196,15 @@ def test_manifest_loader_enforces_size_limit(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="size limit"):
         load_manifest(path)
 
+
 @pytest.mark.parametrize(
     ("loader", "payload"),
     [
         (load_manifest, '{"schema_version": 1, "servers": []}'),
-        (load_snapshot, '{"schema_version": 1, "fingerprint_algorithm": "sha256", "servers": []}'),
+        (
+            load_snapshot,
+            '{"schema_version": 1, "fingerprint_algorithm": "sha256", "servers": []}',
+        ),
     ],
 )
 def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
