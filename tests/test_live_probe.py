@@ -1008,3 +1008,71 @@ def test_post_json_rejects_response_with_both_result_and_error(monkeypatch) -> N
             timeout=1,
             max_response_bytes=1024,
         )
+
+
+@pytest.mark.parametrize(
+    ("content_type", "body"),
+    [
+        (
+            "application/json",
+            b'{"jsonrpc":"2.0","id":9,"result":{"value":NaN}}',
+        ),
+        (
+            "application/json",
+            b'{"jsonrpc":"2.0","id":9,"result":{"value":Infinity}}',
+        ),
+        (
+            "text/event-stream",
+            b'event: message\\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":NaN}}\\n\\n',
+        ),
+        (
+            "text/event-stream",
+            b'event: message\\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":-Infinity}}\\n\\n',
+        ),
+    ],
+)
+def test_post_json_rejects_nonstandard_json_constants(
+    monkeypatch,
+    content_type: str,
+    body: bytes,
+) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 200
+
+        def getheader(self, name, default=None):
+            return content_type if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return body
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match="non-standard JSON constant"):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 9, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
