@@ -286,8 +286,9 @@ def _post_json(
             raise LiveProbeError("Server response exceeded the configured size limit.")
         if content_type == "application/json":
             try:
+                decoded = raw.decode("utf-8")
                 result = json.loads(
-                    raw,
+                    decoded,
                     object_pairs_hook=_unique_json_object,
                     parse_constant=_reject_json_constant,
                 )
