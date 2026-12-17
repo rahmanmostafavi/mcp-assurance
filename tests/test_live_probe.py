@@ -916,7 +916,7 @@ def test_decode_sse_messages_ignores_empty_events_and_comment_only_stream() -> N
         ("application/json", b'{"jsonrpc":"2.0","id":true,"result":{}}'),
         (
             "text/event-stream",
-            b'event: message\\ndata: {"jsonrpc":"2.0","id":true,"result":{}}\\n\\n',
+            b'event: message\ndata: {"jsonrpc":"2.0","id":true,"result":{}}\n\n',
         ),
     ],
 )
@@ -1023,11 +1023,11 @@ def test_post_json_rejects_response_with_both_result_and_error(monkeypatch) -> N
         ),
         (
             "text/event-stream",
-            b'event: message\\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":NaN}}\\n\\n',
+            b'event: message\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":NaN}}\n\n',
         ),
         (
             "text/event-stream",
-            b'event: message\\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":-Infinity}}\\n\\n',
+            b'event: message\ndata: {"jsonrpc":"2.0","id":9,"result":{"value":-Infinity}}\n\n',
         ),
     ],
 )
