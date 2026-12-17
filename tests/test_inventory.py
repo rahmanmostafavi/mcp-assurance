@@ -195,3 +195,32 @@ def test_manifest_loader_enforces_size_limit(tmp_path: Path) -> None:
     path.write_text(" " * 2_097_153, encoding="utf-8")
     with pytest.raises(ValueError, match="size limit"):
         load_manifest(path)
+
+@pytest.mark.parametrize(
+    ("loader", "payload"),
+    [
+        (load_manifest, '{"schema_version": 1, "servers": []}'),
+        (load_snapshot, '{"schema_version": 1, "fingerprint_algorithm": "sha256", "servers": []}'),
+    ],
+)
+def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
+    tmp_path: Path,
+    monkeypatch,
+    loader,
+    payload: str,
+) -> None:
+    path = tmp_path / "grown.json"
+    path.write_text((" " * 2_097_152) + payload, encoding="utf-8")
+    original_stat = Path.stat
+
+    class FakeStat:
+        st_size = 1
+
+    def fake_stat(self, *args, **kwargs):
+        if self == path:
+            return FakeStat()
+        return original_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+    with pytest.raises(ValueError, match="size limit"):
+        loader(path)
