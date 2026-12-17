@@ -193,7 +193,9 @@ def test_post_json_sends_transport_headers_and_redacts_response_target(monkeypat
         status = 200
 
         def getheader(self, name, default=None):
-            return "text/event-stream" if name == "Content-Type" else default
+            if name == "Content-Type":
+                return "application/json"
+            return default
 
         def read(self, size=-1):
             return b'{"jsonrpc":"2.0","id":3,"result":{}}'
