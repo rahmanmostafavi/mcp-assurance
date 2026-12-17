@@ -139,6 +139,11 @@ def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+def _reject_json_constant(value: str) -> object:
+    """Reject JavaScript-style constants that are not valid JSON values."""
+    raise LiveProbeError(f"Server response contains a non-standard JSON constant: {value}.")
+
+
 def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
     """Decode bounded MCP message events from a UTF-8 server-sent event stream."""
     try:
@@ -160,6 +165,7 @@ def _decode_sse_messages(raw: bytes) -> list[dict[str, object]]:
                 message = json.loads(
                     data,
                     object_pairs_hook=_unique_json_object,
+                    parse_constant=_reject_json_constant,
                 )
             except LiveProbeError:
                 raise
@@ -280,7 +286,11 @@ def _post_json(
             raise LiveProbeError("Server response exceeded the configured size limit.")
         if content_type == "application/json":
             try:
-                result = json.loads(raw, object_pairs_hook=_unique_json_object)
+                result = json.loads(
+                    raw,
+                    object_pairs_hook=_unique_json_object,
+                    parse_constant=_reject_json_constant,
+                )
             except LiveProbeError:
                 raise
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
