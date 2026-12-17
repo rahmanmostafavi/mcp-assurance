@@ -1,0 +1,78 @@
+name: Python quality
+
+on:
+  workflow_call:
+    inputs:
+      python_version:
+        required: true
+        type: string
+      os_name:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Python ${{ inputs.python_version }} / ${{ inputs.os_name }}
+    runs-on: ${{ inputs.os_name }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install ${{ inputs.python_version }}
+
+      - name: Install dependencies
+        run: uv sync --all-groups
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Static type checking
+        run: uv run mypy src
+
+      - name: Audit installed dependencies
+        if: inputs.os_name == 'ubuntu-latest' && inputs.python_version == '3.13'
+        run: uv run pip-audit --local --skip-editable
+
+      - name: Unit tests
+        run: uv run pytest --cov=mcp_assurance --cov-report=term-missing
+
+      - name: Validate reusable workflow structure
+        run: |
+          python -c "from pathlib import Path; text = Path('.github/workflows/security-scan.yml').read_text(encoding='utf-8'); assert 'workflow_call:' in text; assert 'mcp-assurance scan' in text; assert 'upload-sarif' in text"
+
+      - name: Build and smoke-test distributions
+        if: inputs.os_name == 'ubuntu-latest' && inputs.python_version == '3.13'
+        run: |
+          uv build --out-dir dist
+          python -m pip install --no-deps --target .wheel-smoke dist/*.whl
+          uv run python -c "import sys; sys.path.insert(0, '.wheel-smoke'); from mcp_assurance.cli import app; assert callable(app)"
+
+      - name: Upload package distributions
+        if: inputs.os_name == 'ubuntu-latest' && inputs.python_version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-assurance-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: CLI smoke test
+        run: |
+          uv run mcp-assurance version
+          uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif
+          uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format html
+          uv run mcp-assurance protocol-validate tests/fixtures/protocol-valid.json
+          uv run mcp-assurance protocol-probe --help
+          uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --policy examples/policy.json
