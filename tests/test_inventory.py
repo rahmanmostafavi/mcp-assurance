@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -195,3 +196,30 @@ def test_manifest_loader_enforces_size_limit(tmp_path: Path) -> None:
     path.write_text(" " * 2_097_153, encoding="utf-8")
     with pytest.raises(ValueError, match="size limit"):
         load_manifest(path)
+
+
+@pytest.mark.parametrize(
+    ("loader", "payload"),
+    [
+        (load_manifest, '{"schema_version": 1, "servers": []}'),
+        (
+            load_snapshot,
+            '{"schema_version": 1, "fingerprint_algorithm": "sha256", "servers": []}',
+        ),
+    ],
+)
+def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
+    tmp_path: Path,
+    monkeypatch,
+    loader,
+    payload: str,
+) -> None:
+    path = tmp_path / "grown.json"
+    path.write_text((" " * 2_097_152) + payload, encoding="utf-8")
+    monkeypatch.setattr(
+        Path,
+        "stat",
+        lambda self, *args, **kwargs: SimpleNamespace(st_size=1),
+    )
+    with pytest.raises(ValueError, match="size limit"):
+        loader(path)
