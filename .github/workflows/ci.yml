@@ -15,6 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  python-runner-scheduling-probe:
+    name: Python runner scheduling probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Install project dependencies
+        run: uv sync --all-groups
+      - name: Run unit tests
+        run: uv run pytest -q
+
   quality:
     name: Quality and tests (Python \${{ matrix.python-version }} / \${{ matrix.os }})
     runs-on: \${{ matrix.os }}
