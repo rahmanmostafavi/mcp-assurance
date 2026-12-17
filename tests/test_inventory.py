@@ -7,6 +7,7 @@ from mcp_assurance.inventory import (
     build_snapshot,
     diff_snapshots,
     load_manifest,
+    load_snapshot,
 )
 
 
@@ -153,6 +154,32 @@ def test_manifest_loader_rejects_non_finite_numbers(tmp_path: Path) -> None:
     path.write_text('{"servers": [], "value": NaN}', encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid inventory manifest"):
         load_manifest(path)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '{"schema_version": 1, "servers": [], "schema_version": 1}',
+        '{"schema_version": 1, "servers": [{"name": "first", "name": "second"}]}',
+        '{"schema_version": 1, "servers": [{"name": "demo", "tools": [{"name": "x", "input_schema": {"type": "object", "type": "string"}}]}]}',
+    ],
+)
+def test_manifest_loader_rejects_duplicate_json_keys(tmp_path: Path, content: str) -> None:
+    path = tmp_path / "duplicate-manifest.json"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="Duplicate JSON object key"):
+        load_manifest(path)
+
+
+def test_snapshot_loader_rejects_duplicate_json_keys(tmp_path: Path) -> None:
+    path = tmp_path / "duplicate-snapshot.json"
+    path.write_text(
+        '{"schema_version": 1, "fingerprint_algorithm": "sha256", '
+        '"servers": [], "schema_version": 1}',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Duplicate JSON object key"):
+        load_snapshot(path)
 
 
 def test_manifest_loader_enforces_size_limit(tmp_path: Path) -> None:
