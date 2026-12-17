@@ -17,6 +17,21 @@ ENTRY_CATEGORIES: dict[str, Literal["tool", "resource", "prompt"]] = {
 }
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate keys at every level of an untrusted JSON document."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    """Reject NaN and Infinity, which are not valid JSON numbers."""
+    raise ValueError(f"Invalid JSON numeric constant: {value}")
+
+
 class InventoryModel(BaseModel):
     """Base model for strict inventory contracts."""
 
@@ -199,7 +214,7 @@ def build_snapshot(manifest: InventoryManifest) -> InventorySnapshot:
 
 
 def load_manifest(path: Path) -> InventoryManifest:
-    """Load a bounded JSON inventory fixture without accepting non-standard numbers."""
+    """Load bounded JSON, rejecting duplicate keys and non-standard numbers."""
     try:
         size = path.stat().st_size
     except OSError as exc:
@@ -211,9 +226,8 @@ def load_manifest(path: Path) -> InventoryManifest:
         content = path.read_text(encoding="utf-8")
         payload = json.loads(
             content,
-            parse_constant=lambda value: (_ for _ in ()).throw(
-                ValueError(f"Invalid JSON numeric constant: {value}")
-            ),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_constant,
         )
         return InventoryManifest.model_validate(payload)
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
@@ -221,16 +235,22 @@ def load_manifest(path: Path) -> InventoryManifest:
 
 
 def load_snapshot(path: Path) -> InventorySnapshot:
-    """Load a previously generated snapshot."""
+    """Load a bounded snapshot, rejecting duplicate keys and non-standard numbers."""
     try:
         if path.stat().st_size > MAX_INVENTORY_BYTES:
             raise ValueError("Inventory snapshot exceeds the size limit.")
-        return InventorySnapshot.model_validate_json(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, ValueError) as exc:
+        payload = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_unique_json_object,
+            parse_constant=_reject_constant,
+        )
+        return InventorySnapshot.model_validate(payload)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
         raise ValueError(f"Invalid inventory snapshot: {exc}") from exc
 
 
 def _entry_digest(entry: InventoryEntry) -> str:
+    """Return a stable digest for one normalized entry."""
     return _digest(entry.model_dump(mode="json", exclude_none=True))
 
 

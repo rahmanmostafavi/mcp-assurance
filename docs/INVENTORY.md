@@ -76,6 +76,7 @@ The diff separates additions, removals, and metadata changes. Changed entries in
 - Servers and entries are sorted by stable names.
 - Snapshot output has no generation timestamp, so identical input metadata yields identical output.
 - Duplicate server names and duplicate names within a server/category are rejected.
+- Duplicate JSON object keys are rejected at every nesting level in both input manifests and loaded snapshots, avoiding ambiguous last-value-wins parsing.
 - Schema contents are hashed; raw schemas are not retained in snapshots. Separate input/output schema fingerprints identify which component changed without exposing its contents.
 - changed_fields contains field identifiers only, never before/after values.
 - The manifest is bounded to 2 MiB and non-standard JSON numeric constants are rejected.
