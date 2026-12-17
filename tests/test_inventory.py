@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -215,16 +216,10 @@ def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
 ) -> None:
     path = tmp_path / "grown.json"
     path.write_text((" " * 2_097_152) + payload, encoding="utf-8")
-    original_stat = Path.stat
-
-    class FakeStat:
-        st_size = 1
-
-    def fake_stat(self, *args, **kwargs):
-        if self == path:
-            return FakeStat()
-        return original_stat(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "stat", fake_stat)
+    monkeypatch.setattr(
+        Path,
+        "stat",
+        lambda self, *args, **kwargs: SimpleNamespace(st_size=1),
+    )
     with pytest.raises(ValueError, match="size limit"):
         loader(path)
