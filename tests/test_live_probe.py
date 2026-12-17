@@ -910,12 +910,14 @@ def test_decode_sse_messages_ignores_empty_events_and_comment_only_stream() -> N
     assert _decode_sse_messages(b": heartbeat\n\ndata: \n\n") == []
 
 
-
 @pytest.mark.parametrize(
     ("content_type", "body"),
     [
         ("application/json", b'{"jsonrpc":"2.0","id":true,"result":{}}'),
-        ("text/event-stream", b'event: message\\ndata: {"jsonrpc":"2.0","id":true,"result":{}}\\n\\n'),
+        (
+            "text/event-stream",
+            b'event: message\\ndata: {"jsonrpc":"2.0","id":true,"result":{}}\\n\\n',
+        ),
     ],
 )
 def test_post_json_rejects_boolean_response_id_for_integer_request(
