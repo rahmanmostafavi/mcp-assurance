@@ -1,0 +1,34 @@
+name: Python Runner Diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostics/python-runner-check
+
+permissions:
+  contents: read
+
+jobs:
+  python-runner-check:
+    name: Independent Python runner check (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+
+      - name: Install project dependencies
+        run: uv sync --all-groups
+
+      - name: Run unit tests
+        run: uv run pytest -q
