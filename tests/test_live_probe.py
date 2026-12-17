@@ -508,6 +508,7 @@ def test_post_json_rejects_mismatched_sse_response_id(monkeypatch) -> None:
 
         def getheader(self, name, default=None):
             return "text/event-stream" if name == "Content-Type" else default
+
         def read(self, size=-1):
             return b'event: message\ndata: {"jsonrpc":"2.0","id":99,"result":{}}\n\n'
 
