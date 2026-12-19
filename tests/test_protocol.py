@@ -1763,3 +1763,147 @@ def test_tools_call_requires_completed_legacy_lifecycle() -> None:
 
     assert not result.valid
     assert "MCP-LIFECYCLE-001" in {issue.code for issue in result.issues}
+
+
+
+def _build_resource_subscription_transcript(
+    exchanges: list[tuple[str, dict[str, object], dict[str, object] | None]]
+    | None = None,
+    notifications: list[dict[str, object]] | None = None,
+    *,
+    subscribe_capability: bool = True,
+) -> ProtocolTranscript:
+    capabilities: dict[str, object] = {"resources": {}}
+    if subscribe_capability:
+        capabilities["resources"] = {"subscribe": True}
+    messages: list[dict[str, object]] = [
+        {
+            "direction": "client",
+            "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+        },
+        {
+            "direction": "server",
+            "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                    "protocolVersion": "2025-11-25",
+                    "capabilities": capabilities,
+                    "serverInfo": {"name": "demo", "version": "1"},
+                },
+            },
+        },
+        {
+            "direction": "client",
+            "message": {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        },
+    ]
+    request_id = 2
+    for method, params, result in exchanges or []:
+        messages.append(
+            {
+                "direction": "client",
+                "message": {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "method": method,
+                    "params": params,
+                },
+            }
+        )
+        if result is not None:
+            messages.append(
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": request_id, "result": result},
+                }
+            )
+        request_id += 1
+    for params in notifications or []:
+        messages.append(
+            {
+                "direction": "server",
+                "message": {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/resources/updated",
+                    "params": params,
+                },
+            }
+        )
+    return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
+
+
+def test_resource_subscription_lifecycle_accepts_subscribe_update_and_unsubscribe() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[
+                ("resources/subscribe", {"uri": "file:///workspace/a.txt"}, {}),
+                ("resources/unsubscribe", {"uri": "file:///workspace/a.txt"}, {}),
+            ],
+            notifications=[{"uri": "file:///workspace/a.txt"}],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_resource_subscription_rejects_update_without_active_subscription() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            notifications=[{"uri": "file:///workspace/a.txt"}],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTION-008" in {issue.code for issue in result.issues}
+
+
+def test_resource_subscription_requires_server_capability() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[("resources/subscribe", {"uri": "file:///workspace/a.txt"}, {})],
+            subscribe_capability=False,
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTION-003" in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("method", "params", "expected_code"),
+    [
+        ("resources/subscribe", {}, "MCP-SUBSCRIPTION-002"),
+        ("resources/unsubscribe", {"uri": ""}, "MCP-SUBSCRIPTION-002"),
+        ("resources/unsubscribe", {"uri": "file:///not-subscribed"}, "MCP-SUBSCRIPTION-005"),
+    ],
+)
+def test_resource_subscription_rejects_invalid_requests(
+    method: str,
+    params: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[(method, params, {})],
+        )
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_resource_subscription_rejects_notification_after_unsubscribe() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[
+                ("resources/subscribe", {"uri": "file:///workspace/a.txt"}, {}),
+                ("resources/unsubscribe", {"uri": "file:///workspace/a.txt"}, {}),
+            ],
+            notifications=[{"uri": "file:///workspace/a.txt"}],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTION-008" in {issue.code for issue in result.issues}
