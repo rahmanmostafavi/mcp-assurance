@@ -1623,7 +1623,7 @@ def test_stateless_mrtr_disambiguates_concurrent_identical_requests_by_state() -
                     "message": {
                         "jsonrpc": "2.0",
                         "id": 3,
-                        "result": {"resultType": "complete"},
+                        "result": {"resultType": "complete", "content": []},
                     },
                 },
             ],
