@@ -44,7 +44,8 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Basic `tools/list`, `resources/list`, `resources/templates/list`, and `prompts/list` result structures; required identifiers; duplicate descriptor detection; and selected optional metadata shapes.
 - `resources/read` request URIs, text/blob resource content entries, and stateless cache hints.
 - `prompts/get` prompt names, string-valued arguments, message roles, and supported text/image/audio/resource-link/embedded-resource content block shapes.
-- Stateless `resources/read` and `prompts/get` complete-result structures, while leaving `input_required` results for separate multi-round-trip protocol work.
+- Stateless `resources/read` and `prompts/get` complete-result structures.
+- Multi Round-Trip Request (MRTR) validation for `tools/call`, `resources/read`, and `prompts/get`: supported `inputRequests`, client capability declarations, `inputResponses` key matching and response shapes, opaque `requestState` echo, fresh retry IDs, original-request matching, and repeated input-required rounds.
 - Pagination cursor type checks and repeated-cursor cycle detection for list methods.
 - Stateless `resources/list`, `resources/templates/list`, and `prompts/list` cache-hint validation, including non-negative TTL and public/private cache scope.
 - Stateless \`server/discover\` supported-version, capabilities, cache-hint, and optional server-identity structure.
