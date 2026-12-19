@@ -469,6 +469,29 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "string values.",
                         )
 
+            if item.direction == "client" and method == "tools/call":
+                if not _is_mapping(params):
+                    add_issue(
+                        index,
+                        "MCP-CALL-001",
+                        "tools/call must include object params.",
+                    )
+                else:
+                    tool_name = params.get("name")
+                    arguments = params.get("arguments")
+                    if not isinstance(tool_name, str) or not tool_name.strip():
+                        add_issue(
+                            index,
+                            "MCP-CALL-002",
+                            "tools/call params must include a non-empty name string.",
+                        )
+                    if "arguments" in params and not _is_mapping(arguments):
+                        add_issue(
+                            index,
+                            "MCP-CALL-003",
+                            "tools/call arguments must be an object when present.",
+                        )
+
             if (
                 is_stateless
                 and item.direction == "client"
@@ -614,9 +637,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         if (
             item.direction == "client"
             and has_method
+            and isinstance(method, str)
             and method
             in {
                 "tools/list",
+                "tools/call",
                 "resources/list",
                 "resources/templates/list",
                 "prompts/list",
@@ -1133,6 +1158,51 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 index,
                                 "MCP-PROMPT-GET-005",
                                 "prompts/get description must be a string when present.",
+                            )
+
+                if request_method == "tools/call":
+                    if not _is_mapping(result):
+                        add_issue(
+                            index,
+                            "MCP-CALL-004",
+                            "tools/call result must be an object.",
+                        )
+                    elif is_stateless and result.get("resultType") == "input_required":
+                        pass
+                    else:
+                        content = result.get("content")
+                        if not isinstance(content, list):
+                            add_issue(
+                                index,
+                                "MCP-CALL-005",
+                                "tools/call result must contain a content array.",
+                            )
+                        elif any(not _valid_prompt_content(block) for block in content):
+                            add_issue(
+                                index,
+                                "MCP-CALL-006",
+                                "Each tools/call content entry must use a supported content "
+                                "block structure.",
+                            )
+                        if "isError" in result and not isinstance(result.get("isError"), bool):
+                            add_issue(
+                                index,
+                                "MCP-CALL-007",
+                                "tools/call isError must be a boolean when present.",
+                            )
+                        if "structuredContent" in result and not _is_mapping(
+                            result.get("structuredContent")
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-CALL-008",
+                                "tools/call structuredContent must be an object when present.",
+                            )
+                        if "_meta" in result and not _is_mapping(result.get("_meta")):
+                            add_issue(
+                                index,
+                                "MCP-CALL-009",
+                                "tools/call _meta must be an object when present.",
                             )
 
                 if request_method == "tools/list":

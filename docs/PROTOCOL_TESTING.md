@@ -43,6 +43,7 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Client notifications/initialized before subsequent client requests.
 - Basic `tools/list`, `resources/list`, `resources/templates/list`, and `prompts/list` result structures; required identifiers; duplicate descriptor detection; and selected optional metadata shapes.
 - `resources/read` request URIs, text/blob resource content entries, and stateless cache hints.
+- `tools/call` non-empty tool names, object arguments, supported result content blocks, and optional `isError`, `structuredContent`, and `_meta` shapes.
 - `prompts/get` prompt names, string-valued arguments, message roles, and supported text/image/audio/resource-link/embedded-resource content block shapes.
 - Stateless `resources/read` and `prompts/get` complete-result structures.
 - Multi Round-Trip Request (MRTR) validation for `tools/call`, `resources/read`, and `prompts/get`: supported `inputRequests`, client capability declarations, `inputResponses` key matching and response shapes, opaque `requestState` echo, fresh retry IDs, original-request matching, and repeated input-required rounds.
