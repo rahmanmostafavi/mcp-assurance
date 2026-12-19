@@ -1484,3 +1484,73 @@ def test_stateless_mrtr_checks_elicitation_mode_capability() -> None:
 
     assert not result.valid
     assert "MCP-MRTR-005" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_accepts_sampling_input_response_without_optional_stop_reason() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "inputRequests": {
+                    "sample": {
+                        "method": "sampling/createMessage",
+                        "params": {
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": {"type": "text", "text": "Summarize this."},
+                                }
+                            ],
+                            "maxTokens": 128,
+                        },
+                    }
+                },
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {
+                    "sample": {
+                        "role": "assistant",
+                        "content": [{"type": "text", "text": "A short summary."}],
+                        "model": "example-model",
+                    }
+                },
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_rejects_malformed_sampling_response_role() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "inputRequests": {
+                    "sample": {
+                        "method": "sampling/createMessage",
+                        "params": {"messages": [], "maxTokens": 64},
+                    }
+                },
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {
+                    "sample": {
+                        "role": [],
+                        "content": {"type": "text", "text": "x"},
+                        "model": "example-model",
+                    }
+                },
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-MRTR-011" in {issue.code for issue in result.issues}
