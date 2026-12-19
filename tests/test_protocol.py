@@ -1344,8 +1344,9 @@ def test_stateless_mrtr_rejects_invalid_retry_payloads(
     retry_params: dict[str, object],
     expected_code: str,
 ) -> None:
+    final_result = {"resultType": "complete", "content": []}
     result = validate_transcript(
-        _build_mrtr_transcript(retry_params=retry_params, final_result={"resultType": "complete", "content": []})
+        _build_mrtr_transcript(retry_params=retry_params, final_result=final_result)
     )
 
     assert not result.valid
