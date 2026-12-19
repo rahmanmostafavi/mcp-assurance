@@ -51,13 +51,17 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def load_policy(path: Path) -> ScanPolicy:
     """Load a strict JSON policy file within the configured size limit."""
     try:
-        size = path.stat().st_size
-        if size > MAX_POLICY_BYTES:
-            raise PolicyParseError(f"Policy exceeds the {MAX_POLICY_BYTES}-byte size limit.")
-        content = path.read_text(encoding="utf-8")
-    except PolicyParseError:
-        raise
-    except (OSError, UnicodeError) as exc:
+        with path.open("rb") as stream:
+            raw_content = stream.read(MAX_POLICY_BYTES + 1)
+    except OSError as exc:
+        raise PolicyParseError("Policy must be a readable UTF-8 JSON file.") from exc
+
+    if len(raw_content) > MAX_POLICY_BYTES:
+        raise PolicyParseError(f"Policy exceeds the {MAX_POLICY_BYTES}-byte size limit.")
+
+    try:
+        content = raw_content.decode("utf-8")
+    except UnicodeError as exc:
         raise PolicyParseError("Policy must be a readable UTF-8 JSON file.") from exc
 
     try:
