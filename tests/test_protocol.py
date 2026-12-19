@@ -2138,6 +2138,7 @@ def test_stateless_subscription_rejects_unrequested_notification_type() -> None:
 def test_stateless_subscription_rejects_notification_without_subscription_id() -> None:
     transcript = _build_stateless_subscription_transcript(
         {"toolsListChanged": True},
+        events=[("notifications/tools/list_changed", {})],
     )
     payload = transcript.model_dump(mode="python")
     notification = payload["messages"][2]["message"]
