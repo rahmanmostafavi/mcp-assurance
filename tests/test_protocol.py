@@ -535,6 +535,7 @@ def _build_list_transcript(
     cache_scope: object = "private",
 ) -> ProtocolTranscript:
     field = {
+        "tools/list": "tools",
         "resources/list": "resources",
         "prompts/list": "prompts",
     }[method]
@@ -750,3 +751,30 @@ def test_stateless_resource_and_prompt_lists_require_safe_cache_hints() -> None:
         codes = {issue.code for issue in result.issues}
         assert not result.valid
         assert {"MCP-LISTS-005", "MCP-LISTS-006"} <= codes
+
+
+def test_tools_list_pagination_rejects_cursor_cycles() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "tools/list",
+            [{"name": "lookup", "inputSchema": {"type": "object"}}],
+            pages=[("cursor-a", "cursor-b"), ("cursor-b", "cursor-a")],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-PAGINATION-003" in {issue.code for issue in result.issues}
+
+
+def test_stateless_tools_list_rejects_negative_cache_ttl() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "tools/list",
+            [{"name": "lookup", "inputSchema": {"type": "object"}}],
+            stateless=True,
+            cache_ttl=-1,
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-TOOLS-003" in {issue.code for issue in result.issues}
