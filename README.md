@@ -92,6 +92,16 @@ This capability is currently **offline and fixture-driven**. It does not connect
 
 See [Offline Inventory and Integrity Snapshots](docs/INVENTORY.md) for the manifest contract, determinism guarantees, and limitations.
 
+### Desktop preview (early development)
+
+A first local desktop interface is available on Windows through Python's built-in Tkinter UI:
+
+```bash
+uv run mcp-assurance-desktop
+```
+
+Open a JSON/JSONC configuration, run the static assessment, inspect evidence and remediation, and export JSON, SARIF, or HTML. The desktop preview performs no network requests and does not launch configured MCP commands. It is not yet a packaged Windows executable; see [Installation and upgrade](docs/INSTALLATION.md).
+
 ## Project goals
 
 - Assess MCP server configurations and deployment posture.
