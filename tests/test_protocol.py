@@ -791,6 +791,274 @@ def test_independent_list_pages_do_not_share_cursor_cycle_state() -> None:
 
 
 @pytest.mark.parametrize("stateless", [False, True])
+
+def _build_read_get_transcript(
+    method: str,
+    params: dict[str, object],
+    result: dict[str, object],
+    *,
+    stateless: bool = False,
+) -> ProtocolTranscript:
+    messages: list[dict[str, object]] = []
+    if not stateless:
+        messages.extend(
+            [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                },
+            ]
+        )
+    request_params = dict(params)
+    response_result = dict(result)
+    if stateless:
+        request_params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        response_result.setdefault("resultType", "complete")
+        if method == "resources/read":
+            response_result.setdefault("ttlMs", 0)
+            response_result.setdefault("cacheScope", "private")
+    messages.extend(
+        [
+            {
+                "direction": "client",
+                "message": {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": method,
+                    "params": request_params,
+                },
+            },
+            {
+                "direction": "server",
+                "message": {"jsonrpc": "2.0", "id": 2, "result": response_result},
+            },
+        ]
+    )
+    return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
+
+
+@pytest.mark.parametrize("stateless", [False, True])
+def test_resources_read_accepts_text_and_blob_contents(stateless: bool) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript(
+            "resources/read",
+            {"uri": "file:///workspace/README.md"},
+            {
+                "contents": [
+                    {
+                        "uri": "file:///workspace/README.md",
+                        "mimeType": "text/markdown",
+                        "text": "# Project",
+                    },
+                    {
+                        "uri": "file:///workspace/image.png",
+                        "mimeType": "image/png",
+                        "blob": "aGVsbG8=",
+                    },
+                ]
+            },
+            stateless=stateless,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("contents", "expected_code"),
+    [
+        (None, "MCP-READ-002"),
+        ([{"uri": "file:///missing-body"}], "MCP-READ-003"),
+        ([{"uri": "file:///both", "text": "text", "blob": "YQ=="}], "MCP-READ-003"),
+        ([{"uri": "", "text": "text"}], "MCP-READ-003"),
+        ([{"uri": "file:///bad", "text": "text", "mimeType": []}], "MCP-READ-003"),
+    ],
+)
+def test_resources_read_rejects_malformed_contents(
+    contents: object,
+    expected_code: str,
+) -> None:
+    result_value: dict[str, object] = {}
+    if contents is not None:
+        result_value["contents"] = contents
+    result = validate_transcript(
+        _build_read_get_transcript(
+            "resources/read",
+            {"uri": "file:///workspace/file.txt"},
+            result_value,
+        )
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("result_value", "expected_code"),
+    [
+        ({"contents": []}, "MCP-READ-004"),
+        ({"contents": [], "ttlMs": -1, "cacheScope": "private"}, "MCP-READ-004"),
+        ({"contents": [], "ttlMs": 0, "cacheScope": "shared"}, "MCP-READ-005"),
+    ],
+)
+def test_stateless_resources_read_requires_valid_cache_hints(
+    result_value: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript(
+            "resources/read",
+            {"uri": "file:///workspace/file.txt"},
+            result_value,
+            stateless=True,
+        )
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize("stateless", [False, True])
+def test_prompts_get_accepts_valid_messages(stateless: bool) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript(
+            "prompts/get",
+            {"name": "review", "arguments": {"code": "print('hello')"}},
+            {
+                "description": "Review source code",
+                "messages": [
+                    {"role": "user", "content": {"type": "text", "text": "Review this code."}},
+                    {
+                        "role": "assistant",
+                        "content": {
+                            "type": "resource",
+                            "resource": {
+                                "uri": "file:///workspace/README.md",
+                                "text": "# Project",
+                            },
+                        },
+                    },
+                    {
+                        "role": "user",
+                        "content": {
+                            "type": "resource_link",
+                            "uri": "file:///workspace/notes.txt",
+                            "name": "Notes",
+                        },
+                    },
+                ],
+            },
+            stateless=stateless,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("params", "result_value", "expected_code"),
+    [
+        ({"name": ""}, {"messages": []}, "MCP-PROMPT-GET-001"),
+        (
+            {"name": "review", "arguments": {"count": 1}},
+            {"messages": []},
+            "MCP-PROMPT-GET-002",
+        ),
+        (
+            {"name": "review"},
+            {"messages": [{"role": "system", "content": {"type": "text", "text": "x"}}]},
+            "MCP-PROMPT-GET-004",
+        ),
+        (
+            {"name": "review"},
+            {"messages": [{"role": "user", "content": {"type": "text"}}]},
+            "MCP-PROMPT-GET-004",
+        ),
+        ({"name": "review"}, {"messages": [], "description": []}, "MCP-PROMPT-GET-005"),
+    ],
+)
+def test_prompts_get_rejects_malformed_requests_and_results(
+    params: dict[str, object],
+    result_value: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript("prompts/get", params, result_value)
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_read_and_get_requests_require_completed_legacy_lifecycle() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "resources/read",
+                        "params": {"uri": "file:///workspace/file.txt"},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "result": {"contents": [{"uri": "file:///workspace/file.txt", "text": "x"}]},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-LIFECYCLE-001" in {issue.code for issue in result.issues}
+
+
 def test_resource_template_list_accepts_valid_descriptors(stateless: bool) -> None:
     result = validate_transcript(
         _build_list_transcript(
