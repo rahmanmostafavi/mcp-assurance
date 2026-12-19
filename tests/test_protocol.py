@@ -1978,7 +1978,6 @@ def test_stateless_profile_rejects_legacy_resource_subscription_methods() -> Non
     assert "MCP-SUBSCRIPTION-001" in {issue.code for issue in result.issues}
 
 
-
 def _build_stateless_subscription_transcript(
     requested_filter: dict[str, object],
     acknowledged_filter: dict[str, object] | None = None,
@@ -2013,9 +2012,7 @@ def _build_stateless_subscription_transcript(
                     "jsonrpc": "2.0",
                     "method": "notifications/subscriptions/acknowledged",
                     "params": {
-                        "_meta": {
-                            "io.modelcontextprotocol/subscriptionId": subscription_id
-                        },
+                        "_meta": {"io.modelcontextprotocol/subscriptionId": subscription_id},
                         "notifications": (
                             acknowledged_filter
                             if acknowledged_filter is not None
@@ -2029,9 +2026,7 @@ def _build_stateless_subscription_transcript(
     def add_events() -> None:
         for method, params in events or []:
             event_params = dict(params)
-            event_params["_meta"] = {
-                "io.modelcontextprotocol/subscriptionId": subscription_id
-            }
+            event_params["_meta"] = {"io.modelcontextprotocol/subscriptionId": subscription_id}
             messages.append(
                 {
                     "direction": "server",
@@ -2059,9 +2054,7 @@ def _build_stateless_subscription_transcript(
                     "id": subscription_id,
                     "result": {
                         "resultType": "complete",
-                        "_meta": {
-                            "io.modelcontextprotocol/subscriptionId": final_subscription_id
-                        },
+                        "_meta": {"io.modelcontextprotocol/subscriptionId": final_subscription_id},
                     },
                 },
             }
