@@ -131,6 +131,38 @@ def _is_mapping(value: Any) -> TypeGuard[Mapping[str, Any]]:
     return isinstance(value, Mapping)
 
 
+def _valid_resource_content(value: Any) -> bool:
+    if not _is_mapping(value):
+        return False
+    if not isinstance(value.get("uri"), str) or not value.get("uri", "").strip():
+        return False
+    if "mimeType" in value and not isinstance(value.get("mimeType"), str):
+        return False
+    has_text = isinstance(value.get("text"), str)
+    has_blob = isinstance(value.get("blob"), str)
+    return has_text != has_blob
+
+
+def _valid_prompt_content(value: Any) -> bool:
+    if not _is_mapping(value):
+        return False
+    content_type = value.get("type")
+    if content_type == "text":
+        return isinstance(value.get("text"), str)
+    if content_type == "image" or content_type == "audio":
+        return isinstance(value.get("data"), str) and isinstance(value.get("mimeType"), str)
+    if content_type == "resource_link":
+        return (
+            isinstance(value.get("uri"), str)
+            and bool(value.get("uri", "").strip())
+            and isinstance(value.get("name"), str)
+            and bool(value.get("name", "").strip())
+        )
+    if content_type == "resource":
+        return _valid_resource_content(value.get("resource"))
+    return False
+
+
 def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationResult:
     """Validate JSON-RPC request/response pairing and the MCP initialization lifecycle."""
     issues: list[ProtocolIssue] = []
@@ -321,6 +353,40 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "MCP-PAGINATION-002",
                         "List request cursor must be a string when present.",
                     )
+
+            if item.direction == "client" and method in {"resources/read", "prompts/get"}:
+                if not _is_mapping(params):
+                    issue_code = (
+                        "MCP-READ-001" if method == "resources/read" else "MCP-PROMPT-GET-001"
+                    )
+                    add_issue(index, issue_code, f"{method} must include object params.")
+                elif method == "resources/read":
+                    uri = params.get("uri")
+                    if not isinstance(uri, str) or not uri.strip():
+                        add_issue(
+                            index,
+                            "MCP-READ-001",
+                            "resources/read params must include a non-empty uri string.",
+                        )
+                else:
+                    prompt_name = params.get("name")
+                    arguments = params.get("arguments")
+                    if not isinstance(prompt_name, str) or not prompt_name.strip():
+                        add_issue(
+                            index,
+                            "MCP-PROMPT-GET-001",
+                            "prompts/get params must include a non-empty name string.",
+                        )
+                    if "arguments" in params and (
+                        not _is_mapping(arguments)
+                        or any(not isinstance(value, str) for value in arguments.values())
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-PROMPT-GET-002",
+                            "prompts/get arguments must be an object containing only "
+                            "string values.",
+                        )
             if "id" in message:
                 request_id = message["id"]
                 if not _valid_id(request_id):
@@ -382,6 +448,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 "resources/list",
                 "resources/templates/list",
                 "prompts/list",
+                "resources/read",
+                "prompts/get",
             }
             and is_legacy
             and (initialized_notification_index is None or index < initialized_notification_index)
@@ -690,6 +758,90 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "Optional serverInfo metadata must include string name "
                                     "and version.",
                                 )
+
+                if request_method == "resources/read":
+                    if not _is_mapping(result):
+                        add_issue(
+                            index,
+                            "MCP-READ-002",
+                            "resources/read result must be an object.",
+                        )
+                    elif not (is_stateless and result.get("resultType") == "input_required"):
+                        contents = result.get("contents")
+                        if not isinstance(contents, list):
+                            add_issue(
+                                index,
+                                "MCP-READ-002",
+                                "resources/read result must contain a contents array.",
+                            )
+                        elif any(not _valid_resource_content(entry) for entry in contents):
+                            add_issue(
+                                index,
+                                "MCP-READ-003",
+                                "Each resource content must include a non-empty uri and exactly "
+                                "one string text or blob field.",
+                            )
+                    if (
+                        is_stateless
+                        and _is_mapping(result)
+                        and result.get("resultType") != "input_required"
+                    ):
+                        ttl_ms = result.get("ttlMs")
+                        if isinstance(ttl_ms, bool) or not isinstance(ttl_ms, int) or ttl_ms < 0:
+                            add_issue(
+                                index,
+                                "MCP-READ-004",
+                                "2026-07-28 resources/read result must include a "
+                                "non-negative integer ttlMs.",
+                            )
+                        if not isinstance(result.get("cacheScope"), str) or result.get(
+                            "cacheScope"
+                        ) not in {"public", "private"}:
+                            add_issue(
+                                index,
+                                "MCP-READ-005",
+                                "2026-07-28 resources/read result must include cacheScope "
+                                "public or private.",
+                            )
+
+                if request_method == "prompts/get":
+                    if not _is_mapping(result):
+                        add_issue(
+                            index,
+                            "MCP-PROMPT-GET-003",
+                            "prompts/get result must be an object.",
+                        )
+                    elif is_stateless and result.get("resultType") == "input_required":
+                        pass
+                    else:
+                        prompt_messages = result.get("messages")
+                        if not isinstance(prompt_messages, list):
+                            add_issue(
+                                index,
+                                "MCP-PROMPT-GET-003",
+                                "prompts/get result must contain a messages array.",
+                            )
+                        elif any(
+                            not _is_mapping(prompt_message)
+                            or not isinstance(prompt_message.get("role"), str)
+                            or prompt_message.get("role") not in {"user", "assistant"}
+                            or not _valid_prompt_content(prompt_message.get("content"))
+                            for prompt_message in prompt_messages
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-PROMPT-GET-004",
+                                "Each prompt message must use a user or assistant role and "
+                                "a valid content block.",
+                            )
+                        if "description" in result and not isinstance(
+                            result.get("description"), str
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-PROMPT-GET-005",
+                                "prompts/get description must be a string when present.",
+                            )
 
                 if request_method == "tools/list":
                     if not _is_mapping(result) or not isinstance(result.get("tools"), list):
