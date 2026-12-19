@@ -40,6 +40,7 @@ def test_scan_command_rejects_unknown_report_format(tmp_path) -> None:
     assert result.exit_code == 2
     assert "Unsupported report format" in result.stdout
 
+
 def test_scan_command_reports_malformed_ipv6_url_as_config_error(tmp_path) -> None:
     config = tmp_path / "mcp.json"
     config.write_text(
