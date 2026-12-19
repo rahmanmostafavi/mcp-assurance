@@ -144,6 +144,12 @@ uv run ruff format --check .
 
 The project tracks the official [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28). Protocol-specific checks will declare the specification revision they target. Compatibility claims will only be made after automated tests against pinned fixtures and supported SDK versions.
 
-## License
+## Editions and license
 
-License selection is pending. Until a license is added, all rights are reserved by the copyright holder; do not assume the code is available for redistribution or commercial reuse.
+The community edition in this repository is licensed under the Apache License 2.0. It is intended to remain a useful, independently usable security assessment toolkit, including its core scanning, protocol validation, inventory, reporting, and CI/CD capabilities.
+
+MCP Assurance follows an **Open Core** product strategy. A separate Enterprise offering is planned for organization-wide capabilities such as centralized environment management, advanced policy administration, continuous monitoring and alerting, consolidated dashboards, role-based access control, and enterprise identity integration. These Enterprise capabilities are not implemented or included in this repository, and no Enterprise release or availability is being announced here.
+
+The Apache-2.0 license applies to the material in this repository except where a file or third-party notice identifies separate licensing terms. Third-party attribution and license terms are recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+See [LICENSE](LICENSE) for the full license text.

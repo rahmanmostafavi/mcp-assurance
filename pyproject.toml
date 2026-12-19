@@ -4,8 +4,7 @@ version = "0.1.0"
 description = "Security assessment, protocol testing, and integrity monitoring for MCP environments"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "License pending" }
-authors = [{ name = "MCP Assurance Contributors" }]
+license = "Apache-2.0"
 dependencies = ["pydantic>=2.10,<3", "typer>=0.15,<1", "rich>=13.9,<16"]
 
 [project.scripts]
