@@ -34,7 +34,7 @@ The repository includes an initial desktop interface using Python's built-in Tki
 
     uv run mcp-assurance-desktop
 
-Select a JSON/JSONC MCP configuration, run a local static assessment, inspect finding evidence and remediation, and export JSON, SARIF, or HTML reports. This preview does not execute configured commands or make network requests. The [Windows desktop build workflow](../.github/workflows/windows-desktop.yml) creates a standalone one-file executable and runs a bundled Python/Tcl/Tk startup smoke test. To obtain it, open a successful workflow run and download the `mcp-assurance-windows-desktop` artifact. The artifact is an unsigned development build, retained for 14 days; it is not an installer, does not have Authenticode signing, and has not yet completed manual end-user validation on a clean Windows machine.
+Select a JSON/JSONC MCP configuration, run a local static assessment, inspect finding evidence and remediation, and export JSON, SARIF, or HTML reports. This preview does not execute configured commands or make network requests. The [Windows desktop build workflow](../.github/workflows/windows-desktop.yml) creates a standalone one-file executable and runs a bundled Python/Tcl runtime smoke test. To obtain it, open a successful workflow run and download the `mcp-assurance-windows-desktop` artifact. The artifact is an unsigned development build, retained for 14 days; it is not an installer, does not have Authenticode signing, and has not yet completed manual end-user validation on a clean Windows machine.
 
 ## Build distributable packages
 
