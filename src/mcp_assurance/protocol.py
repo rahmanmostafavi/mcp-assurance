@@ -622,10 +622,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "2026-07-28 server/discover must include a non-negative "
                                 "integer ttlMs.",
                             )
-                        if (
-                            not isinstance(result.get("cacheScope"), str)
-                            or result.get("cacheScope") not in {"public", "private"}
-                        ):
+                        if not isinstance(result.get("cacheScope"), str) or result.get(
+                            "cacheScope"
+                        ) not in {"public", "private"}:
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-005",
@@ -716,10 +715,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "MCP-TOOLS-003",
                                 "2026-07-28 tools/list result must include integer ttlMs.",
                             )
-                        if (
-                            not isinstance(result.get("cacheScope"), str)
-                            or result.get("cacheScope") not in {"public", "private"}
-                        ):
+                        if not isinstance(result.get("cacheScope"), str) or result.get(
+                            "cacheScope"
+                        ) not in {"public", "private"}:
                             add_issue(
                                 index,
                                 "MCP-TOOLS-004",
