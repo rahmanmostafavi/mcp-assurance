@@ -41,6 +41,20 @@ def test_scan_command_rejects_unknown_report_format(tmp_path) -> None:
     assert "Unsupported report format" in result.stdout
 
 
+def test_scan_command_reports_malformed_ipv6_url_as_config_error(tmp_path) -> None:
+    config = tmp_path / "mcp.json"
+    config.write_text(
+        '{"mcpServers":{"remote":{"type":"http","url":"http://[::1"}}}',
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(app, ["scan", str(config)])
+
+    assert result.exit_code == 2
+    assert "Configuration error:" in result.stdout
+    assert "Traceback" not in result.stdout
+
+
 def test_inventory_command_creates_snapshot(tmp_path) -> None:
     manifest = tmp_path / "manifest.json"
     output = tmp_path / "snapshot.json"
