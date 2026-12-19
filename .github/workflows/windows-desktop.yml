@@ -1,0 +1,74 @@
+name: Windows desktop build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/mcp_assurance/**"
+      - "tests/test_desktop.py"
+      - ".github/workflows/windows-desktop.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  push:
+    branches: [main]
+    paths:
+      - "src/mcp_assurance/**"
+      - "tests/test_desktop.py"
+      - ".github/workflows/windows-desktop.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows-executable:
+    name: Build and smoke-test Windows desktop executable
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install locked project dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Build standalone Windows executable
+        run: >-
+          uv run --with pyinstaller==6.17.0 pyinstaller
+          --clean --noconfirm --onefile --windowed
+          --name MCP-Assurance
+          --paths src
+          --collect-all pydantic
+          --collect-all pydantic_core
+          --collect-all annotated_types
+          --collect-all typer
+          --collect-all rich
+          src/mcp_assurance/desktop.py
+
+      - name: Smoke-test bundled Python and Tcl/Tk runtimes
+        run: |
+          & .\dist\MCP-Assurance.exe --smoke-test
+          if ($LASTEXITCODE -ne 0) {
+            throw "Packaged desktop runtime smoke test failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mcp-assurance-windows-desktop
+          path: dist/MCP-Assurance.exe
+          if-no-files-found: error
+          retention-days: 14
