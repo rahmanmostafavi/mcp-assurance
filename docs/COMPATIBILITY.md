@@ -29,4 +29,4 @@ The project is in early development. Package version `0.1.0` is the current deve
 
 ## Support boundary
 
-The project provides a command-line toolkit and an initial Tkinter desktop preview launched with `mcp-assurance-desktop`. A Windows one-file executable is built in CI and receives an automated bundled Python/Tcl/Tk startup smoke test. This does not replace manual testing on a clean Windows installation; the artifact is unsigned and is not an installer. Enterprise capabilities described in the README are roadmap items, not current product features.
+The project provides a command-line toolkit and an initial Tkinter desktop preview launched with `mcp-assurance-desktop`. A Windows one-file executable is built in CI and receives an automated bundled Python/Tcl runtime smoke test. This does not replace manual testing on a clean Windows installation; the artifact is unsigned and is not an installer. Enterprise capabilities described in the README are roadmap items, not current product features.
