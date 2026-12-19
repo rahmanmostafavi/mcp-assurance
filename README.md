@@ -113,7 +113,7 @@ See [Offline Inventory and Integrity Snapshots](docs/INVENTORY.md) for the manif
 Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --all-groups
+uv sync --locked --all-groups
 uv run mcp-assurance --help
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
 uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json --format sarif --output report.sarif
