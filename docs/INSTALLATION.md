@@ -28,6 +28,14 @@ Run the CLI:
     uv run mcp-assurance --help
     uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
 
+## Launch the desktop preview
+
+The repository includes an initial desktop interface using Python's built-in Tkinter module. After synchronizing the environment, run:
+
+    uv run mcp-assurance-desktop
+
+Select a JSON/JSONC MCP configuration, run a local static assessment, inspect finding evidence and remediation, and export JSON, SARIF, or HTML reports. This preview does not execute configured commands or make network requests. A standalone Windows executable and installer are not yet provided.
+
 ## Build distributable packages
 
 From the repository root:

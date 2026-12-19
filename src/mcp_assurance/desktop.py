@@ -1,0 +1,212 @@
+"""Tkinter desktop interface for local MCP configuration assessment."""
+
+from __future__ import annotations
+
+import json
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from mcp_assurance.config import ConfigParseError
+from mcp_assurance.models import Finding, ScanResult
+from mcp_assurance.reporting import to_html, to_sarif
+from mcp_assurance.scanner import scan_file
+
+
+def format_finding_details(finding: Finding) -> str:
+    """Format one finding for the desktop details pane."""
+    evidence = "\n".join(f"  • {item}" for item in finding.evidence) or "  None"
+    return (
+        f"{finding.title}\n"
+        f"Rule: {finding.rule_id}\n"
+        f"Severity: {finding.severity.value.upper()}\n"
+        f"Confidence: {finding.confidence:.0%}\n"
+        f"Asset: {finding.asset}\n\n"
+        f"{finding.description}\n\n"
+        f"Evidence\n{evidence}\n\n"
+        f"Remediation\n{finding.remediation}"
+    )
+
+
+class AssuranceWindow:
+    """Small, local-first desktop shell around the existing scanner."""
+
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("MCP Assurance")
+        self.root.geometry("1040x680")
+        self.root.minsize(760, 500)
+        self.config_path: Path | None = None
+        self.result: ScanResult | None = None
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        container = ttk.Frame(self.root, padding=16)
+        container.pack(fill=tk.BOTH, expand=True)
+
+        header = ttk.Frame(container)
+        header.pack(fill=tk.X)
+        ttk.Label(header, text="MCP Assurance", font=("Segoe UI", 19, "bold")).pack(side=tk.LEFT)
+        ttk.Label(
+            header,
+            text="Local static assessment · No server execution or network access",
+        ).pack(side=tk.RIGHT, padx=(12, 0))
+
+        actions = ttk.Frame(container)
+        actions.pack(fill=tk.X, pady=(18, 10))
+        self.path_label = ttk.Label(actions, text="No configuration selected", anchor=tk.W)
+        self.path_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Button(actions, text="Open configuration…", command=self.open_config).pack(
+            side=tk.LEFT, padx=4
+        )
+        self.scan_button = ttk.Button(
+            actions, text="Run assessment", command=self.run_scan, state=tk.DISABLED
+        )
+        self.scan_button.pack(side=tk.LEFT, padx=4)
+        self.export_button = ttk.Button(
+            actions, text="Export report…", command=self.export_report, state=tk.DISABLED
+        )
+        self.export_button.pack(side=tk.LEFT, padx=4)
+
+        summary = ttk.Frame(container)
+        summary.pack(fill=tk.X, pady=(0, 10))
+        self.summary_label = ttk.Label(summary, text="Select a JSON or JSONC configuration.")
+        self.summary_label.pack(side=tk.LEFT)
+        self.status_label = ttk.Label(summary, text="Ready", foreground="#526170")
+        self.status_label.pack(side=tk.RIGHT)
+
+        body = ttk.Panedwindow(container, orient=tk.VERTICAL)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        table_frame = ttk.Frame(body)
+        columns = ("severity", "rule", "title", "asset")
+        self.findings = ttk.Treeview(table_frame, columns=columns, show="headings", height=12)
+        for column, heading, width in (
+            ("severity", "Severity", 95),
+            ("rule", "Rule ID", 150),
+            ("title", "Finding", 280),
+            ("asset", "Affected asset", 360),
+        ):
+            self.findings.heading(column, text=heading)
+            self.findings.column(column, width=width, minwidth=70, stretch=True)
+        scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.findings.yview)
+        self.findings.configure(yscrollcommand=scrollbar.set)
+        self.findings.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.findings.bind("<<TreeviewSelect>>", self.show_details)
+        body.add(table_frame, weight=3)
+
+        details_frame = ttk.LabelFrame(body, text="Finding details", padding=8)
+        self.details = tk.Text(details_frame, height=9, wrap=tk.WORD, state=tk.DISABLED)
+        details_scroll = ttk.Scrollbar(
+            details_frame, orient=tk.VERTICAL, command=self.details.yview
+        )
+        self.details.configure(yscrollcommand=details_scroll.set)
+        self.details.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        details_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        body.add(details_frame, weight=2)
+
+        ttk.Label(
+            container,
+            text="Assessment is evidence-based and does not certify that a deployment is secure.",
+            foreground="#526170",
+        ).pack(anchor=tk.W, pady=(10, 0))
+
+    def open_config(self) -> None:
+        selected = filedialog.askopenfilename(
+            title="Select MCP configuration",
+            filetypes=(("JSON configuration", "*.json *.jsonc"), ("All files", "*.*")),
+        )
+        if selected:
+            self.config_path = Path(selected)
+            self.path_label.configure(text=str(self.config_path))
+            self.scan_button.configure(state=tk.NORMAL)
+            self.status_label.configure(text="Configuration selected")
+
+    def run_scan(self) -> None:
+        if self.config_path is None:
+            return
+        try:
+            result = scan_file(self.config_path)
+        except (ConfigParseError, OSError, UnicodeError) as exc:
+            messagebox.showerror("Assessment failed", str(exc), parent=self.root)
+            self.status_label.configure(text="Assessment failed")
+            return
+
+        self.result = result
+        for item in self.findings.get_children():
+            self.findings.delete(item)
+        self.details.configure(state=tk.NORMAL)
+        self.details.delete("1.0", tk.END)
+        self.details.configure(state=tk.DISABLED)
+
+        for index, finding in enumerate(result.findings):
+            self.findings.insert(
+                "",
+                tk.END,
+                iid=str(index),
+                values=(
+                    finding.severity.value.upper(),
+                    finding.rule_id,
+                    finding.title,
+                    finding.asset,
+                ),
+            )
+
+        self.summary_label.configure(
+            text=f"{result.checks_run} checks · {result.finding_count} finding(s)"
+        )
+        self.status_label.configure(text="Assessment complete")
+        self.export_button.configure(state=tk.NORMAL)
+
+    def show_details(self, _event: object) -> None:
+        if self.result is None:
+            return
+        selection = self.findings.selection()
+        if not selection:
+            return
+        finding = self.result.findings[int(selection[0])]
+        self.details.configure(state=tk.NORMAL)
+        self.details.delete("1.0", tk.END)
+        self.details.insert("1.0", format_finding_details(finding))
+        self.details.configure(state=tk.DISABLED)
+
+    def export_report(self) -> None:
+        if self.result is None:
+            return
+        selected = filedialog.asksaveasfilename(
+            title="Export assessment report",
+            defaultextension=".json",
+            filetypes=(
+                ("JSON report", "*.json"),
+                ("SARIF report", "*.sarif"),
+                ("HTML report", "*.html"),
+            ),
+        )
+        if not selected:
+            return
+        destination = Path(selected)
+        suffix = destination.suffix.lower()
+        if suffix == ".html":
+            report = to_html(self.result)
+        elif suffix == ".sarif":
+            report = json.dumps(to_sarif(self.result), indent=2, ensure_ascii=False)
+        else:
+            report = self.result.model_dump_json(indent=2)
+        try:
+            destination.write_text(report + "\n", encoding="utf-8")
+        except OSError as exc:
+            messagebox.showerror("Export failed", str(exc), parent=self.root)
+            return
+        self.status_label.configure(text=f"Report saved: {destination.name}")
+
+
+def main() -> None:
+    """Launch the MCP Assurance desktop application."""
+    root = tk.Tk()
+    AssuranceWindow(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

@@ -29,4 +29,4 @@ The project is in early development. Package version `0.1.0` is the current deve
 
 ## Support boundary
 
-The project currently provides a command-line toolkit. A Windows desktop application is planned but is not implemented. Enterprise capabilities described in the README are roadmap items, not current product features.
+The project provides a command-line toolkit and an initial Tkinter desktop preview launched with `mcp-assurance-desktop`. The preview uses Python's built-in Tkinter module and has not yet been packaged as a standalone Windows executable or installer. Enterprise capabilities described in the README are roadmap items, not current product features.

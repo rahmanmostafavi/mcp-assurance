@@ -9,6 +9,7 @@ dependencies = ["pydantic>=2.10,<3", "typer>=0.15,<1", "rich>=13.9,<16"]
 
 [project.scripts]
 mcp-assurance = "mcp_assurance.cli:app"
+mcp-assurance-desktop = "mcp_assurance.desktop:main"
 
 [dependency-groups]
 dev = ["pytest>=9.0.3,<10", "pytest-cov>=6,<8", "ruff>=0.9,<1", "mypy>=1.14,<3", "mcp==2.3.0", "pip-audit>=2.7,<3"]
