@@ -1688,9 +1688,7 @@ def test_tools_call_rejects_malformed_requests(
     params: dict[str, object],
     expected_code: str,
 ) -> None:
-    result = validate_transcript(
-        _build_read_get_transcript("tools/call", params, {"content": []})
-    )
+    result = validate_transcript(_build_read_get_transcript("tools/call", params, {"content": []}))
 
     assert not result.valid
     assert expected_code in {issue.code for issue in result.issues}
