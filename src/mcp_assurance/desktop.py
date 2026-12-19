@@ -46,9 +46,7 @@ class AssuranceWindow:
 
         header = ttk.Frame(container)
         header.pack(fill=tk.X)
-        ttk.Label(header, text="MCP Assurance", font=("Segoe UI", 19, "bold")).pack(
-            side=tk.LEFT
-        )
+        ttk.Label(header, text="MCP Assurance", font=("Segoe UI", 19, "bold")).pack(side=tk.LEFT)
         ttk.Label(
             header,
             text="Local static assessment · No server execution or network access",
