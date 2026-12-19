@@ -232,6 +232,8 @@ def test_docker_named_volume_is_not_reported_as_host_access() -> None:
     "args",
     [
         ["run", "-v", "/:/host", "image"],
+        ["run", "-v=/:/host", "image"],
+        ["run", "-v=/var/run/docker.sock:/var/run/docker.sock", "image"],
         ["run", "--volume", "/:/host", "image"],
         ["run", "--volume=/:/host", "image"],
         ["run", "--mount", "type=bind,source=/,target=/host", "image"],
