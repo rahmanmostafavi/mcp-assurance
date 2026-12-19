@@ -150,7 +150,7 @@ def _valid_prompt_content(value: Any) -> bool:
     content_type = value.get("type")
     if content_type == "text":
         return isinstance(value.get("text"), str)
-    if content_type in {"image", "audio"}:
+    if content_type == "image" or content_type == "audio":
         return isinstance(value.get("data"), str) and isinstance(value.get("mimeType"), str)
     if content_type == "resource_link":
         return (
@@ -760,7 +760,6 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "and version.",
                                 )
 
-
                 if request_method == "resources/read":
                     if not _is_mapping(result):
                         add_issue(
@@ -796,7 +795,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "2026-07-28 resources/read result must include a "
                                 "non-negative integer ttlMs.",
                             )
-                        if result.get("cacheScope") not in {"public", "private"}:
+                        if not isinstance(result.get("cacheScope"), str) or result.get(
+                    "cacheScope"
+                ) not in {"public", "private"}:
                             add_issue(
                                 index,
                                 "MCP-READ-005",
@@ -823,6 +824,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             )
                         elif any(
                             not _is_mapping(prompt_message)
+                            or not isinstance(prompt_message.get("role"), str)
                             or prompt_message.get("role") not in {"user", "assistant"}
                             or not _valid_prompt_content(prompt_message.get("content"))
                             for prompt_message in prompt_messages
