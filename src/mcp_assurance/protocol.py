@@ -137,7 +137,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
     pending: dict[tuple[str, tuple[str, str | int | float]], int] = {}
     matched_requests: dict[int, int] = {}
     checks_run = 0
-    pagination_edges: dict[str, dict[str, str]] = {}
+    pagination_expected: dict[str, str] = {}
+    pagination_seen: dict[str, set[str]] = {}
 
     def add_issue(index: int, code: str, message: str) -> None:
         issues.append(ProtocolIssue(message_index=index, code=code, message=message))
@@ -381,7 +382,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             add_issue(
                 index,
                 "MCP-LIFECYCLE-001",
-                "tools/list was requested before initialization completed.",
+                f"{method} was requested before initialization completed.",
             )
 
         if item.direction == "server" and message.get("method") == "notifications/message":
@@ -424,24 +425,24 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         request_params.get("cursor") if _is_mapping(request_params) else None
                     )
                     next_cursor = result.get("nextCursor")
-                    if isinstance(request_cursor, str) and isinstance(next_cursor, str):
-                        transitions = pagination_edges.setdefault(request_method, {})
-                        transitions[request_cursor] = next_cursor
-                        visited: set[str] = set()
-                        current_cursor = request_cursor
-                        cursor_cycle = False
-                        while current_cursor in transitions:
-                            if current_cursor in visited:
-                                cursor_cycle = True
-                                break
-                            visited.add(current_cursor)
-                            current_cursor = transitions[current_cursor]
-                        if cursor_cycle:
+                    if next_cursor is None:
+                        pagination_expected.pop(request_method, None)
+                        pagination_seen.pop(request_method, None)
+                    elif isinstance(next_cursor, str):
+                        expected_cursor = pagination_expected.get(request_method)
+                        seen_cursors = pagination_seen.setdefault(request_method, set())
+                        if request_cursor != expected_cursor:
+                            seen_cursors.clear()
+                            if isinstance(request_cursor, str):
+                                seen_cursors.add(request_cursor)
+                        if next_cursor in seen_cursors:
                             add_issue(
                                 index,
                                 "MCP-PAGINATION-003",
                                 "List pagination contains a repeated cursor cycle.",
                             )
+                        seen_cursors.add(next_cursor)
+                        pagination_expected[request_method] = next_cursor
 
                 if request_method in {"resources/list", "prompts/list"}:
                     list_field = "resources" if request_method == "resources/list" else "prompts"
