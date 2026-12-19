@@ -2,12 +2,14 @@
 
 ## Current distribution status
 
-MCP Assurance is in early development. No official PyPI release or signed installer is currently published. The supported installation path today is from a source checkout or from a locally built wheel. The project metadata still has a pending license decision; do not assume that the repository may be redistributed or used commercially.
+MCP Assurance is in early development. The community edition is licensed under Apache License 2.0; see [LICENSE](../LICENSE) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). No official PyPI package or signed installer is currently published.
+
+The repository includes a tag-triggered GitHub Actions release pipeline. For a version tag matching the version in `pyproject.toml`, it runs quality and dependency-audit checks, builds wheel and source distributions, generates a CycloneDX SBOM and SHA-256 checksums, and creates or updates a **draft** GitHub release. GitHub build-provenance attestations are generated for the distributions. A draft release must be reviewed and manually published; a successful workflow does not itself constitute approval to publish.
 
 Requirements:
 
 - Python 3.12 or newer.
-- uv installed and available on PATH.
+- [uv](https://docs.astral.sh/uv/) installed and available on PATH.
 - Git, if installing from the source repository.
 
 ## Install from source
@@ -17,22 +19,14 @@ Clone the repository and enter its directory:
     git clone https://github.com/rahmanmostafavi/mcp-assurance.git
     cd mcp-assurance
 
-Create or synchronize the project environment, including development tools:
+Synchronize the project environment, including development tools:
 
     uv sync --all-groups
 
-Run the CLI from the checkout:
+Run the CLI:
 
     uv run mcp-assurance --help
     uv run mcp-assurance scan tests/fixtures/claude-desktop-minimal.json
-
-Run the automated checks before making changes:
-
-    uv run pytest
-    uv run ruff check .
-    uv run ruff format --check .
-
-These commands work in Windows PowerShell, Command Prompt, and common Unix shells.
 
 ## Build distributable packages
 
@@ -40,7 +34,7 @@ From the repository root:
 
     uv build
 
-The wheel and source distribution are written to dist/. The current package version is defined in pyproject.toml; do not assume the example wheel filename remains unchanged after a version update.
+The wheel and source distribution are written to `dist/`. The package version is defined in `pyproject.toml`; use the actual filenames generated in that directory.
 
 ## Install a locally built wheel
 
@@ -50,45 +44,41 @@ Create an isolated environment:
 
 On Windows PowerShell:
 
-    uv pip install --python .venv-install\Scripts\python.exe --upgrade dist\mcp_assurance-0.1.0-py3-none-any.whl
+    uv pip install --python .venv-install\Scripts\python.exe --upgrade dist\mcp_assurance-<version>-py3-none-any.whl
     .venv-install\Scripts\mcp-assurance.exe --help
 
 On Linux or macOS:
 
-    uv pip install --python .venv-install/bin/python --upgrade dist/mcp_assurance-0.1.0-py3-none-any.whl
+    uv pip install --python .venv-install/bin/python --upgrade dist/mcp_assurance-<version>-py3-none-any.whl
     .venv-install/bin/mcp-assurance --help
 
-Use the actual wheel filename generated in your dist/ directory.
+Replace `<version>` with the version in the generated wheel filename.
 
-## Upgrade a source checkout
+## Verify a draft or published GitHub release
 
-Fetch the latest repository changes and synchronize the environment:
+Before installing a release:
+
+1. Open the release page and confirm the tag and source commit.
+2. Download the wheel, source distribution, `SHA256SUMS.txt`, and CycloneDX SBOM.
+3. Verify the downloaded package hashes against `SHA256SUMS.txt` (for example, with `sha256sum -c SHA256SUMS.txt` on Linux).
+4. Verify the GitHub build-provenance attestation for the distribution using GitHub's attestation verification guidance.
+5. Review the release notes, known limitations, and dependency audit outcome.
+
+The checksum file detects accidental corruption; it does not independently prove publisher identity. Provenance attestations provide build-origin evidence and should be verified before trusting an artifact.
+
+## Upgrade and uninstall
+
+For a source checkout, fetch the desired reviewed revision and synchronize dependencies:
 
     git pull --ff-only
     uv sync --all-groups
 
-If you have local uncommitted changes, commit or safely stash them before pulling. Review the changelog and compatibility notes when they are published.
+For a locally installed wheel, install the newer wheel with `uv pip install --upgrade` in the same isolated environment. To uninstall, remove the isolated environment directory created for the wheel.
 
-## Upgrade a locally installed wheel
+## Security and release limitations
 
-Build the newer wheel, then run the same uv pip install --upgrade command shown above with the new wheel path. This replaces the installed package in that environment. Keep the environment isolated from the source checkout to avoid mixing development and installed-package dependencies.
-
-## Uninstall
-
-Remove the isolated environment directory created for the wheel installation:
-
-- Windows: delete .venv-install/.
-- Linux or macOS: delete .venv-install/.
-
-For a source checkout, remove the repository directory after preserving any files you need. No system-wide services or background processes are installed.
-
-## Release and security notes
-
-Until an official release is published:
-
-- Install only from a repository revision or wheel whose origin you trust.
-- Verify CI status for the exact commit before building.
-- Do not provide production security certification based solely on MCP Assurance output.
-- Do not treat a successful scan or protocol probe as proof that an MCP deployment is secure.
-
-Official package publishing, signed artifacts, checksums, and a formal upgrade channel remain release tasks.
+- MCP Assurance is an assessment toolkit, not a security certification product.
+- A successful scan, protocol validation, CI run, or dependency audit does not prove that an MCP deployment is secure.
+- Release artifacts are not yet a signed installer or a reproducibly built package. Build provenance attestations are not the same as a cryptographic signature on the wheel.
+- Dependency resolution is not yet pinned by a committed `uv.lock`; byte-for-byte reproducible builds are therefore not claimed.
+- Official PyPI publishing and a stable package installation channel remain future release tasks.
