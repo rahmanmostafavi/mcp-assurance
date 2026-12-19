@@ -222,7 +222,8 @@ def _valid_mrtr_input_response(method: str, value: Any) -> bool:
             isinstance(content, list) and all(_is_mapping(block) for block in content)
         )
         return (
-            value.get("role") in {"user", "assistant"}
+            isinstance(value.get("role"), str)
+            and value.get("role") in {"user", "assistant"}
             and valid_content
             and isinstance(value.get("model"), str)
             and (
