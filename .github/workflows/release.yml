@@ -68,10 +68,11 @@ jobs:
       - name: Build source and wheel distributions
         run: uv build --out-dir dist
 
-      - name: Smoke-test built wheel
+      - name: Smoke-test built wheel in an isolated environment
         run: |
-          python -m pip install --no-deps --target .wheel-smoke dist/*.whl
-          PYTHONPATH=.wheel-smoke python -m mcp_assurance.cli --help
+          uv venv .wheel-smoke
+          uv pip install --python .wheel-smoke/bin/python dist/*.whl
+          .wheel-smoke/bin/mcp-assurance --help
 
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@f8bdd1d8ac5e901a77a92f111440fdb1b593736b # v0.20.6
