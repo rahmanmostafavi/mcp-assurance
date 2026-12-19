@@ -137,8 +137,12 @@ def _resource_uri_matches_subscription(subscription_uri: str, updated_uri: str) 
     if subscription_uri == updated_uri:
         return True
 
-    subscription = urlsplit(subscription_uri)
-    updated = urlsplit(updated_uri)
+    try:
+        subscription = urlsplit(subscription_uri)
+        updated = urlsplit(updated_uri)
+    except ValueError:
+        return False
+
     if (
         not subscription.scheme
         or subscription.scheme != updated.scheme
