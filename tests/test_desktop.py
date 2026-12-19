@@ -25,29 +25,34 @@ def test_format_finding_details_includes_evidence_and_remediation() -> None:
     assert "90%" in details
 
 
-def test_smoke_test_initializes_tcl_runtime(monkeypatch, capsys) -> None:
-    initialized = False
+def test_smoke_test_initializes_and_destroys_tk_root(monkeypatch, capsys) -> None:
+    calls: list[str] = []
 
-    def initialize_tcl() -> object:
-        nonlocal initialized
-        initialized = True
-        return object()
+    class FakeRoot:
+        def withdraw(self) -> None:
+            calls.append("withdraw")
 
-    monkeypatch.setattr(desktop.tk, "Tcl", initialize_tcl)
+        def update_idletasks(self) -> None:
+            calls.append("update_idletasks")
+
+        def destroy(self) -> None:
+            calls.append("destroy")
+
+    monkeypatch.setattr(desktop.tk, "Tk", lambda: FakeRoot())
 
     assert desktop.main(["--smoke-test"]) == 0
-    assert initialized
+    assert calls == ["withdraw", "update_idletasks", "destroy"]
     assert "desktop runtime OK" in capsys.readouterr().out
 
 
-def test_smoke_test_reports_tcl_initialization_failure(monkeypatch, capsys) -> None:
-    def fail_tcl() -> None:
-        raise desktop.tk.TclError("Tcl runtime unavailable")
+def test_smoke_test_reports_tk_initialization_failure(monkeypatch, capsys) -> None:
+    def fail_tk() -> None:
+        raise desktop.tk.TclError("Tk runtime unavailable")
 
-    monkeypatch.setattr(desktop.tk, "Tcl", fail_tcl)
+    monkeypatch.setattr(desktop.tk, "Tk", fail_tk)
 
     assert desktop.main(["--smoke-test"]) == 1
-    assert "Tcl runtime unavailable" in capsys.readouterr().err
+    assert "Tk runtime unavailable" in capsys.readouterr().err
 
 
 def test_opening_new_configuration_clears_previous_assessment(monkeypatch) -> None:
