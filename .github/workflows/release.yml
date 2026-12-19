@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish-draft:
+    name: Build, audit, attest, and stage release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          expected_tag = f"v{version}"
+          actual_tag = os.environ["RELEASE_TAG"]
+          if actual_tag != expected_tag:
+              raise SystemExit(f"Tag {actual_tag!r} does not match package version {expected_tag!r}")
+          PY
+
+      - name: Install project and development dependencies
+        run: uv sync --all-groups
+
+      - name: Run release quality gates
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy src
+          uv run pytest --cov=mcp_assurance --cov-report=term-missing
+          uv run pip-audit --local --skip-editable
+
+      - name: Build source and wheel distributions
+        run: uv build --out-dir dist
+
+      - name: Smoke-test built wheel
+        run: |
+          python -m pip install --no-deps --target .wheel-smoke dist/*.whl
+          PYTHONPATH=.wheel-smoke python -m mcp_assurance.cli --help
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0.20.6
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: mcp-assurance.cdx.json
+          upload-artifact: false
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum * > ../SHA256SUMS.txt
+          cd ..
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: "dist/*"
+
+      - name: Create or update draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          title="MCP Assurance ${RELEASE_TAG}"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/* SHA256SUMS.txt mcp-assurance.cdx.json --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/* SHA256SUMS.txt mcp-assurance.cdx.json \
+              --draft \
+              --verify-tag \
+              --title "$title" \
+              --notes-file CHANGELOG.md
+          fi
