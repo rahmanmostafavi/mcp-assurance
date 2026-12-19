@@ -138,7 +138,10 @@ def test_failed_rescan_clears_previous_assessment(monkeypatch) -> None:
     window.findings = FakeFindings()
     window.details = FakeDetails()
     errors: list[tuple[str, str]] = []
-    monkeypatch.setattr(desktop, "scan_file", lambda _path: (_ for _ in ()).throw(OSError("read failed")))
+    def fail_scan(_path: desktop.Path) -> None:
+        raise OSError("read failed")
+
+    monkeypatch.setattr(desktop, "scan_file", fail_scan)
     monkeypatch.setattr(
         desktop.messagebox,
         "showerror",
