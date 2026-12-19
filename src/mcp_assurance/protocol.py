@@ -444,7 +444,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "MCP-PAGINATION-003",
                                     "List pagination contains a repeated cursor cycle.",
                                 )
-                
+
                 if request_method in {"resources/list", "prompts/list"}:
                     list_field = (
                         "resources" if request_method == "resources/list" else "prompts"
