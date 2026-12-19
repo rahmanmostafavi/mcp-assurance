@@ -556,12 +556,14 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                         f"inputResponses entry {response_key!r} has an invalid "
                                         f"shape for {response_method}.",
                                     )
-                    elif "inputResponses" in params:
+                    elif "inputResponses" in params and (
+                        not _is_mapping(responses) or bool(responses)
+                    ):
                         add_issue(
                             index,
                             "MCP-MRTR-009",
-                            "MRTR retry must not include inputResponses when no inputRequests "
-                            "were supplied.",
+                            "MRTR retry must not include inputResponses entries when no "
+                            "inputRequests were supplied.",
                         )
             if "id" in message:
                 request_id = message["id"]
