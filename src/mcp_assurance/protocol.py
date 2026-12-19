@@ -650,130 +650,134 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
 
-                if is_stateless and isinstance(request_method, str) and _is_mapping(result):
-                    if result.get("resultType") == "input_required":
-                        if request_method not in {"tools/call", "resources/read", "prompts/get"}:
+                if (
+                    is_stateless
+                    and isinstance(request_method, str)
+                    and _is_mapping(result)
+                    and result.get("resultType") == "input_required"
+                ):
+                    if request_method not in {"tools/call", "resources/read", "prompts/get"}:
+                        add_issue(
+                            index,
+                            "MCP-MRTR-001",
+                            "input_required is supported only for tools/call, resources/read, "
+                            "and prompts/get.",
+                        )
+                    input_requests = result.get("inputRequests")
+                    request_state = result.get("requestState")
+                    if "inputRequests" not in result and "requestState" not in result:
+                        add_issue(
+                            index,
+                            "MCP-MRTR-002",
+                            "input_required must include inputRequests or requestState.",
+                        )
+                    request_methods: dict[str, str] = {}
+                    if "inputRequests" in result:
+                        if not _is_mapping(input_requests):
                             add_issue(
                                 index,
-                                "MCP-MRTR-001",
-                                "input_required is supported only for tools/call, resources/read, "
-                                "and prompts/get.",
+                                "MCP-MRTR-003",
+                                "input_required inputRequests must be an object.",
                             )
-                        input_requests = result.get("inputRequests")
-                        request_state = result.get("requestState")
-                        if "inputRequests" not in result and "requestState" not in result:
-                            add_issue(
-                                index,
-                                "MCP-MRTR-002",
-                                "input_required must include inputRequests or requestState.",
+                        else:
+                            client_params = messages[request_index].message.get("params")
+                            client_meta = (
+                                client_params.get("_meta")
+                                if _is_mapping(client_params)
+                                else None
                             )
-                        request_methods: dict[str, str] = {}
-                        if "inputRequests" in result:
-                            if not _is_mapping(input_requests):
-                                add_issue(
-                                    index,
-                                    "MCP-MRTR-003",
-                                    "input_required inputRequests must be an object.",
+                            client_capabilities = (
+                                client_meta.get(
+                                    "io.modelcontextprotocol/clientCapabilities"
                                 )
-                            else:
-                                client_params = messages[request_index].message.get("params")
-                                client_meta = (
-                                    client_params.get("_meta")
-                                    if _is_mapping(client_params)
-                                    else None
-                                )
-                                client_capabilities = (
-                                    client_meta.get(
-                                        "io.modelcontextprotocol/clientCapabilities"
+                                if _is_mapping(client_meta)
+                                else None
+                            )
+                            for request_key, input_request in input_requests.items():
+                                if not isinstance(request_key, str):
+                                    add_issue(
+                                        index,
+                                        "MCP-MRTR-003",
+                                        "inputRequests keys must be strings.",
                                     )
-                                    if _is_mapping(client_meta)
-                                    else None
+                                    continue
+                                if not _valid_mrtr_input_request(input_request):
+                                    add_issue(
+                                        index,
+                                        "MCP-MRTR-004",
+                                        f"inputRequests entry {request_key!r} has an "
+                                        "unsupported method or malformed params.",
+                                    )
+                                    continue
+                                input_method = input_request["method"]
+                                request_methods[request_key] = input_method
+                                capability = {
+                                    "elicitation/create": "elicitation",
+                                    "sampling/createMessage": "sampling",
+                                    "roots/list": "roots",
+                                }[input_method]
+                                capability_supported = (
+                                    _is_mapping(client_capabilities)
+                                    and _is_mapping(client_capabilities.get(capability))
                                 )
-                                for request_key, input_request in input_requests.items():
-                                    if not isinstance(request_key, str):
-                                        add_issue(
-                                            index,
-                                            "MCP-MRTR-003",
-                                            "inputRequests keys must be strings.",
-                                        )
-                                        continue
-                                    if not _valid_mrtr_input_request(input_request):
-                                        add_issue(
-                                            index,
-                                            "MCP-MRTR-004",
-                                            f"inputRequests entry {request_key!r} has an "
-                                            "unsupported method or malformed params.",
-                                        )
-                                        continue
-                                    input_method = input_request["method"]
-                                    request_methods[request_key] = input_method
-                                    capability = {
-                                        "elicitation/create": "elicitation",
-                                        "sampling/createMessage": "sampling",
-                                        "roots/list": "roots",
-                                    }[input_method]
+                                if input_method == "elicitation/create":
+                                    elicitation_params = input_request.get("params")
+                                    mode = (
+                                        elicitation_params.get("mode")
+                                        if _is_mapping(elicitation_params)
+                                        else None
+                                    )
+                                    elicitation_capabilities = (
+                                        client_capabilities.get("elicitation")
+                                        if _is_mapping(client_capabilities)
+                                        else None
+                                    )
+                                    mode_capability = (
+                                        "form" if mode == "form" else "url"
+                                    )
                                     capability_supported = (
-                                        _is_mapping(client_capabilities)
-                                        and _is_mapping(client_capabilities.get(capability))
+                                        _is_mapping(elicitation_capabilities)
+                                        and _is_mapping(
+                                            elicitation_capabilities.get(mode_capability)
+                                        )
                                     )
-                                    if input_method == "elicitation/create":
-                                        elicitation_params = input_request.get("params")
-                                        mode = (
-                                            elicitation_params.get("mode")
-                                            if _is_mapping(elicitation_params)
-                                            else None
-                                        )
-                                        elicitation_capabilities = (
-                                            client_capabilities.get("elicitation")
-                                            if _is_mapping(client_capabilities)
-                                            else None
-                                        )
-                                        mode_capability = (
-                                            "form" if mode == "form" else "url"
-                                        )
-                                        capability_supported = (
-                                            _is_mapping(elicitation_capabilities)
-                                            and _is_mapping(
-                                                elicitation_capabilities.get(mode_capability)
-                                            )
-                                        )
-                                    if not capability_supported:
-                                        add_issue(
-                                            index,
-                                            "MCP-MRTR-005",
-                                            f"inputRequests entry {request_key!r} requires "
-                                            f"client capability {capability}.",
-                                        )
-                        if "requestState" in result and not isinstance(request_state, str):
-                            add_issue(
-                                index,
-                                "MCP-MRTR-002",
-                                "input_required requestState must be a string when present.",
+                                if not capability_supported:
+                                    add_issue(
+                                        index,
+                                        "MCP-MRTR-005",
+                                        f"inputRequests entry {request_key!r} requires "
+                                        f"client capability {capability}.",
+                                    )
+                    if "requestState" in result and not isinstance(request_state, str):
+                        add_issue(
+                            index,
+                            "MCP-MRTR-002",
+                            "input_required requestState must be a string when present.",
+                        )
+                    if not request_methods and "requestState" not in result:
+                        add_issue(
+                            index,
+                            "MCP-MRTR-002",
+                            "input_required must contain at least one valid input request "
+                            "or a requestState string.",
+                        )
+                    original_request = messages[request_index].message
+                    original_params = original_request.get("params")
+                    original_id_value = original_request.get("id")
+                    if (
+                        isinstance(original_request.get("method"), str)
+                        and _is_mapping(original_params)
+                        and _valid_id(original_id_value)
+                    ):
+                        mrtr_pending.append(
+                            (
+                                request_method,
+                                _mrtr_base_params(original_params),
+                                request_state if isinstance(request_state, str) else None,
+                                request_methods,
+                                _id_key(original_id_value),
                             )
-                        if not request_methods and "requestState" not in result:
-                            add_issue(
-                                index,
-                                "MCP-MRTR-002",
-                                "input_required must contain at least one valid input request "
-                                "or a requestState string.",
-                            )
-                        original_request = messages[request_index].message
-                        original_params = original_request.get("params")
-                        original_id_value = original_request.get("id")
-                        if (
-                            isinstance(original_request.get("method"), str)
-                            and _is_mapping(original_params)
-                            and _valid_id(original_id_value)
-                        ):
-                            mrtr_pending.append(
-                                (
-                                    request_method,
-                                    _mrtr_base_params(original_params),
-                                    request_state if isinstance(request_state, str) else None,
-                                    request_methods,
-                                    _id_key(original_id_value),
-                                )
-                            )
+                        )
                 list_methods = {
                     "tools/list",
                     "resources/list",
