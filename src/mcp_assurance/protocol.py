@@ -376,7 +376,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         if (
             item.direction == "client"
             and has_method
-            and method in {
+            and method
+            in {
                 "tools/list",
                 "resources/list",
                 "resources/templates/list",
