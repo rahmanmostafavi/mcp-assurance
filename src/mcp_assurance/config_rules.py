@@ -143,6 +143,7 @@ def _has_risky_docker_access(args: list[str]) -> bool:
                 return True
     return False
 
+
 def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
     """Yield findings without exposing environment values or executing configured commands."""
     for name, server in sorted(document.servers.items()):
