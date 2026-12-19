@@ -917,6 +917,7 @@ def test_resources_read_rejects_malformed_contents(
         ({"contents": []}, "MCP-READ-004"),
         ({"contents": [], "ttlMs": -1, "cacheScope": "private"}, "MCP-READ-004"),
         ({"contents": [], "ttlMs": 0, "cacheScope": "shared"}, "MCP-READ-005"),
+        ({"contents": [], "ttlMs": 0, "cacheScope": []}, "MCP-READ-005"),
     ],
 )
 def test_stateless_resources_read_requires_valid_cache_hints(
@@ -991,6 +992,16 @@ def test_prompts_get_accepts_valid_messages(stateless: bool) -> None:
         (
             {"name": "review"},
             {"messages": [{"role": "user", "content": {"type": "text"}}]},
+            "MCP-PROMPT-GET-004",
+        ),
+        (
+            {"name": "review"},
+            {"messages": [{"role": [], "content": {"type": "text", "text": "x"}}]},
+            "MCP-PROMPT-GET-004",
+        ),
+        (
+            {"name": "review"},
+            {"messages": [{"role": "user", "content": {"type": [], "text": "x"}}]},
             "MCP-PROMPT-GET-004",
         ),
         ({"name": "review"}, {"messages": [], "description": []}, "MCP-PROMPT-GET-005"),
