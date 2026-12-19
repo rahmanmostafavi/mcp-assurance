@@ -128,6 +128,9 @@ uv run ruff format --check .
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md)
+- [Runtime and platform compatibility](docs/COMPATIBILITY.md)
+- [Release readiness checklist](docs/RELEASE_CHECKLIST.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Installation and upgrade](docs/INSTALLATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
