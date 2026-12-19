@@ -483,6 +483,14 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "non-empty identifier fields.",
                                 )
                                 continue
+                            if not isinstance(descriptor_key, str):
+                                add_issue(
+                                    index,
+                                    "MCP-LISTS-002",
+                                    f"Each {list_field} entry must include its required "
+                                    "non-empty identifier fields.",
+                                )
+                                continue
                             if descriptor_key in descriptor_names:
                                 add_issue(
                                     index,
