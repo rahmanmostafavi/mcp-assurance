@@ -198,7 +198,6 @@ def _valid_mrtr_input_request(value: Any) -> bool:
             isinstance(params.get("messages"), list)
             and isinstance(max_tokens, int)
             and not isinstance(max_tokens, bool)
-            and max_tokens > 0
         )
     return False
 
@@ -218,11 +217,17 @@ def _valid_mrtr_input_response(method: str, value: Any) -> bool:
             )
         )
     if method == "sampling/createMessage":
+        content = value.get("content")
+        valid_content = _is_mapping(content) or (
+            isinstance(content, list) and all(_is_mapping(block) for block in content)
+        )
         return (
-            value.get("role") == "assistant"
-            and _is_mapping(value.get("content"))
+            value.get("role") in {"user", "assistant"}
+            and valid_content
             and isinstance(value.get("model"), str)
-            and isinstance(value.get("stopReason"), str)
+            and (
+                "stopReason" not in value or isinstance(value.get("stopReason"), str)
+            )
         )
     if method == "roots/list":
         roots = value.get("roots")
