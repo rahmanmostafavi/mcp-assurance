@@ -23,6 +23,8 @@ For stateless MCP 2026-07-28, it first sends server/discover with per-request pr
 
 Each network request has a timeout bounded to 30 seconds (default 5 seconds). Each response is bounded to 1 MiB by default and cannot be configured above 1 MiB. The probe reports discovered tool names and count, but does not invoke them.
 
+The offline transport test suite covers JSON and SSE response envelopes, exact response-ID matching, malformed and duplicate JSON properties, invalid UTF-8, non-standard JSON constants, unsupported media types and HTTP statuses, response-size limits, SSE comments and multiline data, and the legacy HTTP 202/empty-body notification acknowledgement contract. These fixtures exercise the parser and request handling without contacting external servers.
+
 ## Usage
 
 Unauthenticated endpoint:

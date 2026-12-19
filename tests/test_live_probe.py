@@ -1181,3 +1181,161 @@ def test_post_json_rejects_non_utf8_application_json(monkeypatch, encoding: str)
             timeout=1,
             max_response_bytes=1024,
         )
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "message"),
+    [
+        (200, b"", "HTTP 202"),
+        (202, b"accepted", "empty body"),
+    ],
+)
+def test_post_json_enforces_notification_http_acknowledgement(
+    monkeypatch,
+    status: int,
+    body: bytes,
+    message: str,
+) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        def __init__(self) -> None:
+            self.status = status
+
+        def getheader(self, name, default=None):
+            return default
+
+        def read(self, size=-1):
+            return body
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match=message):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            timeout=1,
+            max_response_bytes=1024,
+            notification=True,
+        )
+
+
+def test_post_json_accepts_empty_http_202_notification_acknowledgement(monkeypatch) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        status = 202
+
+        def getheader(self, name, default=None):
+            return default
+
+        def read(self, size=-1):
+            return b""
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    result = live_probe._post_json(
+        endpoint,
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        timeout=1,
+        max_response_bytes=1024,
+        notification=True,
+    )
+
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    ("status", "content_type", "message"),
+    [
+        (401, "application/json", "HTTP status 401"),
+        (200, "text/plain", "content type"),
+    ],
+)
+def test_post_json_rejects_unsupported_transport_responses(
+    monkeypatch,
+    status: int,
+    content_type: str,
+    message: str,
+) -> None:
+    from mcp_assurance import live_probe
+
+    endpoint = live_probe.AuthorizedEndpoint(
+        "https://mcp.example.com",
+        "mcp.example.com",
+        443,
+        "/mcp",
+        "93.184.216.34",
+    )
+
+    class FakeResponse:
+        def __init__(self) -> None:
+            self.status = status
+
+        def getheader(self, name, default=None):
+            return content_type if name == "Content-Type" else default
+
+        def read(self, size=-1):
+            return b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+    class FakeConnection:
+        def __init__(self, target, timeout):
+            pass
+
+        def request(self, *args, **kwargs):
+            return None
+
+        def getresponse(self):
+            return FakeResponse()
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(live_probe, "_PinnedHTTPSConnection", FakeConnection)
+    with pytest.raises(LiveProbeError, match=message):
+        live_probe._post_json(
+            endpoint,
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            timeout=1,
+            max_response_bytes=1024,
+        )
