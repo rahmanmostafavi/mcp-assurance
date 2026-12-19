@@ -385,7 +385,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         add_issue(
                             index,
                             "MCP-PROMPT-GET-002",
-                            "prompts/get arguments must be an object containing only string values.",
+                            "prompts/get arguments must be an object containing only "
+                            "string values.",
                         )
             if "id" in message:
                 request_id = message["id"]
@@ -832,7 +833,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "Each prompt message must use a user or assistant role and "
                                 "a valid content block.",
                             )
-                        if "description" in result and not isinstance(result.get("description"), str):
+                        if "description" in result and not isinstance(
+                            result.get("description"), str
+                        ):
                             add_issue(
                                 index,
                                 "MCP-PROMPT-GET-005",
