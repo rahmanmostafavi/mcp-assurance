@@ -774,3 +774,16 @@ def test_stateless_tools_list_rejects_negative_cache_ttl() -> None:
 
     assert not result.valid
     assert "MCP-TOOLS-003" in {issue.code for issue in result.issues}
+
+
+def test_independent_list_pages_do_not_share_cursor_cycle_state() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "resources/list",
+            [],
+            pages=[(None, "page-two"), (None, "page-two")],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
