@@ -409,11 +409,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
                 list_methods = {"tools/list", "resources/list", "prompts/list"}
-                if request_method in list_methods:
-                    if _is_mapping(result):
-                        if "nextCursor" in result and not isinstance(
-                            result.get("nextCursor"), str
-                        ):
+                if request_method in list_methods and _is_mapping(result):
+                    if "nextCursor" in result and not isinstance(
+                        result.get("nextCursor"), str
+                    ):
                             add_issue(
                                 index,
                                 "MCP-PAGINATION-001",
