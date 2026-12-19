@@ -802,6 +802,16 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 f"{method} was requested before initialization completed.",
             )
 
+        if (
+            message.get("method") == "notifications/subscriptions/acknowledged"
+            and item.direction != "server"
+        ):
+            add_issue(
+                index,
+                "MCP-SUBSCRIPTIONS-004",
+                "Subscription acknowledgements must be sent by the server.",
+            )
+
         if item.direction == "server" and message.get("method") == (
             "notifications/subscriptions/acknowledged"
         ):
@@ -827,7 +837,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     "MCP-SUBSCRIPTIONS-005",
                     "Subscription acknowledgement must include a valid subscriptionId.",
                 )
-            elif subscription_id_key := _id_key(subscription_id):
+            else:
+                subscription_id_key = _id_key(subscription_id)
                 requested_filter = stateless_subscription_requests.get(subscription_id_key)
                 if requested_filter is None:
                     add_issue(
@@ -885,6 +896,12 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     f"{method_value} must include a valid subscriptionId in params._meta.",
                 )
             if _valid_id(subscription_id):
+                if "id" in message:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-016",
+                        "Subscription stream notifications must not include a JSON-RPC id.",
+                    )
                 subscription_id_key = _id_key(subscription_id)
                 acknowledged_filter = stateless_subscription_acknowledgements.get(
                     subscription_id_key
@@ -944,9 +961,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     "MCP-SUBSCRIPTION-002",
                     "notifications/resources/updated must include a non-empty uri string.",
                 )
-            elif is_stateless:
-                pass
-            elif not any(
+            elif not is_stateless and not any(
                 _resource_uri_matches_subscription(subscription_uri, uri_value)
                 for subscription_uri in active_resource_subscriptions
             ):
