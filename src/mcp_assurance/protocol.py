@@ -1160,7 +1160,6 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "prompts/get description must be a string when present.",
                             )
 
-
                 if request_method == "tools/call":
                     if not _is_mapping(result):
                         add_issue(
