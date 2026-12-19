@@ -2091,6 +2091,7 @@ def test_stateless_subscription_accepts_acknowledged_open_stream_without_final_r
     result = validate_transcript(
         _build_stateless_subscription_transcript(
             {"toolsListChanged": True},
+            events=[("notifications/tools/list_changed", {})],
         )
     )
 
@@ -2171,3 +2172,28 @@ def test_stateless_subscription_requires_valid_request_filter() -> None:
 
     assert not result.valid
     assert "MCP-SUBSCRIPTIONS-003" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_stream_notification_with_jsonrpc_id() -> None:
+    transcript = _build_stateless_subscription_transcript(
+        {"toolsListChanged": True},
+        events=[("notifications/tools/list_changed", {})],
+    )
+    payload = transcript.model_dump(mode="python")
+    payload["messages"][2]["message"]["id"] = 2
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-016" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_resource_acknowledgement_outside_request() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"resourceSubscriptions": ["file:///workspace/a.txt"]},
+            acknowledged_filter={"resourceSubscriptions": ["file:///workspace/b.txt"]},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-009" in {issue.code for issue in result.issues}
