@@ -1,57 +1,56 @@
 # Release Readiness Checklist
 
-This checklist is a release gate for MCP Assurance. It is intentionally conservative: the project is in early development, and a passing checklist is not a security certification.
+This checklist is a release gate for MCP Assurance. A passing checklist is not a security certification.
 
 ## Scope and version
 
-- [ ] Select the release version and confirm it matches `pyproject.toml`.
+- [ ] Select the release version and confirm it matches `pyproject.toml` and the `vX.Y.Z` tag.
 - [ ] Define the release scope; defer incomplete or undocumented features.
-- [ ] Review release notes for accurate capability and limitation statements.
+- [ ] Review release notes for accurate capabilities, limitations, and migration notes.
 - [ ] Confirm supported Python versions and operating systems in the compatibility statement.
-- [ ] Verify the Apache License 2.0 text is present and matches the intended release.
-- [ ] Verify `THIRD_PARTY_NOTICES.md` retains required attributions, including the MIT notice for the adapted VS Code MCP schema subset.
-- [ ] Confirm the README and release metadata describe the Open Core model accurately; do not present planned Enterprise capabilities as implemented.
+- [ ] Verify the Apache License 2.0 text and all third-party notices, including the MIT notice for the adapted VS Code MCP schema subset.
+- [ ] Confirm README and release metadata describe Open Core accurately; planned Enterprise capabilities must not be presented as implemented.
 
 ## Code and quality
 
 - [ ] Review all changes since the previous release, including security-sensitive code.
 - [ ] Run the full test suite on each supported Python/OS combination.
-- [ ] Run `uv run ruff check .` and `uv run ruff format --check .`.
-- [ ] Run `uv run mypy src` and resolve or explicitly document exceptions.
+- [ ] Run `uv run ruff check .`, `uv run ruff format --check .`, and `uv run mypy src`.
 - [ ] Build source and wheel distributions; install the wheel in a clean environment and smoke-test the CLI.
 - [ ] Verify CLI help, representative scanner/protocol/inventory commands, exit codes, and report outputs.
 - [ ] Confirm no secrets, local paths, test-only artifacts, or unintended files are included in distributions.
 
-## Security and protocol assurance
+## Security and supply-chain evidence
 
-- [ ] Review the threat model and security policy for release-relevant changes.
-- [ ] Confirm third-party schema snapshots and copied/adapted materials retain their required provenance and license notices.
 - [ ] Verify dependency vulnerability audit and CodeQL workflows pass.
-- [ ] Review findings and exceptions; automated scans are not proof of security.
+- [ ] Review security findings and exceptions; automated scans are not proof of security.
 - [ ] Verify network-capable probes remain opt-in, allowlist-bound, read-only, and documented.
 - [ ] Confirm reports redact secrets and escape configuration-derived content.
 - [ ] Validate protocol compatibility claims against pinned fixtures and SDK jobs; avoid claiming certification.
+- [ ] Review the generated CycloneDX SBOM and confirm it corresponds to the tagged source.
+- [ ] Verify SHA-256 checksums for every distribution asset.
+- [ ] Verify GitHub build-provenance attestations for the distribution artifacts.
+- [ ] Do not claim signed installers or reproducible builds unless those properties are separately implemented and verified.
 
 ## Documentation and packaging
 
 - [ ] Update `CHANGELOG.md` with user-visible changes, fixes, known limitations, and migration notes.
 - [ ] Update README, installation instructions, roadmap, and compatibility statement as needed.
 - [ ] Ensure installation and upgrade instructions match the actual artifact and release process.
-- [ ] Confirm artifact names, version metadata, and checksums are accurate.
-- [ ] Do not claim signed or reproducible packaging unless implemented and verified.
+- [ ] Confirm artifact names, version metadata, SBOM, checksums, and attestations are accurate.
 
 ## GitHub release procedure
 
 - [ ] Merge only after required PR checks pass and review is complete.
 - [ ] Confirm main-branch CI and security workflows pass after merge.
 - [ ] Create a version tag from the verified main commit.
-- [ ] Publish release notes and artifacts with checksums and installation instructions.
-- [ ] Verify the release page and download artifacts.
+- [ ] Confirm the release workflow completes and creates a draft release.
+- [ ] Review the draft, artifacts, SBOM, checksums, and provenance before manually publishing.
+- [ ] Verify the published release page and perform a clean-install smoke test.
 - [ ] Record the release commit, tag, artifact hashes, and known issues.
 
 ## Post-release
 
-- [ ] Perform a clean-install smoke test using published instructions.
 - [ ] Check that release assets are accessible and correctly versioned.
 - [ ] Monitor issue reports and security disclosures.
 - [ ] Prepare corrective release notes and a patch release if needed.
