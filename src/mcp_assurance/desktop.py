@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 import tkinter as tk
+from collections.abc import Sequence
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -26,6 +29,17 @@ def format_finding_details(finding: Finding) -> str:
         f"Evidence\n{evidence}\n\n"
         f"Remediation\n{finding.remediation}"
     )
+
+
+def _run_smoke_test() -> int:
+    """Check that the packaged Python and Tcl/Tk runtimes can be initialized."""
+    try:
+        tk.Tcl()
+    except tk.TclError as exc:
+        print(f"Desktop runtime check failed: {exc}", file=sys.stderr)
+        return 1
+    print("MCP Assurance desktop runtime OK")
+    return 0
 
 
 class AssuranceWindow:
@@ -201,12 +215,23 @@ class AssuranceWindow:
         self.status_label.configure(text=f"Report saved: {destination.name}")
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     """Launch the MCP Assurance desktop application."""
+    parser = argparse.ArgumentParser(description="MCP Assurance desktop application")
+    parser.add_argument(
+        "--smoke-test",
+        action="store_true",
+        help="verify the packaged Python and Tcl/Tk runtimes, then exit",
+    )
+    args = parser.parse_args(argv)
+    if args.smoke_test:
+        return _run_smoke_test()
+
     root = tk.Tk()
     AssuranceWindow(root)
     root.mainloop()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

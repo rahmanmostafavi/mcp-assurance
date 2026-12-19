@@ -100,7 +100,7 @@ A first local desktop interface is available on Windows through Python's built-i
 uv run mcp-assurance-desktop
 ```
 
-Open a JSON/JSONC configuration, run the static assessment, inspect evidence and remediation, and export JSON, SARIF, or HTML. The desktop preview performs no network requests and does not launch configured MCP commands. It is not yet a packaged Windows executable; see [Installation and upgrade](docs/INSTALLATION.md).
+Open a JSON/JSONC configuration, run the static assessment, inspect evidence and remediation, and export JSON, SARIF, or HTML. The desktop preview performs no network requests and does not launch configured MCP commands. A Windows one-file executable is built and smoke-tested by the [Windows desktop build workflow](.github/workflows/windows-desktop.yml). The workflow artifact is an unsigned development preview, not an installer or stable release; see [Installation and upgrade](docs/INSTALLATION.md).
 
 ## Project goals
 
