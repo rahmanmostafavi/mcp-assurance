@@ -1183,7 +1183,6 @@ def test_post_json_rejects_non_utf8_application_json(monkeypatch, encoding: str)
         )
 
 
-
 @pytest.mark.parametrize(
     ("status", "body", "message"),
     [
