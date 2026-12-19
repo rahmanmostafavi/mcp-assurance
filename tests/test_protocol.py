@@ -1765,7 +1765,6 @@ def test_tools_call_requires_completed_legacy_lifecycle() -> None:
     assert "MCP-LIFECYCLE-001" in {issue.code for issue in result.issues}
 
 
-
 def _build_resource_subscription_transcript(
     exchanges: list[tuple[str, dict[str, object], dict[str, object] | None]] | None = None,
     notifications: list[dict[str, object]] | None = None,
