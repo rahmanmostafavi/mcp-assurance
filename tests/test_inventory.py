@@ -120,7 +120,10 @@ def test_diff_identifies_output_schema_change() -> None:
                         "type": "object",
                         "properties": {"query": {"type": "string"}},
                     },
-                    "output_schema": {"type": "object", "properties": {"id": {"type": "string"}}},
+                    "output_schema": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}},
+                    },
                 }
             ]
         )
@@ -231,7 +234,13 @@ def test_inventory_loaders_reject_excessive_json_nesting(
     loader,
 ) -> None:
     path = tmp_path / "deeply-nested.json"
-    content = '{"schema_version": 1, "servers": [], "nested": ' + ("[" * 1200) + "0" + ("]" * 1200) + "}"
+    content = (
+        '{"schema_version": 1, "servers": [], "nested": '
+        + ("[" * 1200)
+        + "0"
+        + ("]" * 1200)
+        + "}"
+    )
     path.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid inventory"):
         loader(path)
