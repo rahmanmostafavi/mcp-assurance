@@ -1399,3 +1399,88 @@ def test_stateless_mrtr_is_rejected_for_unsupported_request_method() -> None:
 
     assert not result.valid
     assert "MCP-MRTR-001" in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("method", "params"),
+    [
+        ("tools/call", {"name": "lookup", "arguments": {"query": "metro"}}),
+        ("resources/read", {"uri": "file:///workspace/notes.txt"}),
+        ("prompts/get", {"name": "review"}),
+    ],
+)
+def test_stateless_mrtr_is_supported_for_each_interactive_method(
+    method: str,
+    params: dict[str, object],
+) -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            initial_method=method,
+            initial_params=params,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_supports_request_state_without_input_requests() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "requestState": "opaque-state-only",
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "requestState": "opaque-state-only",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_rejects_retry_with_changed_original_parameters() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "different"},
+                "inputResponses": {"confirm": {"action": "accept"}},
+                "requestState": "opaque-state",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-MRTR-006" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_rejects_unrecognized_result_type_without_crashing() -> None:
+    transcript = _build_mrtr_transcript(
+        input_required={"resultType": [], "requestState": "opaque-state"}
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-STATELESS-007" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_checks_elicitation_mode_capability() -> None:
+    transcript = _build_mrtr_transcript()
+    payload = transcript.model_dump()
+    request_meta = payload["messages"][0]["message"]["params"]["_meta"]
+    request_meta["io.modelcontextprotocol/clientCapabilities"]["elicitation"] = {
+        "url": {}
+    }
+
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-MRTR-005" in {issue.code for issue in result.issues}
