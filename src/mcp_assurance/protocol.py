@@ -509,7 +509,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     add_issue(
                         index,
                         "MCP-SUBSCRIPTIONS-001",
-                        "subscriptions/listen is supported only in the 2026-07-28 " 
+                        "subscriptions/listen is supported only in the 2026-07-28 "
                         "stateless profile.",
                     )
                 params_value = message.get("params")
@@ -525,7 +525,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTIONS-003",
-                            "subscriptions/listen notifications must be a valid " 
+                            "subscriptions/listen notifications must be a valid "
                             "subscription filter.",
                         )
                     request_id_value = message.get("id")
@@ -864,7 +864,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     add_issue(
                         index,
                         "MCP-SUBSCRIPTIONS-009",
-                        "Acknowledged notification filters must be a subset of " 
+                        "Acknowledged notification filters must be a subset of "
                         "the requested filter.",
                     )
                 else:
@@ -1037,7 +1037,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTIONS-015",
-                            "A subscriptions/listen stream ended without a preceding " 
+                            "A subscriptions/listen stream ended without a preceding "
                             "acknowledgement.",
                         )
 
@@ -1661,7 +1661,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 add_issue(
                     request_index,
                     "MCP-SUBSCRIPTIONS-015",
-                    "An open subscriptions/listen stream ended without a " 
+                    "An open subscriptions/listen stream ended without a "
                     "preceding acknowledgement.",
                 )
             continue
