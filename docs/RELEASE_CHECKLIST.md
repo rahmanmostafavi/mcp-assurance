@@ -8,7 +8,9 @@ This checklist is a release gate for MCP Assurance. It is intentionally conserva
 - [ ] Define the release scope; defer incomplete or undocumented features.
 - [ ] Review release notes for accurate capability and limitation statements.
 - [ ] Confirm supported Python versions and operating systems in the compatibility statement.
-- [ ] Complete the license decision before publishing artifacts for redistribution. Until then, do not imply that the project is available for reuse.
+- [ ] Verify the Apache License 2.0 text is present and matches the intended release.
+- [ ] Verify `THIRD_PARTY_NOTICES.md` retains required attributions, including the MIT notice for the adapted VS Code MCP schema subset.
+- [ ] Confirm the README and release metadata describe the Open Core model accurately; do not present planned Enterprise capabilities as implemented.
 
 ## Code and quality
 
@@ -23,6 +25,7 @@ This checklist is a release gate for MCP Assurance. It is intentionally conserva
 ## Security and protocol assurance
 
 - [ ] Review the threat model and security policy for release-relevant changes.
+- [ ] Confirm third-party schema snapshots and copied/adapted materials retain their required provenance and license notices.
 - [ ] Verify dependency vulnerability audit and CodeQL workflows pass.
 - [ ] Review findings and exceptions; automated scans are not proof of security.
 - [ ] Verify network-capable probes remain opt-in, allowlist-bound, read-only, and documented.
