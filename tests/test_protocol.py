@@ -523,3 +523,267 @@ def test_tools_list_accepts_valid_optional_descriptor_metadata() -> None:
 
     assert result.valid
     assert result.issues == ()
+
+
+def _build_list_transcript(
+    method: str,
+    entries: list[dict[str, object]],
+    *,
+    stateless: bool = False,
+    pages: list[tuple[object | None, object | None]] | None = None,
+    cache_ttl: object = 0,
+    cache_scope: object = "private",
+) -> ProtocolTranscript:
+    field = {
+        "tools/list": "tools",
+        "resources/list": "resources",
+        "prompts/list": "prompts",
+    }[method]
+    messages: list[dict[str, object]] = []
+    if not stateless:
+        messages.extend(
+            [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/initialized",
+                    },
+                },
+            ]
+        )
+
+    request_pages = pages if pages is not None else [(None, None)]
+    for page_index, (cursor, next_cursor) in enumerate(request_pages, start=2):
+        params: dict[str, object] = {}
+        if stateless:
+            params["_meta"] = {
+                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientCapabilities": {},
+            }
+        if cursor is not None:
+            params["cursor"] = cursor
+        request: dict[str, object] = {
+            "jsonrpc": "2.0",
+            "id": page_index,
+            "method": method,
+        }
+        if params:
+            request["params"] = params
+        result: dict[str, object] = {field: entries}
+        if stateless:
+            result.update(
+                {
+                    "resultType": "complete",
+                    "ttlMs": cache_ttl,
+                    "cacheScope": cache_scope,
+                }
+            )
+        if next_cursor is not None:
+            result["nextCursor"] = next_cursor
+        messages.extend(
+            [
+                {"direction": "client", "message": request},
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": page_index,
+                        "result": result,
+                    },
+                },
+            ]
+        )
+    return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
+
+
+@pytest.mark.parametrize(
+    ("method", "entries"),
+    [
+        (
+            "resources/list",
+            [
+                {
+                    "uri": "file:///workspace/README.md",
+                    "name": "README",
+                    "description": "Project overview",
+                    "mimeType": "text/markdown",
+                    "annotations": {"priority": 0.8},
+                    "size": 128,
+                }
+            ],
+        ),
+        (
+            "prompts/list",
+            [
+                {
+                    "name": "review",
+                    "title": "Code review",
+                    "description": "Review source code",
+                    "arguments": [{"name": "code", "description": "Source text", "required": True}],
+                }
+            ],
+        ),
+    ],
+)
+@pytest.mark.parametrize("stateless", [False, True])
+def test_resource_and_prompt_list_accept_valid_descriptors(
+    method: str,
+    entries: list[dict[str, object]],
+    stateless: bool,
+) -> None:
+    result = validate_transcript(_build_list_transcript(method, entries, stateless=stateless))
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("method", "entries", "expected_code"),
+    [
+        (
+            "resources/list",
+            [
+                {"uri": "file:///same", "name": "first"},
+                {"uri": "file:///same", "name": "second"},
+            ],
+            "MCP-LISTS-003",
+        ),
+        ("resources/list", [{"uri": "", "name": "empty"}], "MCP-LISTS-002"),
+        (
+            "resources/list",
+            [{"uri": "file:///bad", "name": "bad", "annotations": []}],
+            "MCP-LISTS-004",
+        ),
+        (
+            "prompts/list",
+            [{"name": "review"}, {"name": "review"}],
+            "MCP-LISTS-003",
+        ),
+        (
+            "prompts/list",
+            [{"name": "review", "arguments": [{"name": "code", "required": "yes"}]}],
+            "MCP-LISTS-004",
+        ),
+        ("prompts/list", [{"name": " "}], "MCP-LISTS-002"),
+    ],
+)
+def test_resource_and_prompt_list_reject_malformed_descriptors(
+    method: str,
+    entries: list[dict[str, object]],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(_build_list_transcript(method, entries))
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("method", "stateless", "pages", "expected_code"),
+    [
+        (
+            "resources/list",
+            False,
+            [(17, None)],
+            "MCP-PAGINATION-002",
+        ),
+        (
+            "prompts/list",
+            False,
+            [(None, 42)],
+            "MCP-PAGINATION-001",
+        ),
+        (
+            "resources/list",
+            False,
+            [("cursor-a", "cursor-b"), ("cursor-b", "cursor-a")],
+            "MCP-PAGINATION-003",
+        ),
+    ],
+)
+def test_list_pagination_rejects_invalid_or_repeating_cursors(
+    method: str,
+    stateless: bool,
+    pages: list[tuple[object | None, object | None]],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_list_transcript(method, [], stateless=stateless, pages=pages)
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_stateless_resource_and_prompt_lists_require_safe_cache_hints() -> None:
+    for method in ("resources/list", "prompts/list"):
+        result = validate_transcript(
+            _build_list_transcript(
+                method,
+                [],
+                stateless=True,
+                cache_ttl=-1,
+                cache_scope="shared",
+            )
+        )
+
+        codes = {issue.code for issue in result.issues}
+        assert not result.valid
+        assert {"MCP-LISTS-005", "MCP-LISTS-006"} <= codes
+
+
+def test_tools_list_pagination_rejects_cursor_cycles() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "tools/list",
+            [{"name": "lookup", "inputSchema": {"type": "object"}}],
+            pages=[("cursor-a", "cursor-b"), ("cursor-b", "cursor-a")],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-PAGINATION-003" in {issue.code for issue in result.issues}
+
+
+def test_stateless_tools_list_rejects_negative_cache_ttl() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "tools/list",
+            [{"name": "lookup", "inputSchema": {"type": "object"}}],
+            stateless=True,
+            cache_ttl=-1,
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-TOOLS-003" in {issue.code for issue in result.issues}
+
+
+def test_independent_list_pages_do_not_share_cursor_cycle_state() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "resources/list",
+            [],
+            pages=[(None, "page-two"), (None, "page-two")],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
