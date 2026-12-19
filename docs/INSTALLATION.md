@@ -82,3 +82,8 @@ For a locally installed wheel, install the newer wheel with `uv pip install --up
 - Release artifacts are not yet a signed installer or a reproducibly built package. Build provenance attestations are not the same as a cryptographic signature on the wheel.
 - `uv.lock` pins the resolved runtime and development dependency graph, including package artifact hashes. Build-system dependency isolation and byte-for-byte reproducible build outputs are not separately established, so reproducible builds are not claimed.
 - Official PyPI publishing and a stable package installation channel remain future release tasks.
+
+
+## Packaging roadmap
+
+The staged proposal for package-level signing and reproducible builds is documented in [Signed and Reproducible Packaging Plan](SIGNED_REPRODUCIBLE_PACKAGING.md). It is a plan only; signing and byte-for-byte reproducibility are not yet implemented or claimed.
