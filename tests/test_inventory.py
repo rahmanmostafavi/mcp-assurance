@@ -223,3 +223,15 @@ def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
     )
     with pytest.raises(ValueError, match="size limit"):
         loader(path)
+
+
+@pytest.mark.parametrize("loader", [load_manifest, load_snapshot])
+def test_inventory_loaders_reject_excessive_json_nesting(
+    tmp_path: Path,
+    loader,
+) -> None:
+    path = tmp_path / "deeply-nested.json"
+    content = '{"schema_version": 1, "servers": [], "nested": ' + ("[" * 1200) + "0" + ("]" * 1200) + "}"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid inventory"):
+        loader(path)
