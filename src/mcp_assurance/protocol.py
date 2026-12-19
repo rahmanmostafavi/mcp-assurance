@@ -137,6 +137,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
     pending: dict[tuple[str, tuple[str, str | int | float]], int] = {}
     matched_requests: dict[int, int] = {}
     checks_run = 0
+    pagination_edges: dict[str, dict[str, str]] = {}
 
     def add_issue(index: int, code: str, message: str) -> None:
         issues.append(ProtocolIssue(message_index=index, code=code, message=message))
@@ -297,6 +298,24 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             params = message.get("params")
             if "params" in message and not isinstance(params, (dict, list)):
                 add_issue(index, "JSONRPC-004", "Request params must be an object or array.")
+            if (
+                item.direction == "client"
+                and method in {"tools/list", "resources/list", "prompts/list"}
+            ):
+                if "params" in message and not _is_mapping(params):
+                    add_issue(
+                        index,
+                        "MCP-PAGINATION-002",
+                        "List requests must use object params when params are present.",
+                    )
+                elif _is_mapping(params) and "cursor" in params and not isinstance(
+                    params.get("cursor"), str
+                ):
+                    add_issue(
+                        index,
+                        "MCP-PAGINATION-002",
+                        "List request cursor must be a string when present.",
+                    )
             if "id" in message:
                 request_id = message["id"]
                 if not _valid_id(request_id):
@@ -389,6 +408,202 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             if request_index is not None:
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
+                list_methods = {"tools/list", "resources/list", "prompts/list"}
+                if request_method in list_methods:
+                    if _is_mapping(result):
+                        if "nextCursor" in result and not isinstance(
+                            result.get("nextCursor"), str
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-PAGINATION-001",
+                                "List result nextCursor must be a string when present.",
+                            )
+                        request_params = messages[request_index].message.get("params")
+                        request_cursor = (
+                            request_params.get("cursor")
+                            if _is_mapping(request_params)
+                            else None
+                        )
+                        next_cursor = result.get("nextCursor")
+                        if isinstance(request_cursor, str) and isinstance(next_cursor, str):
+                            transitions = pagination_edges.setdefault(request_method, {})
+                            transitions[request_cursor] = next_cursor
+                            visited: set[str] = set()
+                            current_cursor = request_cursor
+                            cursor_cycle = False
+                            while current_cursor in transitions:
+                                if current_cursor in visited:
+                                    cursor_cycle = True
+                                    break
+                                visited.add(current_cursor)
+                                current_cursor = transitions[current_cursor]
+                            if cursor_cycle:
+                                add_issue(
+                                    index,
+                                    "MCP-PAGINATION-003",
+                                    "List pagination contains a repeated cursor cycle.",
+                                )
+                    elif request_method in {"resources/list", "prompts/list"}:
+                        add_issue(
+                            index,
+                            "MCP-LISTS-001",
+                            f"{request_method} result must be an object.",
+                        )
+
+                if request_method in {"resources/list", "prompts/list"}:
+                    list_field = (
+                        "resources" if request_method == "resources/list" else "prompts"
+                    )
+                    if not _is_mapping(result) or not isinstance(
+                        result.get(list_field), list
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-LISTS-001",
+                            f"{request_method} result must contain a {list_field} array.",
+                        )
+                    else:
+                        descriptors = result[list_field]
+                        descriptor_names: set[str] = set()
+                        for descriptor in descriptors:
+                            if request_method == "resources/list":
+                                valid_descriptor = (
+                                    _is_mapping(descriptor)
+                                    and isinstance(descriptor.get("uri"), str)
+                                    and bool(descriptor.get("uri", "").strip())
+                                    and isinstance(descriptor.get("name"), str)
+                                    and bool(descriptor.get("name", "").strip())
+                                )
+                                descriptor_key = (
+                                    descriptor.get("uri") if _is_mapping(descriptor) else None
+                                )
+                            else:
+                                valid_descriptor = (
+                                    _is_mapping(descriptor)
+                                    and isinstance(descriptor.get("name"), str)
+                                    and bool(descriptor.get("name", "").strip())
+                                )
+                                descriptor_key = (
+                                    descriptor.get("name") if _is_mapping(descriptor) else None
+                                )
+                            if not valid_descriptor:
+                                add_issue(
+                                    index,
+                                    "MCP-LISTS-002",
+                                    f"Each {list_field} entry must include its required "
+                                    "non-empty identifier fields.",
+                                )
+                                continue
+                            if descriptor_key in descriptor_names:
+                                add_issue(
+                                    index,
+                                    "MCP-LISTS-003",
+                                    f"{list_field} contains duplicate identifiers.",
+                                )
+                            descriptor_names.add(descriptor_key)
+                            if request_method == "resources/list":
+                                invalid_metadata = (
+                                    (
+                                        "title" in descriptor
+                                        and not isinstance(descriptor.get("title"), str)
+                                    )
+                                    or (
+                                        "description" in descriptor
+                                        and not isinstance(
+                                            descriptor.get("description"), str
+                                        )
+                                    )
+                                    or (
+                                        "mimeType" in descriptor
+                                        and not isinstance(descriptor.get("mimeType"), str)
+                                    )
+                                    or (
+                                        "annotations" in descriptor
+                                        and not _is_mapping(descriptor.get("annotations"))
+                                    )
+                                    or (
+                                        "size" in descriptor
+                                        and (
+                                            isinstance(descriptor.get("size"), bool)
+                                            or not isinstance(descriptor.get("size"), int)
+                                            or descriptor.get("size", -1) < 0
+                                        )
+                                    )
+                                )
+                            else:
+                                arguments = descriptor.get("arguments")
+                                invalid_arguments = (
+                                    "arguments" in descriptor
+                                    and not isinstance(arguments, list)
+                                )
+                                if isinstance(arguments, list):
+                                    argument_names: set[str] = set()
+                                    for argument in arguments:
+                                        if (
+                                            not _is_mapping(argument)
+                                            or not isinstance(argument.get("name"), str)
+                                            or not argument.get("name", "").strip()
+                                            or (
+                                                "description" in argument
+                                                and not isinstance(
+                                                    argument.get("description"), str
+                                                )
+                                            )
+                                            or (
+                                                "required" in argument
+                                                and not isinstance(
+                                                    argument.get("required"), bool
+                                                )
+                                            )
+                                        ):
+                                            invalid_arguments = True
+                                            continue
+                                        argument_name = argument["name"]
+                                        if argument_name in argument_names:
+                                            invalid_arguments = True
+                                        argument_names.add(argument_name)
+                                invalid_metadata = (
+                                    (
+                                        "title" in descriptor
+                                        and not isinstance(descriptor.get("title"), str)
+                                    )
+                                    or (
+                                        "description" in descriptor
+                                        and not isinstance(
+                                            descriptor.get("description"), str
+                                        )
+                                    )
+                                    or invalid_arguments
+                                )
+                            if invalid_metadata:
+                                add_issue(
+                                    index,
+                                    "MCP-LISTS-004",
+                                    f"{list_field} entry contains malformed optional metadata.",
+                                )
+
+                    if is_stateless and _is_mapping(result):
+                        ttl_ms = result.get("ttlMs")
+                        if (
+                            isinstance(ttl_ms, bool)
+                            or not isinstance(ttl_ms, int)
+                            or ttl_ms < 0
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-LISTS-005",
+                                f"2026-07-28 {request_method} result must include a "
+                                "non-negative integer ttlMs.",
+                            )
+                        if result.get("cacheScope") not in {"public", "private"}:
+                            add_issue(
+                                index,
+                                "MCP-LISTS-006",
+                                f"2026-07-28 {request_method} result must include "
+                                "cacheScope public or private.",
+                            )
+
                 if request_method == "server/discover" and is_stateless:
                     if not _is_mapping(result):
                         add_issue(
@@ -511,8 +726,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 )
 
                     if is_stateless and _is_mapping(result):
-                        if not isinstance(result.get("ttlMs"), int) or isinstance(
-                            result.get("ttlMs"), bool
+                        if (
+                            isinstance(result.get("ttlMs"), bool)
+                            or not isinstance(result.get("ttlMs"), int)
+                            or result.get("ttlMs", -1) < 0
                         ):
                             add_issue(
                                 index,
