@@ -854,7 +854,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "MCP-SUBSCRIPTIONS-007",
                         "Subscription received more than one acknowledgement.",
                     )
-                elif not _valid_subscription_filter(notification_filter):
+                elif (
+                    not _is_mapping(notification_filter)
+                    or not _valid_subscription_filter(notification_filter)
+                ):
                     add_issue(
                         index,
                         "MCP-SUBSCRIPTIONS-008",
@@ -1007,7 +1010,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
 
                 if request_method == "subscriptions/listen":
                     request_id_value = request_message.get("id")
-                    subscription_id_key = (
+                    result_subscription_id_key = (
                         _id_key(request_id_value) if _valid_id(request_id_value) else None
                     )
                     result_metadata = result.get("_meta") if _is_mapping(result) else None
@@ -1023,7 +1026,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "subscriptions/listen is supported only in the 2026-07-28 "
                             "stateless profile.",
                         )
-                    if subscription_id_key is None or result_subscription_id != request_id_value:
+                    if (
+                        result_subscription_id_key is None
+                        or result_subscription_id != request_id_value
+                    ):
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTIONS-014",
@@ -1031,8 +1037,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "in _meta.subscriptionId.",
                         )
                     if (
-                        subscription_id_key is not None
-                        and subscription_id_key not in stateless_subscription_acknowledgements
+                        result_subscription_id_key is not None
+                        and result_subscription_id_key
+                        not in stateless_subscription_acknowledgements
                     ):
                         add_issue(
                             index,
