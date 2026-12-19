@@ -209,11 +209,7 @@ def _valid_mrtr_input_response(method: str, value: Any) -> bool:
         return (
             isinstance(action, str)
             and action in {"accept", "decline", "cancel"}
-            and (
-                action != "accept"
-                or "content" not in value
-                or _is_mapping(value.get("content"))
-            )
+            and (action != "accept" or "content" not in value or _is_mapping(value.get("content")))
         )
     if method == "sampling/createMessage":
         content = value.get("content")
@@ -225,9 +221,7 @@ def _valid_mrtr_input_response(method: str, value: Any) -> bool:
             and value.get("role") in {"user", "assistant"}
             and valid_content
             and isinstance(value.get("model"), str)
-            and (
-                "stopReason" not in value or isinstance(value.get("stopReason"), str)
-            )
+            and ("stopReason" not in value or isinstance(value.get("stopReason"), str))
         )
     if method == "roots/list":
         roots = value.get("roots")
@@ -495,9 +489,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     ]
                 if len(candidates) > 1 and _is_mapping(params.get("inputResponses")):
                     response_keys = set(params["inputResponses"])
-                    candidates = [
-                        entry for entry in candidates if set(entry[3]) == response_keys
-                    ]
+                    candidates = [entry for entry in candidates if set(entry[3]) == response_keys]
                 if len(candidates) != 1:
                     add_issue(
                         index,
@@ -698,14 +690,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         else:
                             client_params = messages[request_index].message.get("params")
                             client_meta = (
-                                client_params.get("_meta")
-                                if _is_mapping(client_params)
-                                else None
+                                client_params.get("_meta") if _is_mapping(client_params) else None
                             )
                             client_capabilities = (
-                                client_meta.get(
-                                    "io.modelcontextprotocol/clientCapabilities"
-                                )
+                                client_meta.get("io.modelcontextprotocol/clientCapabilities")
                                 if _is_mapping(client_meta)
                                 else None
                             )
@@ -732,10 +720,9 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "sampling/createMessage": "sampling",
                                     "roots/list": "roots",
                                 }[input_method]
-                                capability_supported = (
-                                    _is_mapping(client_capabilities)
-                                    and _is_mapping(client_capabilities.get(capability))
-                                )
+                                capability_supported = _is_mapping(
+                                    client_capabilities
+                                ) and _is_mapping(client_capabilities.get(capability))
                                 if input_method == "elicitation/create":
                                     elicitation_params = input_request.get("params")
                                     mode = (
@@ -748,15 +735,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                         if _is_mapping(client_capabilities)
                                         else None
                                     )
-                                    mode_capability = (
-                                        "form" if mode == "form" else "url"
-                                    )
-                                    capability_supported = (
-                                        _is_mapping(elicitation_capabilities)
-                                        and _is_mapping(
-                                            elicitation_capabilities.get(mode_capability)
-                                        )
-                                    )
+                                    mode_capability = "form" if mode == "form" else "url"
+                                    capability_supported = _is_mapping(
+                                        elicitation_capabilities
+                                    ) and _is_mapping(elicitation_capabilities.get(mode_capability))
                                 if not capability_supported:
                                     add_issue(
                                         index,
