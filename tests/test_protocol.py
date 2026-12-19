@@ -1869,6 +1869,18 @@ def test_resource_subscription_accepts_hierarchical_subresource_updates() -> Non
     assert result.issues == ()
 
 
+def test_resource_subscription_handles_malformed_uri_without_crashing() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[("resources/subscribe", {"uri": "http://[invalid"}, {})],
+            notifications=[{"uri": "file:///workspace/a.txt"}],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTION-008" in {issue.code for issue in result.issues}
+
+
 def test_resource_subscription_rejects_update_without_active_subscription() -> None:
     result = validate_transcript(
         _build_resource_subscription_transcript(
