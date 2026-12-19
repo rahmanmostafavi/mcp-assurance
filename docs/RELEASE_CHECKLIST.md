@@ -16,6 +16,7 @@ This checklist is a release gate for MCP Assurance. A passing checklist is not a
 - [ ] Review all changes since the previous release, including security-sensitive code.
 - [ ] Run the full test suite on each supported Python/OS combination.
 - [ ] Run `uv run ruff check .`, `uv run ruff format --check .`, and `uv run mypy src`.
+- [ ] Verify `uv lock --check` passes and install dependencies with `uv sync --locked --all-groups`.
 - [ ] Build source and wheel distributions; install the wheel in a clean environment and smoke-test the CLI.
 - [ ] Verify CLI help, representative scanner/protocol/inventory commands, exit codes, and report outputs.
 - [ ] Confirm no secrets, local paths, test-only artifacts, or unintended files are included in distributions.

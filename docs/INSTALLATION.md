@@ -21,7 +21,7 @@ Clone the repository and enter its directory:
 
 Synchronize the project environment, including development tools:
 
-    uv sync --all-groups
+    uv sync --locked --all-groups
 
 Run the CLI:
 
@@ -71,7 +71,7 @@ The checksum file detects accidental corruption; it does not independently prove
 For a source checkout, fetch the desired reviewed revision and synchronize dependencies:
 
     git pull --ff-only
-    uv sync --all-groups
+    uv sync --locked --all-groups
 
 For a locally installed wheel, install the newer wheel with `uv pip install --upgrade` in the same isolated environment. To uninstall, remove the isolated environment directory created for the wheel.
 
@@ -80,5 +80,5 @@ For a locally installed wheel, install the newer wheel with `uv pip install --up
 - MCP Assurance is an assessment toolkit, not a security certification product.
 - A successful scan, protocol validation, CI run, or dependency audit does not prove that an MCP deployment is secure.
 - Release artifacts are not yet a signed installer or a reproducibly built package. Build provenance attestations are not the same as a cryptographic signature on the wheel.
-- Dependency resolution is not yet pinned by a committed `uv.lock`; byte-for-byte reproducible builds are therefore not claimed.
+- `uv.lock` pins the resolved runtime and development dependency graph, including package artifact hashes. Build-system dependency isolation and byte-for-byte reproducible build outputs are not separately established, so reproducible builds are not claimed.
 - Official PyPI publishing and a stable package installation channel remain future release tasks.
