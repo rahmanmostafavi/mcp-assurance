@@ -61,7 +61,7 @@ jobs:
       - name: Smoke-test bundled Python and Tcl runtime
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath ".\\dist\\MCP-Assurance.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          $process = Start-Process -FilePath (Join-Path $PWD "dist\MCP-Assurance.exe") -ArgumentList "--smoke-test" -Wait -PassThru
           if ($process.ExitCode -ne 0) {
             throw "Packaged desktop runtime smoke test failed with exit code $($process.ExitCode)"
           }
