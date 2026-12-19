@@ -33,6 +33,7 @@ This checklist is a release gate for MCP Assurance. A passing checklist is not a
 - [ ] Verify GitHub build-provenance attestations for the distribution artifacts.
 - [ ] Verify all GitHub Actions references are pinned to reviewed full commit SHAs, with version comments kept current.
 - [ ] Do not claim signed installers or reproducible builds unless those properties are separately implemented and verified.
+- [ ] Follow the [Signed and Reproducible Packaging Plan](SIGNED_REPRODUCIBLE_PACKAGING.md); confirm each acceptance gate with evidence before updating product claims.
 
 ## Documentation and packaging
 
