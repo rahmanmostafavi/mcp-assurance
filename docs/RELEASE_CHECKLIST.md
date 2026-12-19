@@ -51,6 +51,19 @@ This checklist is a release gate for MCP Assurance. A passing checklist is not a
 - [ ] Verify the published release page and perform a clean-install smoke test.
 - [ ] Record the release commit, tag, artifact hashes, and known issues.
 
+## Verifying artifact provenance
+
+After downloading a distribution artifact (for example, the wheel) and authenticating with GitHub CLI, verify its provenance against this repository and the release workflow. Replace the filename and tag with the actual values:
+
+```sh
+gh attestation verify dist/mcp_assurance-<version>-py3-none-any.whl \
+  --repo rahmanmostafavi/mcp-assurance \
+  --signer-workflow rahmanmostafavi/mcp-assurance/.github/workflows/release.yml \
+  --source-ref refs/tags/v<version>
+```
+
+The command checks the artifact's associated attestation, signer identity, and source reference. Treat successful verification as build-origin evidence—not as a guarantee that the software is secure. See the [GitHub CLI attestation verification manual](https://cli.github.com/manual/gh_attestation_verify) for flags and details.
+
 ## Post-release
 
 - [ ] Check that release assets are accessible and correctly versioned.
