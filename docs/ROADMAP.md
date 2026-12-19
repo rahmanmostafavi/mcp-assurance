@@ -60,6 +60,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Validate list cursor types and detect repeated pagination cursor cycles
 - [x] Validate stateless resource/prompt list cache hints and non-negative TTL
 - [x] Validate stateless Multi Round-Trip Requests for `tools/call`, `resources/read`, and `prompts/get` in offline transcripts
+- [x] Validate stateless `subscriptions/listen` filters, acknowledgements, and notification correlation in offline transcripts
 - [ ] Add broader transport fixtures and protocol test report summaries
 
 ## 0.5 — CI policy and reporting

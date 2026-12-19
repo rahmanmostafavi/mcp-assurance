@@ -157,6 +157,37 @@ def _resource_uri_matches_subscription(subscription_uri: str, updated_uri: str) 
     return bool(parent_path) and updated.path.startswith(f"{parent_path}/")
 
 
+def _valid_subscription_filter(value: Any) -> bool:
+    if not _is_mapping(value):
+        return False
+    for field in ("toolsListChanged", "promptsListChanged", "resourcesListChanged"):
+        if field in value and not isinstance(value.get(field), bool):
+            return False
+    if "resourceSubscriptions" in value:
+        resources = value.get("resourceSubscriptions")
+        if (
+            not isinstance(resources, list)
+            or any(not isinstance(uri, str) or not uri.strip() for uri in resources)
+            or len(resources) != len(set(resources))
+        ):
+            return False
+    return True
+
+
+def _subscription_filter_is_subset(
+    requested: Mapping[str, Any],
+    acknowledged: Mapping[str, Any],
+) -> bool:
+    for field in ("toolsListChanged", "promptsListChanged", "resourcesListChanged"):
+        if acknowledged.get(field) is True and requested.get(field) is not True:
+            return False
+    requested_resources = requested.get("resourceSubscriptions", [])
+    acknowledged_resources = acknowledged.get("resourceSubscriptions", [])
+    if not isinstance(requested_resources, list) or not isinstance(acknowledged_resources, list):
+        return False
+    return all(uri in requested_resources for uri in acknowledged_resources)
+
+
 def _valid_resource_content(value: Any) -> bool:
     if not _is_mapping(value):
         return False
@@ -299,6 +330,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
     initialized_notification_index: int | None = None
     legacy_resource_subscriptions_supported = False
     active_resource_subscriptions: set[str] = set()
+    stateless_subscription_requests: dict[tuple[str, str | int | float], Mapping[str, Any]] = {}
+    stateless_subscription_acknowledgements: dict[
+        tuple[str, str | int | float], Mapping[str, Any]
+    ] = {}
     if not is_legacy and not is_stateless:
         add_issue(
             0,
@@ -468,6 +503,49 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "MCP-PAGINATION-002",
                         "List request cursor must be a string when present.",
                     )
+
+            if method == "subscriptions/listen" and item.direction != "client":
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTIONS-001",
+                    "subscriptions/listen must be sent by the client.",
+                )
+
+            if item.direction == "client" and method == "subscriptions/listen":
+                if not _valid_id(message.get("id")):
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-018",
+                        "subscriptions/listen must include a valid JSON-RPC request id.",
+                    )
+                if not is_stateless:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-001",
+                        "subscriptions/listen is supported only in the 2026-07-28 "
+                        "stateless profile.",
+                    )
+                params_value = message.get("params")
+                if not _is_mapping(params_value):
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-002",
+                        "subscriptions/listen must include object params.",
+                    )
+                else:
+                    notification_filter = params_value.get("notifications")
+                    if not _valid_subscription_filter(notification_filter):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTIONS-003",
+                            "subscriptions/listen notifications must be a valid "
+                            "subscription filter.",
+                        )
+                    request_id_value = message.get("id")
+                    if _valid_id(request_id_value) and _is_mapping(notification_filter):
+                        stateless_subscription_requests[_id_key(request_id_value)] = (
+                            notification_filter
+                        )
 
             if item.direction == "client" and method in {
                 "resources/subscribe",
@@ -739,6 +817,163 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 f"{method} was requested before initialization completed.",
             )
 
+        if (
+            is_stateless
+            and message.get("method")
+            in {
+                "notifications/tools/list_changed",
+                "notifications/prompts/list_changed",
+                "notifications/resources/list_changed",
+            }
+            and item.direction != "server"
+        ):
+            add_issue(
+                index,
+                "MCP-SUBSCRIPTIONS-017",
+                "Stateless subscription notifications must be sent by the server.",
+            )
+
+        if (
+            message.get("method") == "notifications/subscriptions/acknowledged"
+            and item.direction != "server"
+        ):
+            add_issue(
+                index,
+                "MCP-SUBSCRIPTIONS-004",
+                "Subscription acknowledgements must be sent by the server.",
+            )
+
+        if item.direction == "server" and message.get("method") == (
+            "notifications/subscriptions/acknowledged"
+        ):
+            params_value = message.get("params")
+            metadata = params_value.get("_meta") if _is_mapping(params_value) else None
+            subscription_id = (
+                metadata.get("io.modelcontextprotocol/subscriptionId")
+                if _is_mapping(metadata)
+                else None
+            )
+            notification_filter = (
+                params_value.get("notifications") if _is_mapping(params_value) else None
+            )
+            if "id" in message:
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTIONS-004",
+                    "Subscription acknowledgements must be notifications without a JSON-RPC id.",
+                )
+            if not _valid_id(subscription_id):
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTIONS-005",
+                    "Subscription acknowledgement must include a valid subscriptionId.",
+                )
+            else:
+                subscription_id_key = _id_key(subscription_id)
+                requested_filter = stateless_subscription_requests.get(subscription_id_key)
+                if requested_filter is None:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-006",
+                        "Subscription acknowledgement does not match a preceding listen request.",
+                    )
+                elif subscription_id_key in stateless_subscription_acknowledgements:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-007",
+                        "Subscription received more than one acknowledgement.",
+                    )
+                elif not _is_mapping(notification_filter) or not _valid_subscription_filter(
+                    notification_filter
+                ):
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-008",
+                        "Subscription acknowledgement must include a valid notifications filter.",
+                    )
+                elif not _subscription_filter_is_subset(requested_filter, notification_filter):
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-009",
+                        "Acknowledged notification filters must be a subset of "
+                        "the requested filter.",
+                    )
+                else:
+                    stateless_subscription_acknowledgements[subscription_id_key] = (
+                        notification_filter
+                    )
+
+        if (
+            is_stateless
+            and item.direction == "server"
+            and has_method
+            and message.get("method") != "notifications/subscriptions/acknowledged"
+        ):
+            params_value = message.get("params")
+            metadata = params_value.get("_meta") if _is_mapping(params_value) else None
+            subscription_id = (
+                metadata.get("io.modelcontextprotocol/subscriptionId")
+                if _is_mapping(metadata)
+                else None
+            )
+            method_value = message.get("method")
+            notification_filters = {
+                "notifications/tools/list_changed": "toolsListChanged",
+                "notifications/prompts/list_changed": "promptsListChanged",
+                "notifications/resources/list_changed": "resourcesListChanged",
+                "notifications/resources/updated": "resourceSubscriptions",
+            }
+            if method_value in notification_filters and not _valid_id(subscription_id):
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTIONS-010",
+                    f"{method_value} must include a valid subscriptionId in params._meta.",
+                )
+            if _valid_id(subscription_id):
+                if "id" in message:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-016",
+                        "Subscription stream notifications must not include a JSON-RPC id.",
+                    )
+                subscription_id_key = _id_key(subscription_id)
+                acknowledged_filter = stateless_subscription_acknowledgements.get(
+                    subscription_id_key
+                )
+                if acknowledged_filter is None:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-011",
+                        "A subscription notification arrived before its acknowledgement.",
+                    )
+                elif method_value in notification_filters:
+                    filter_field = notification_filters[method_value]
+                    if filter_field == "resourceSubscriptions":
+                        uri_value = params_value.get("uri") if _is_mapping(params_value) else None
+                        accepted_uris = acknowledged_filter.get("resourceSubscriptions", [])
+                        if (
+                            not isinstance(uri_value, str)
+                            or not uri_value.strip()
+                            or not isinstance(accepted_uris, list)
+                            or not any(
+                                isinstance(subscription_uri, str)
+                                and _resource_uri_matches_subscription(subscription_uri, uri_value)
+                                for subscription_uri in accepted_uris
+                            )
+                        ):
+                            add_issue(
+                                index,
+                                "MCP-SUBSCRIPTIONS-012",
+                                "Resource update notification is outside the acknowledged "
+                                "resourceSubscriptions filter.",
+                            )
+                    elif acknowledged_filter.get(filter_field) is not True:
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTIONS-013",
+                            f"{method_value} was not enabled in the acknowledged filter.",
+                        )
+
         if message.get("method") == "notifications/resources/updated":
             params_value = message.get("params")
             uri_value = params_value.get("uri") if _is_mapping(params_value) else None
@@ -760,14 +995,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     "MCP-SUBSCRIPTION-002",
                     "notifications/resources/updated must include a non-empty uri string.",
                 )
-            elif is_stateless:
-                add_issue(
-                    index,
-                    "MCP-SUBSCRIPTION-001",
-                    "Legacy resource update notifications must use the 2026-07-28 "
-                    "subscriptions/listen mechanism in stateless transcripts.",
-                )
-            elif not any(
+            elif not is_stateless and not any(
                 _resource_uri_matches_subscription(subscription_uri, uri_value)
                 for subscription_uri in active_resource_subscriptions
             ):
@@ -807,6 +1035,46 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 request_message = messages[request_index].message
                 request_params = request_message.get("params")
                 result = message.get("result")
+
+                if request_method == "subscriptions/listen":
+                    request_id_value = request_message.get("id")
+                    result_subscription_id_key = (
+                        _id_key(request_id_value) if _valid_id(request_id_value) else None
+                    )
+                    result_metadata = result.get("_meta") if _is_mapping(result) else None
+                    result_subscription_id = (
+                        result_metadata.get("io.modelcontextprotocol/subscriptionId")
+                        if _is_mapping(result_metadata)
+                        else None
+                    )
+                    if not is_stateless:
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTIONS-001",
+                            "subscriptions/listen is supported only in the 2026-07-28 "
+                            "stateless profile.",
+                        )
+                    if (
+                        result_subscription_id_key is None
+                        or result_subscription_id != request_id_value
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTIONS-014",
+                            "A completed subscriptions/listen result must echo its request id "
+                            "in _meta.subscriptionId.",
+                        )
+                    if (
+                        result_subscription_id_key is not None
+                        and result_subscription_id_key
+                        not in stateless_subscription_acknowledgements
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTIONS-015",
+                            "A subscriptions/listen stream ended without a preceding "
+                            "acknowledgement.",
+                        )
 
                 if request_method in {"resources/subscribe", "resources/unsubscribe"}:
                     subscription_uri = (
@@ -1422,6 +1690,16 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             )
 
     for (direction, request_id), request_index in pending.items():
+        request_method = messages[request_index].message.get("method")
+        if direction == "client" and request_method == "subscriptions/listen":
+            if request_id not in stateless_subscription_acknowledgements:
+                add_issue(
+                    request_index,
+                    "MCP-SUBSCRIPTIONS-015",
+                    "An open subscriptions/listen stream ended without a "
+                    "preceding acknowledgement.",
+                )
+            continue
         add_issue(
             request_index,
             "JSONRPC-011",

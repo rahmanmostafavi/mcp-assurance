@@ -1976,3 +1976,217 @@ def test_stateless_profile_rejects_legacy_resource_subscription_methods() -> Non
 
     assert not result.valid
     assert "MCP-SUBSCRIPTION-001" in {issue.code for issue in result.issues}
+
+
+def _build_stateless_subscription_transcript(
+    requested_filter: dict[str, object],
+    acknowledged_filter: dict[str, object] | None = None,
+    events: list[tuple[str, dict[str, object]]] | None = None,
+    *,
+    include_final_response: bool = False,
+    final_subscription_id: object = "listen-1",
+    acknowledge_before_events: bool = True,
+) -> ProtocolTranscript:
+    subscription_id = "listen-1"
+    metadata = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    messages: list[dict[str, object]] = [
+        {
+            "direction": "client",
+            "message": {
+                "jsonrpc": "2.0",
+                "id": subscription_id,
+                "method": "subscriptions/listen",
+                "params": {"_meta": metadata, "notifications": requested_filter},
+            },
+        }
+    ]
+
+    def add_acknowledgement() -> None:
+        messages.append(
+            {
+                "direction": "server",
+                "message": {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/subscriptions/acknowledged",
+                    "params": {
+                        "_meta": {"io.modelcontextprotocol/subscriptionId": subscription_id},
+                        "notifications": (
+                            acknowledged_filter
+                            if acknowledged_filter is not None
+                            else requested_filter
+                        ),
+                    },
+                },
+            }
+        )
+
+    def add_events() -> None:
+        for method, params in events or []:
+            event_params = dict(params)
+            event_params["_meta"] = {"io.modelcontextprotocol/subscriptionId": subscription_id}
+            messages.append(
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "method": method,
+                        "params": event_params,
+                    },
+                }
+            )
+
+    if acknowledge_before_events:
+        add_acknowledgement()
+        add_events()
+    else:
+        add_events()
+        add_acknowledgement()
+
+    if include_final_response:
+        messages.append(
+            {
+                "direction": "server",
+                "message": {
+                    "jsonrpc": "2.0",
+                    "id": subscription_id,
+                    "result": {
+                        "resultType": "complete",
+                        "_meta": {"io.modelcontextprotocol/subscriptionId": final_subscription_id},
+                    },
+                },
+            }
+        )
+    return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
+
+
+def test_stateless_subscription_accepts_acknowledged_resource_update_and_stream_end() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"resourceSubscriptions": ["file:///workspace"]},
+            events=[
+                (
+                    "notifications/resources/updated",
+                    {"uri": "file:///workspace/project/a.txt"},
+                )
+            ],
+            include_final_response=True,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_subscription_accepts_acknowledged_open_stream_without_final_response() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"toolsListChanged": True},
+            events=[("notifications/tools/list_changed", {})],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_subscription_rejects_stream_without_acknowledgement() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"toolsListChanged": True},
+            acknowledge_before_events=False,
+            events=[("notifications/tools/list_changed", {})],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-011" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_acknowledged_filter_outside_request() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {},
+            acknowledged_filter={"toolsListChanged": True},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-009" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_unrequested_notification_type() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"toolsListChanged": True},
+            events=[("notifications/resources/updated", {"uri": "file:///workspace/a.txt"})],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-012" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_notification_without_subscription_id() -> None:
+    transcript = _build_stateless_subscription_transcript(
+        {"toolsListChanged": True},
+        events=[("notifications/tools/list_changed", {})],
+    )
+    payload = transcript.model_dump(mode="python")
+    notification = payload["messages"][2]["message"]
+    notification["params"].pop("_meta")
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-010" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_result_must_echo_subscription_id() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"toolsListChanged": True},
+            include_final_response=True,
+            final_subscription_id="different-id",
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-014" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_requires_valid_request_filter() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"resourceSubscriptions": "not-an-array"},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-003" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_stream_notification_with_jsonrpc_id() -> None:
+    transcript = _build_stateless_subscription_transcript(
+        {"toolsListChanged": True},
+        events=[("notifications/tools/list_changed", {})],
+    )
+    payload = transcript.model_dump(mode="python")
+    payload["messages"][2]["message"]["id"] = 2
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-016" in {issue.code for issue in result.issues}
+
+
+def test_stateless_subscription_rejects_resource_acknowledgement_outside_request() -> None:
+    result = validate_transcript(
+        _build_stateless_subscription_transcript(
+            {"resourceSubscriptions": ["file:///workspace/a.txt"]},
+            acknowledged_filter={"resourceSubscriptions": ["file:///workspace/b.txt"]},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTIONS-009" in {issue.code for issue in result.issues}
