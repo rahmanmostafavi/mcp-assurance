@@ -795,8 +795,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "non-negative integer ttlMs.",
                             )
                         if not isinstance(result.get("cacheScope"), str) or result.get(
-                    "cacheScope"
-                ) not in {"public", "private"}:
+                            "cacheScope"
+                        ) not in {"public", "private"}:
                             add_issue(
                                 index,
                                 "MCP-READ-005",
