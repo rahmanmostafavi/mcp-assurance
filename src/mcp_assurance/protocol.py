@@ -302,6 +302,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             if item.direction == "client" and method in {
                 "tools/list",
                 "resources/list",
+                "resources/templates/list",
                 "prompts/list",
             }:
                 if "params" in message and not _is_mapping(params):
@@ -375,7 +376,13 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         if (
             item.direction == "client"
             and has_method
-            and method in {"tools/list", "resources/list", "prompts/list"}
+            and method
+            in {
+                "tools/list",
+                "resources/list",
+                "resources/templates/list",
+                "prompts/list",
+            }
             and is_legacy
             and (initialized_notification_index is None or index < initialized_notification_index)
         ):
@@ -412,7 +419,12 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             if request_index is not None:
                 request_method = messages[request_index].message.get("method")
                 result = message.get("result")
-                list_methods = {"tools/list", "resources/list", "prompts/list"}
+                list_methods = {
+                    "tools/list",
+                    "resources/list",
+                    "resources/templates/list",
+                    "prompts/list",
+                }
                 if request_method in list_methods and _is_mapping(result):
                     if "nextCursor" in result and not isinstance(result.get("nextCursor"), str):
                         add_issue(
@@ -444,8 +456,16 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         seen_cursors.add(next_cursor)
                         pagination_expected[request_method] = next_cursor
 
-                if request_method in {"resources/list", "prompts/list"}:
-                    list_field = "resources" if request_method == "resources/list" else "prompts"
+                if request_method in {
+                    "resources/list",
+                    "resources/templates/list",
+                    "prompts/list",
+                }:
+                    list_field = {
+                        "resources/list": "resources",
+                        "resources/templates/list": "resourceTemplates",
+                        "prompts/list": "prompts",
+                    }[request_method]
                     if not _is_mapping(result) or not isinstance(result.get(list_field), list):
                         add_issue(
                             index,
@@ -457,25 +477,28 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         descriptor_names: set[str] = set()
                         for descriptor in descriptors:
                             if request_method == "resources/list":
-                                valid_descriptor = (
-                                    _is_mapping(descriptor)
-                                    and isinstance(descriptor.get("uri"), str)
-                                    and bool(descriptor.get("uri", "").strip())
-                                    and isinstance(descriptor.get("name"), str)
-                                    and bool(descriptor.get("name", "").strip())
-                                )
-                                descriptor_key = (
-                                    descriptor.get("uri") if _is_mapping(descriptor) else None
-                                )
+                                identifier_field = "uri"
+                            elif request_method == "resources/templates/list":
+                                identifier_field = "uriTemplate"
                             else:
-                                valid_descriptor = (
-                                    _is_mapping(descriptor)
-                                    and isinstance(descriptor.get("name"), str)
-                                    and bool(descriptor.get("name", "").strip())
+                                identifier_field = "name"
+                            valid_descriptor = (
+                                _is_mapping(descriptor)
+                                and isinstance(descriptor.get(identifier_field), str)
+                                and bool(descriptor.get(identifier_field, "").strip())
+                                and (
+                                    request_method == "prompts/list"
+                                    or (
+                                        isinstance(descriptor.get("name"), str)
+                                        and bool(descriptor.get("name", "").strip())
+                                    )
                                 )
-                                descriptor_key = (
-                                    descriptor.get("name") if _is_mapping(descriptor) else None
-                                )
+                            )
+                            descriptor_key = (
+                                descriptor.get(identifier_field)
+                                if _is_mapping(descriptor)
+                                else None
+                            )
                             if not valid_descriptor:
                                 add_issue(
                                     index,
@@ -499,7 +522,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     f"{list_field} contains duplicate identifiers.",
                                 )
                             descriptor_names.add(descriptor_key)
-                            if request_method == "resources/list":
+                            if request_method in {
+                                "resources/list",
+                                "resources/templates/list",
+                            }:
                                 invalid_metadata = (
                                     (
                                         "title" in descriptor
@@ -524,6 +550,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                             or not isinstance(descriptor.get("size"), int)
                                             or descriptor.get("size", -1) < 0
                                         )
+                                    )
+                                    or (
+                                        "icons" in descriptor
+                                        and not isinstance(descriptor.get("icons"), list)
                                     )
                                 )
                             else:

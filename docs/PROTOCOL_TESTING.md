@@ -41,9 +41,9 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - MCP client initialize request and matching server initialization result.
 - Required protocolVersion, capabilities, and serverInfo metadata.
 - Client notifications/initialized before subsequent client requests.
-- Basic `tools/list`, `resources/list`, and `prompts/list` result structures; required identifiers; duplicate descriptor detection; and selected optional metadata shapes.
+- Basic `tools/list`, `resources/list`, `resources/templates/list`, and `prompts/list` result structures; required identifiers; duplicate descriptor detection; and selected optional metadata shapes.
 - Pagination cursor type checks and repeated-cursor cycle detection for list methods.
-- Stateless `resources/list` and `prompts/list` cache-hint validation, including non-negative TTL and public/private cache scope.
+- Stateless `resources/list`, `resources/templates/list`, and `prompts/list` cache-hint validation, including non-negative TTL and public/private cache scope.
 - Stateless \`server/discover\` supported-version, capabilities, cache-hint, and optional server-identity structure.
 - Stateless \`tools/list\` cache-hint values and non-negative TTL.
 
