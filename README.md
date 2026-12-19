@@ -131,6 +131,7 @@ uv run ruff format --check .
 - [Changelog](CHANGELOG.md)
 - [Runtime and platform compatibility](docs/COMPATIBILITY.md)
 - [Release readiness checklist](docs/RELEASE_CHECKLIST.md)
+- [Release workflow](.github/workflows/release.yml) — tag-triggered quality gates, dependency audit, wheel/sdist builds, CycloneDX SBOM, SHA-256 checksums, build provenance attestation, and draft GitHub release.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Installation and upgrade](docs/INSTALLATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
