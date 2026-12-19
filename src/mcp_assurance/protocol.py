@@ -490,6 +490,15 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     for entry in mrtr_pending
                     if entry[0] == method and entry[1] == base_params
                 ]
+                if len(candidates) > 1 and "requestState" in params:
+                    candidates = [
+                        entry for entry in candidates if entry[2] == params.get("requestState")
+                    ]
+                if len(candidates) > 1 and _is_mapping(params.get("inputResponses")):
+                    response_keys = set(params["inputResponses"])
+                    candidates = [
+                        entry for entry in candidates if set(entry[3]) == response_keys
+                    ]
                 if len(candidates) != 1:
                     add_issue(
                         index,
