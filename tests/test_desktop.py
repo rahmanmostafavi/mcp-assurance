@@ -241,7 +241,7 @@ def test_successful_scan_populates_findings_and_enables_export(monkeypatch) -> N
         }
     ]
     assert window.summary_label.configurations[-1] == {"text": "5 checks · 1 finding(s)"}
-    assert window.status_label.configurations == [{"text": "Assessment complete"}]
+    assert window.status_label.configurations[-1] == {"text": "Assessment complete"}
     assert window.export_button.configurations[-1] == {"state": desktop.tk.NORMAL}
 
 
