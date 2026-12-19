@@ -58,11 +58,12 @@ jobs:
           --collect-all rich
           src/mcp_assurance/desktop.py
 
-      - name: Smoke-test bundled Python and Tcl/Tk runtimes
+      - name: Smoke-test bundled Python and Tcl runtime
+        shell: pwsh
         run: |
-          & .\dist\MCP-Assurance.exe --smoke-test
-          if ($LASTEXITCODE -ne 0) {
-            throw "Packaged desktop runtime smoke test failed with exit code $LASTEXITCODE"
+          $process = Start-Process -FilePath ".\\dist\\MCP-Assurance.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Packaged desktop runtime smoke test failed with exit code $($process.ExitCode)"
           }
 
       - name: Upload Windows executable
