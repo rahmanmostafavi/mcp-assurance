@@ -1857,6 +1857,18 @@ def test_resource_subscription_accepts_unsubscribe() -> None:
     assert result.issues == ()
 
 
+def test_resource_subscription_accepts_hierarchical_subresource_updates() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[("resources/subscribe", {"uri": "file:///workspace"}, {})],
+            notifications=[{"uri": "file:///workspace/project/a.txt"}],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
 def test_resource_subscription_rejects_update_without_active_subscription() -> None:
     result = validate_transcript(
         _build_resource_subscription_transcript(
