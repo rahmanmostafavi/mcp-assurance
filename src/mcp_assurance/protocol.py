@@ -490,14 +490,18 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 )
                             tool_names.add(tool_name)
                             if (
-                                "description" in tool
-                                and not isinstance(tool.get("description"), str)
-                            ) or (
-                                "annotations" in tool
-                                and not _is_mapping(tool.get("annotations"))
-                            ) or (
-                                "outputSchema" in tool
-                                and not _is_mapping(tool.get("outputSchema"))
+                                (
+                                    "description" in tool
+                                    and not isinstance(tool.get("description"), str)
+                                )
+                                or (
+                                    "annotations" in tool
+                                    and not _is_mapping(tool.get("annotations"))
+                                )
+                                or (
+                                    "outputSchema" in tool
+                                    and not _is_mapping(tool.get("outputSchema"))
+                                )
                             ):
                                 add_issue(
                                     index,
