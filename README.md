@@ -129,6 +129,7 @@ uv run ruff format --check .
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Installation and upgrade](docs/INSTALLATION.md)
 - [Threat model](docs/THREAT_MODEL.md)
 - [Product specification](docs/SPECIFICATION.md)
 - [Static configuration scanner](docs/CONFIG_SCANNER.md)
