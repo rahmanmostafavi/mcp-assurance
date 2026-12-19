@@ -367,3 +367,159 @@ def test_reused_request_id_is_matched_to_the_latest_outstanding_request() -> Non
     codes = {issue.code for issue in result.issues}
     assert "MCP-TOOLS-003" in codes
     assert "MCP-TOOLS-004" in codes
+
+
+@pytest.mark.parametrize(
+    ("tools", "expected_code"),
+    [
+        (
+            [
+                {"name": "lookup", "inputSchema": {"type": "object"}},
+                {"name": "lookup", "inputSchema": {"type": "object"}},
+            ],
+            "MCP-TOOLS-005",
+        ),
+        ([{"name": " ", "inputSchema": {"type": "object"}}], "MCP-TOOLS-002"),
+        (
+            [
+                {
+                    "name": "lookup",
+                    "inputSchema": {"type": "object"},
+                    "annotations": [],
+                }
+            ],
+            "MCP-TOOLS-006",
+        ),
+        (
+            [
+                {
+                    "name": "lookup",
+                    "inputSchema": {"type": "object"},
+                    "outputSchema": [],
+                }
+            ],
+            "MCP-TOOLS-006",
+        ),
+        (
+            [
+                {
+                    "name": "lookup",
+                    "inputSchema": {"type": "object"},
+                    "description": 42,
+                }
+            ],
+            "MCP-TOOLS-006",
+        ),
+    ],
+)
+def test_tools_list_rejects_duplicate_or_malformed_descriptors(
+    tools: list[dict[str, object]],
+    expected_code: str,
+) -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {"tools": {}},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/initialized",
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "result": {"tools": tools},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_tools_list_accepts_valid_optional_descriptor_metadata() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {"tools": {}},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "method": "notifications/initialized",
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "result": {
+                            "tools": [
+                                {
+                                    "name": "lookup",
+                                    "description": "Find a record.",
+                                    "inputSchema": {"type": "object", "properties": {}},
+                                    "outputSchema": {"type": "object"},
+                                    "annotations": {"readOnlyHint": True},
+                                }
+                            ]
+                        },
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert result.valid
+    assert result.issues == ()
