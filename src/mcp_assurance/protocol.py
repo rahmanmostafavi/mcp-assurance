@@ -469,7 +469,6 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "string values.",
                         )
 
-
             if item.direction == "client" and method == "tools/call":
                 if not _is_mapping(params):
                     add_issue(
