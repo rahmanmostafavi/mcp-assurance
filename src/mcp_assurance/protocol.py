@@ -81,15 +81,19 @@ def _reject_constant(value: str) -> None:
 def load_transcript(path: Path) -> ProtocolTranscript:
     """Load a bounded UTF-8 JSON transcript with duplicate-key rejection."""
     try:
-        size = path.stat().st_size
-        if size > MAX_TRANSCRIPT_BYTES:
-            raise TranscriptParseError(
-                f"Transcript exceeds the {MAX_TRANSCRIPT_BYTES}-byte size limit."
-            )
-        content = path.read_text(encoding="utf-8")
-    except TranscriptParseError:
-        raise
-    except (OSError, UnicodeError) as exc:
+        with path.open("rb") as stream:
+            raw_content = stream.read(MAX_TRANSCRIPT_BYTES + 1)
+    except OSError as exc:
+        raise TranscriptParseError("Transcript must be a readable UTF-8 JSON file.") from exc
+
+    if len(raw_content) > MAX_TRANSCRIPT_BYTES:
+        raise TranscriptParseError(
+            f"Transcript exceeds the {MAX_TRANSCRIPT_BYTES}-byte size limit."
+        )
+
+    try:
+        content = raw_content.decode("utf-8")
+    except UnicodeError as exc:
         raise TranscriptParseError("Transcript must be a readable UTF-8 JSON file.") from exc
 
     try:
