@@ -1651,3 +1651,24 @@ def test_stateless_mrtr_disambiguates_concurrent_identical_requests_by_state() -
 
     assert result.valid
     assert result.issues == ()
+
+
+def test_stateless_mrtr_allows_empty_input_responses_without_input_requests() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "requestState": "opaque-state-only",
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {},
+                "requestState": "opaque-state-only",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
