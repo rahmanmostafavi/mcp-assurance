@@ -11,6 +11,7 @@ import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, TypeGuard
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -129,6 +130,27 @@ def _id_key(value: str | int | float) -> tuple[str, str | int | float]:
 
 def _is_mapping(value: Any) -> TypeGuard[Mapping[str, Any]]:
     return isinstance(value, Mapping)
+
+
+def _resource_uri_matches_subscription(subscription_uri: str, updated_uri: str) -> bool:
+    """Match an exact resource URI or a hierarchical sub-resource URI."""
+    if subscription_uri == updated_uri:
+        return True
+
+    subscription = urlsplit(subscription_uri)
+    updated = urlsplit(updated_uri)
+    if (
+        not subscription.scheme
+        or subscription.scheme != updated.scheme
+        or subscription.netloc != updated.netloc
+        or subscription.query != updated.query
+        or subscription.fragment != updated.fragment
+        or not subscription.path
+    ):
+        return False
+
+    parent_path = subscription.path.rstrip("/")
+    return bool(parent_path) and updated.path.startswith(f"{parent_path}/")
 
 
 def _valid_resource_content(value: Any) -> bool:
@@ -741,7 +763,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     "Legacy resource update notifications must use the 2026-07-28 "
                     "subscriptions/listen mechanism in stateless transcripts.",
                 )
-            elif uri_value not in active_resource_subscriptions:
+            elif not any(
+                _resource_uri_matches_subscription(subscription_uri, uri_value)
+                for subscription_uri in active_resource_subscriptions
+            ):
                 add_issue(
                     index,
                     "MCP-SUBSCRIPTION-008",
