@@ -219,7 +219,7 @@ def _valid_mrtr_input_response(method: str, value: Any) -> bool:
         )
     if method == "sampling/createMessage":
         return (
-            isinstance(value.get("role"), str)
+            value.get("role") == "assistant"
             and _is_mapping(value.get("content"))
             and isinstance(value.get("model"), str)
             and isinstance(value.get("stopReason"), str)
@@ -690,11 +690,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     else None
                                 )
                                 for request_key, input_request in input_requests.items():
-                                    if not isinstance(request_key, str) or not request_key:
+                                    if not isinstance(request_key, str):
                                         add_issue(
                                             index,
                                             "MCP-MRTR-003",
-                                            "inputRequests keys must be non-empty strings.",
+                                            "inputRequests keys must be strings.",
                                         )
                                         continue
                                     if not _valid_mrtr_input_request(input_request):
@@ -712,10 +712,32 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                         "sampling/createMessage": "sampling",
                                         "roots/list": "roots",
                                     }[input_method]
-                                    if (
-                                        not _is_mapping(client_capabilities)
-                                        or not _is_mapping(client_capabilities.get(capability))
-                                    ):
+                                    capability_supported = (
+                                        _is_mapping(client_capabilities)
+                                        and _is_mapping(client_capabilities.get(capability))
+                                    )
+                                    if input_method == "elicitation/create":
+                                        elicitation_params = input_request.get("params")
+                                        mode = (
+                                            elicitation_params.get("mode")
+                                            if _is_mapping(elicitation_params)
+                                            else None
+                                        )
+                                        elicitation_capabilities = (
+                                            client_capabilities.get("elicitation")
+                                            if _is_mapping(client_capabilities)
+                                            else None
+                                        )
+                                        mode_capability = (
+                                            "form" if mode == "form" else "url"
+                                        )
+                                        capability_supported = (
+                                            _is_mapping(elicitation_capabilities)
+                                            and _is_mapping(
+                                                elicitation_capabilities.get(mode_capability)
+                                            )
+                                        )
+                                    if not capability_supported:
                                         add_issue(
                                             index,
                                             "MCP-MRTR-005",
