@@ -854,9 +854,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "MCP-SUBSCRIPTIONS-007",
                         "Subscription received more than one acknowledgement.",
                     )
-                elif (
-                    not _is_mapping(notification_filter)
-                    or not _valid_subscription_filter(notification_filter)
+                elif not _is_mapping(notification_filter) or not _valid_subscription_filter(
+                    notification_filter
                 ):
                     add_issue(
                         index,
