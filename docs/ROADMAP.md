@@ -77,7 +77,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Configure Dependabot for Python dependencies and GitHub Actions
 - [ ] Signed and reproducible packaging plan
 - [x] Installation and upgrade documentation
-- [ ] Release checklist, changelog, and compatibility statement
+- [x] Add release checklist, changelog, and runtime/platform compatibility statement
 
 ## Release quality gates
 
