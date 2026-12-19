@@ -55,9 +55,10 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add deterministic SARIF 2.1.0 reports for offline protocol validation
 - [x] Add concise human-readable protocol validation summaries
 - [x] Validate `tools/list`, `resources/list`, `resources/templates/list`, and `prompts/list` descriptors, optional metadata, and duplicate identifiers in offline transcripts
-- [ ] Validate `resources/read` resource content and `prompts/get` message structures in offline transcripts
+- [x] Validate `resources/read` resource content and `prompts/get` message structures in offline transcripts
 - [x] Validate list cursor types and detect repeated pagination cursor cycles
 - [x] Validate stateless resource/prompt list cache hints and non-negative TTL
+- [x] Validate stateless Multi Round-Trip Requests for `tools/call`, `resources/read`, and `prompts/get` in offline transcripts
 - [ ] Add broader transport fixtures and protocol test report summaries
 
 ## 0.5 — CI policy and reporting
