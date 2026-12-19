@@ -831,9 +831,6 @@ def _build_read_get_transcript(
             "io.modelcontextprotocol/clientCapabilities": {},
         }
         response_result.setdefault("resultType", "complete")
-        if method == "resources/read":
-            response_result.setdefault("ttlMs", 0)
-            response_result.setdefault("cacheScope", "private")
     messages.extend(
         [
             {
@@ -856,24 +853,27 @@ def _build_read_get_transcript(
 
 @pytest.mark.parametrize("stateless", [False, True])
 def test_resources_read_accepts_text_and_blob_contents(stateless: bool) -> None:
+    read_result: dict[str, object] = {
+        "contents": [
+            {
+                "uri": "file:///workspace/README.md",
+                "mimeType": "text/markdown",
+                "text": "# Project",
+            },
+            {
+                "uri": "file:///workspace/image.png",
+                "mimeType": "image/png",
+                "blob": "aGVsbG8=",
+            },
+        ]
+    }
+    if stateless:
+        read_result.update({"ttlMs": 0, "cacheScope": "private"})
     result = validate_transcript(
         _build_read_get_transcript(
             "resources/read",
             {"uri": "file:///workspace/README.md"},
-            {
-                "contents": [
-                    {
-                        "uri": "file:///workspace/README.md",
-                        "mimeType": "text/markdown",
-                        "text": "# Project",
-                    },
-                    {
-                        "uri": "file:///workspace/image.png",
-                        "mimeType": "image/png",
-                        "blob": "aGVsbG8=",
-                    },
-                ]
-            },
+            read_result,
             stateless=stateless,
         )
     )
