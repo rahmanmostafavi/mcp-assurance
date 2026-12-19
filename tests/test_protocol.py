@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from mcp_assurance.protocol import (
+    MAX_TRANSCRIPT_BYTES,
     ProtocolTranscript,
     TranscriptParseError,
     load_transcript,
@@ -71,10 +72,34 @@ def test_duplicate_json_property_is_rejected(tmp_path) -> None:
 
 def test_transcript_size_limit_is_enforced(tmp_path) -> None:
     path = tmp_path / "large.json"
-    path.write_text(" " * 2_097_153, encoding="utf-8")
+    path.write_text(" " * (MAX_TRANSCRIPT_BYTES + 1), encoding="utf-8")
 
     with pytest.raises(TranscriptParseError, match="size limit"):
         load_transcript(path)
+
+
+def test_transcript_file_read_is_bounded(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "growing.json"
+    path.write_text("{}", encoding="utf-8")
+    requested_sizes: list[int] = []
+
+    class BoundedReader:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self, size: int = -1) -> bytes:
+            requested_sizes.append(size)
+            return b"x" * (size + 1)
+
+    monkeypatch.setattr(Path, "open", lambda self, mode="r": BoundedReader())
+
+    with pytest.raises(TranscriptParseError, match="size limit"):
+        load_transcript(path)
+
+    assert requested_sizes == [MAX_TRANSCRIPT_BYTES + 1]
 
 
 def test_tools_list_before_initialized_notification_is_rejected() -> None:
