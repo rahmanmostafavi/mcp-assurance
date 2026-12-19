@@ -264,6 +264,22 @@ def test_docker_host_access_patterns_are_reported(args: list[str]) -> None:
     assert "MCP-CFG-004" in {item.rule_id for item in findings}
 
 
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "-v=/VAR/RUN/DOCKER.SOCK:/data", "image"],
+        ["run", "--volume=/VAR/RUN/DOCKER.SOCK:/data", "image"],
+        ["run", "--mount=type=bind,source=/VAR/RUN/DOCKER.SOCK,target=/data", "image"],
+    ],
+)
+def test_docker_case_distinct_paths_are_not_reported_as_sensitive(
+    args: list[str],
+) -> None:
+    payload = {"mcpServers": {"docker": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
 def test_rejects_non_finite_overflowing_json_float() -> None:
     with pytest.raises(ConfigParseError, match="Non-finite"):
         parse_config_text('{"mcpServers":{"demo":{"value":1e999}}}')
