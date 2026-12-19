@@ -1833,14 +1833,25 @@ def _build_resource_subscription_transcript(
     return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
 
 
-def test_resource_subscription_lifecycle_accepts_subscribe_update_and_unsubscribe() -> None:
+def test_resource_subscription_accepts_subscribe_and_update() -> None:
+    result = validate_transcript(
+        _build_resource_subscription_transcript(
+            exchanges=[("resources/subscribe", {"uri": "file:///workspace/a.txt"}, {})],
+            notifications=[{"uri": "file:///workspace/a.txt"}],
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_resource_subscription_accepts_unsubscribe() -> None:
     result = validate_transcript(
         _build_resource_subscription_transcript(
             exchanges=[
                 ("resources/subscribe", {"uri": "file:///workspace/a.txt"}, {}),
                 ("resources/unsubscribe", {"uri": "file:///workspace/a.txt"}, {}),
             ],
-            notifications=[{"uri": "file:///workspace/a.txt"}],
         )
     )
 
@@ -1907,3 +1918,39 @@ def test_resource_subscription_rejects_notification_after_unsubscribe() -> None:
 
     assert not result.valid
     assert "MCP-SUBSCRIPTION-008" in {issue.code for issue in result.issues}
+
+
+def test_stateless_profile_rejects_legacy_resource_subscription_methods() -> None:
+    metadata = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "resources/subscribe",
+                        "params": {"uri": "file:///workspace/a.txt", "_meta": metadata},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {"resultType": "complete"},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-SUBSCRIPTION-001" in {issue.code for issue in result.issues}
