@@ -76,4 +76,4 @@ The Go and C# test adapters replace DNS authorization and the HTTPS socket only 
 
 ## Limitations
 
-This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, full sampling, roots, and elicitation workflows beyond the MRTR request/response envelope, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in feature and will require explicit target authorization, bounded timeouts, and process/network safety controls.
+This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, stateless `subscriptions/listen` stream delivery, full sampling, roots, and elicitation workflows beyond the MRTR request/response envelope, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in feature and will require explicit target authorization, bounded timeouts, and process/network safety controls.
