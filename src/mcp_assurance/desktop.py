@@ -133,9 +133,21 @@ class AssuranceWindow:
         )
         if selected:
             self.config_path = Path(selected)
+            self._clear_assessment()
             self.path_label.configure(text=str(self.config_path))
             self.scan_button.configure(state=tk.NORMAL)
             self.status_label.configure(text="Configuration selected")
+
+    def _clear_assessment(self) -> None:
+        """Discard results belonging to the previously selected configuration."""
+        self.result = None
+        for item in self.findings.get_children():
+            self.findings.delete(item)
+        self.details.configure(state=tk.NORMAL)
+        self.details.delete("1.0", tk.END)
+        self.details.configure(state=tk.DISABLED)
+        self.summary_label.configure(text="Run assessment to inspect this configuration.")
+        self.export_button.configure(state=tk.DISABLED)
 
     def run_scan(self) -> None:
         if self.config_path is None:
