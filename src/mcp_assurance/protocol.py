@@ -131,7 +131,6 @@ def _is_mapping(value: Any) -> TypeGuard[Mapping[str, Any]]:
     return isinstance(value, Mapping)
 
 
-
 def _valid_resource_content(value: Any) -> bool:
     if not _is_mapping(value):
         return False
