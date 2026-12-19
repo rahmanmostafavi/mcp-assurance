@@ -61,7 +61,7 @@ jobs:
           enable-cache: false
 
       - name: Install MCP Assurance test dependencies
-        run: uv sync
+        run: uv sync --locked --all-groups
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -99,7 +99,7 @@ jobs:
           enable-cache: false
 
       - name: Install MCP Assurance test dependencies
-        run: uv sync
+        run: uv sync --locked --all-groups
 
       - name: Download pinned Go SDK dependencies
         working-directory: tests/sdk-compat/go
@@ -132,7 +132,7 @@ jobs:
           enable-cache: false
 
       - name: Install MCP Assurance test dependencies
-        run: uv sync
+        run: uv sync --locked --all-groups
 
       - name: Restore pinned C# SDK fixture dependencies
         working-directory: tests/sdk-compat/csharp
@@ -162,7 +162,7 @@ jobs:
           enable-cache: false
 
       - name: Install MCP Assurance test dependencies
-        run: uv sync
+        run: uv sync --locked --all-groups
 
       - name: Verify Java server and Python probe interoperability
         working-directory: tests/sdk-compat/java
