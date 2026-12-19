@@ -55,6 +55,8 @@ Configuration paths, server metadata, tool names, and report contents may be sen
 ## Implemented resource limits and execution rules
 
 - Static configuration input: maximum 1 MiB.
+- Scan policy input: maximum 64 KiB.
+- Offline inventory manifest and snapshot input: maximum 2 MiB.
 - Offline transcript input: maximum 2 MiB and 10,000 messages.
 - Live probe timeout: greater than zero and at most 30 seconds.
 - Live probe response body: at most 1 MiB.
@@ -66,9 +68,9 @@ Configuration paths, server metadata, tool names, and report contents may be sen
 
 ## Protocol and SDK compatibility evidence
 
-The project validates the legacy 2025-11-25 lifecycle and stateless 2026-07-28 request metadata/result conventions. Python SDK interoperability is exercised through public client/server APIs and ASGI transport tests. TypeScript, Go, and C# SDK server fixtures are exercised in CI; the Python read-only probe currently runs end-to-end against Go and C# local servers. TypeScript server responses are smoke-tested separately.
+The project validates the legacy 2025-11-25 lifecycle and stateless 2026-07-28 request metadata/result conventions. Python SDK interoperability is exercised through public client/server APIs and ASGI transport tests. The Python read-only probe runs end-to-end in CI against local fixtures built with the official TypeScript, Go, C#, and Java SDKs.
 
-These are targeted interoperability tests, not complete specification conformance. TLS is intentionally bypassed only in the isolated Go/C# loopback test adapters; production live-probe TLS verification is tested separately. Java SDK compatibility and TypeScript end-to-end probe interoperability remain open.
+These are targeted interoperability tests, not complete specification conformance. SDK fixtures use isolated loopback HTTP adapters that replace the production DNS/HTTPS connection layer; they validate request construction and protocol response handling, not production TLS. Production live-probe TLS hostname verification and pinned-IP connection behavior are tested separately.
 
 ## Data handling
 
