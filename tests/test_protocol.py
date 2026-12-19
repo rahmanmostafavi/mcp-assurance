@@ -1767,8 +1767,7 @@ def test_tools_call_requires_completed_legacy_lifecycle() -> None:
 
 
 def _build_resource_subscription_transcript(
-    exchanges: list[tuple[str, dict[str, object], dict[str, object] | None]]
-    | None = None,
+    exchanges: list[tuple[str, dict[str, object], dict[str, object] | None]] | None = None,
     notifications: list[dict[str, object]] | None = None,
     *,
     subscribe_capability: bool = True,
