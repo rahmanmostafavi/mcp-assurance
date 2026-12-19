@@ -75,6 +75,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Validate wheel and source distribution builds in CI and smoke-test wheel installation
 - [x] Add automated dependency vulnerability auditing and CodeQL analysis
 - [x] Configure Dependabot for Python dependencies and GitHub Actions
+- [x] Add tag-triggered draft release workflow with quality gates, dependency audit, CycloneDX SBOM, SHA-256 checksums, and build provenance attestations
 - [ ] Signed and reproducible packaging plan
 - [x] Installation and upgrade documentation
 - [x] Add release checklist, changelog, and runtime/platform compatibility statement
