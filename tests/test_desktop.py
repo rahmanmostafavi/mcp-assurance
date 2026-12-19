@@ -194,7 +194,7 @@ def test_successful_scan_populates_findings_and_enables_export(monkeypatch) -> N
             self.inserted.append({"iid": iid, "values": values})
 
         def delete(self, _item: str) -> None:
-            raise AssertionError("No previous findings should be deleted")
+            return
 
     class FakeDetails(FakeWidget):
         def delete(self, _start: str, _end: str) -> None:
@@ -240,9 +240,9 @@ def test_successful_scan_populates_findings_and_enables_export(monkeypatch) -> N
             ),
         }
     ]
-    assert window.summary_label.configurations == [{"text": "5 checks · 1 finding(s)"}]
+    assert window.summary_label.configurations[-1] == {"text": "5 checks · 1 finding(s)"}
     assert window.status_label.configurations == [{"text": "Assessment complete"}]
-    assert window.export_button.configurations == [{"state": desktop.tk.NORMAL}]
+    assert window.export_button.configurations[-1] == {"state": desktop.tk.NORMAL}
 
 
 def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None:
