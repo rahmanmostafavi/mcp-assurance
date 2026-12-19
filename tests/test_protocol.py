@@ -841,9 +841,7 @@ def test_resource_template_list_rejects_invalid_descriptors(
     entries: list[dict[str, object]],
     expected_code: str,
 ) -> None:
-    result = validate_transcript(
-        _build_list_transcript("resources/templates/list", entries)
-    )
+    result = validate_transcript(_build_list_transcript("resources/templates/list", entries))
 
     assert not result.valid
     assert expected_code in {issue.code for issue in result.issues}
