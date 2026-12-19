@@ -537,6 +537,7 @@ def _build_list_transcript(
     field = {
         "tools/list": "tools",
         "resources/list": "resources",
+        "resources/templates/list": "resourceTemplates",
         "prompts/list": "prompts",
     }[method]
     messages: list[dict[str, object]] = []
@@ -787,3 +788,75 @@ def test_independent_list_pages_do_not_share_cursor_cycle_state() -> None:
 
     assert result.valid
     assert result.issues == ()
+
+
+@pytest.mark.parametrize("stateless", [False, True])
+def test_resource_template_list_accepts_valid_descriptors(stateless: bool) -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "resources/templates/list",
+            [
+                {
+                    "uriTemplate": "file:///{path}",
+                    "name": "Project files",
+                    "title": "Project files",
+                    "description": "Read project files",
+                    "mimeType": "text/plain",
+                    "annotations": {"priority": 0.7},
+                    "icons": [],
+                }
+            ],
+            stateless=stateless,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected_code"),
+    [
+        (
+            [
+                {"uriTemplate": "file:///{path}", "name": "Files"},
+                {"uriTemplate": "file:///{path}", "name": "Duplicate"},
+            ],
+            "MCP-LISTS-003",
+        ),
+        ([{"uriTemplate": "", "name": "Empty"}], "MCP-LISTS-002"),
+        (
+            [
+                {
+                    "uriTemplate": "file:///{path}",
+                    "name": "Files",
+                    "icons": {},
+                }
+            ],
+            "MCP-LISTS-004",
+        ),
+    ],
+)
+def test_resource_template_list_rejects_invalid_descriptors(
+    entries: list[dict[str, object]],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_list_transcript("resources/templates/list", entries)
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_resource_template_list_pagination_detects_cursor_cycles() -> None:
+    result = validate_transcript(
+        _build_list_transcript(
+            "resources/templates/list",
+            [],
+            pages=[("cursor-a", "cursor-b"), ("cursor-b", "cursor-a")],
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-PAGINATION-003" in {issue.code for issue in result.issues}
