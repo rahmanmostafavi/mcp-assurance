@@ -504,7 +504,20 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "List request cursor must be a string when present.",
                     )
 
+            if method == "subscriptions/listen" and item.direction != "client":
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTIONS-001",
+                    "subscriptions/listen must be sent by the client.",
+                )
+
             if item.direction == "client" and method == "subscriptions/listen":
+                if not _valid_id(message.get("id")):
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTIONS-018",
+                        "subscriptions/listen must include a valid JSON-RPC request id.",
+                    )
                 if not is_stateless:
                     add_issue(
                         index,
@@ -802,6 +815,22 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 index,
                 "MCP-LIFECYCLE-001",
                 f"{method} was requested before initialization completed.",
+            )
+
+        if (
+            is_stateless
+            and message.get("method")
+            in {
+                "notifications/tools/list_changed",
+                "notifications/prompts/list_changed",
+                "notifications/resources/list_changed",
+            }
+            and item.direction != "server"
+        ):
+            add_issue(
+                index,
+                "MCP-SUBSCRIPTIONS-017",
+                "Stateless subscription notifications must be sent by the server.",
             )
 
         if (
