@@ -55,7 +55,7 @@ def _string_args(server: dict[str, object]) -> list[str]:
     args = server.get("args")
     if not isinstance(args, list):
         return []
-    return [item.lower() for item in args if isinstance(item, str)]
+    return [item for item in args if isinstance(item, str)]
 
 
 def _executable(command: object) -> str | None:
@@ -128,7 +128,7 @@ def _has_risky_docker_access(args: list[str]) -> bool:
                 for key, value in [item.split("=", 1)]
             }
             source = options.get("source", options.get("src", ""))
-            if options.get("type") == "bind" and _is_sensitive_docker_mount(source):
+            if options.get("type", "").lower() == "bind" and _is_sensitive_docker_mount(source):
                 return True
         if argument.startswith("--mount="):
             mount_options = argument.removeprefix("--mount=").split(",")
@@ -139,7 +139,7 @@ def _has_risky_docker_access(args: list[str]) -> bool:
                 for key, value in [item.split("=", 1)]
             }
             source = options.get("source", options.get("src", ""))
-            if options.get("type") == "bind" and _is_sensitive_docker_mount(source):
+            if options.get("type", "").lower() == "bind" and _is_sensitive_docker_mount(source):
                 return True
     return False
 
@@ -204,7 +204,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
 
         executable = _executable(server.get("command"))
         args = _string_args(server)
-        if executable in _SHELL_NAMES and any(item in _SHELL_SWITCHES for item in args):
+        if executable in _SHELL_NAMES and any(item.lower() in _SHELL_SWITCHES for item in args):
             yield _finding(
                 "MCP-CFG-002",
                 "Shell command string configured for MCP server",
