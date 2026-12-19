@@ -298,18 +298,21 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             params = message.get("params")
             if "params" in message and not isinstance(params, (dict, list)):
                 add_issue(index, "JSONRPC-004", "Request params must be an object or array.")
-            if (
-                item.direction == "client"
-                and method in {"tools/list", "resources/list", "prompts/list"}
-            ):
+            if item.direction == "client" and method in {
+                "tools/list",
+                "resources/list",
+                "prompts/list",
+            }:
                 if "params" in message and not _is_mapping(params):
                     add_issue(
                         index,
                         "MCP-PAGINATION-002",
                         "List requests must use object params when params are present.",
                     )
-                elif _is_mapping(params) and "cursor" in params and not isinstance(
-                    params.get("cursor"), str
+                elif (
+                    _is_mapping(params)
+                    and "cursor" in params
+                    and not isinstance(params.get("cursor"), str)
                 ):
                     add_issue(
                         index,
@@ -410,9 +413,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 result = message.get("result")
                 list_methods = {"tools/list", "resources/list", "prompts/list"}
                 if request_method in list_methods and _is_mapping(result):
-                    if "nextCursor" in result and not isinstance(
-                        result.get("nextCursor"), str
-                    ):
+                    if "nextCursor" in result and not isinstance(result.get("nextCursor"), str):
                         add_issue(
                             index,
                             "MCP-PAGINATION-001",
@@ -420,9 +421,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         )
                     request_params = messages[request_index].message.get("params")
                     request_cursor = (
-                        request_params.get("cursor")
-                        if _is_mapping(request_params)
-                        else None
+                        request_params.get("cursor") if _is_mapping(request_params) else None
                     )
                     next_cursor = result.get("nextCursor")
                     if isinstance(request_cursor, str) and isinstance(next_cursor, str):
@@ -445,12 +444,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             )
 
                 if request_method in {"resources/list", "prompts/list"}:
-                    list_field = (
-                        "resources" if request_method == "resources/list" else "prompts"
-                    )
-                    if not _is_mapping(result) or not isinstance(
-                        result.get(list_field), list
-                    ):
+                    list_field = "resources" if request_method == "resources/list" else "prompts"
+                    if not _is_mapping(result) or not isinstance(result.get(list_field), list):
                         add_issue(
                             index,
                             "MCP-LISTS-001",
@@ -503,9 +498,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     )
                                     or (
                                         "description" in descriptor
-                                        and not isinstance(
-                                            descriptor.get("description"), str
-                                        )
+                                        and not isinstance(descriptor.get("description"), str)
                                     )
                                     or (
                                         "mimeType" in descriptor
@@ -526,9 +519,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 )
                             else:
                                 arguments = descriptor.get("arguments")
-                                invalid_arguments = (
-                                    "arguments" in descriptor
-                                    and not isinstance(arguments, list)
+                                invalid_arguments = "arguments" in descriptor and not isinstance(
+                                    arguments, list
                                 )
                                 if isinstance(arguments, list):
                                     argument_names: set[str] = set()
@@ -539,15 +531,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                             or not argument.get("name", "").strip()
                                             or (
                                                 "description" in argument
-                                                and not isinstance(
-                                                    argument.get("description"), str
-                                                )
+                                                and not isinstance(argument.get("description"), str)
                                             )
                                             or (
                                                 "required" in argument
-                                                and not isinstance(
-                                                    argument.get("required"), bool
-                                                )
+                                                and not isinstance(argument.get("required"), bool)
                                             )
                                         ):
                                             invalid_arguments = True
@@ -563,9 +551,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     )
                                     or (
                                         "description" in descriptor
-                                        and not isinstance(
-                                            descriptor.get("description"), str
-                                        )
+                                        and not isinstance(descriptor.get("description"), str)
                                     )
                                     or invalid_arguments
                                 )
@@ -578,21 +564,16 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
 
                     if is_stateless and _is_mapping(result):
                         ttl_ms = result.get("ttlMs")
-                        if (
-                            isinstance(ttl_ms, bool)
-                            or not isinstance(ttl_ms, int)
-                            or ttl_ms < 0
-                        ):
+                        if isinstance(ttl_ms, bool) or not isinstance(ttl_ms, int) or ttl_ms < 0:
                             add_issue(
                                 index,
                                 "MCP-LISTS-005",
                                 f"2026-07-28 {request_method} result must include a "
                                 "non-negative integer ttlMs.",
                             )
-                        if (
-                            not isinstance(result.get("cacheScope"), str)
-                            or result.get("cacheScope") not in {"public", "private"}
-                        ):
+                        if not isinstance(result.get("cacheScope"), str) or result.get(
+                            "cacheScope"
+                        ) not in {"public", "private"}:
                             add_issue(
                                 index,
                                 "MCP-LISTS-006",
