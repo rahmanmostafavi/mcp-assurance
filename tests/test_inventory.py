@@ -120,7 +120,10 @@ def test_diff_identifies_output_schema_change() -> None:
                         "type": "object",
                         "properties": {"query": {"type": "string"}},
                     },
-                    "output_schema": {"type": "object", "properties": {"id": {"type": "string"}}},
+                    "output_schema": {
+                        "type": "object",
+                        "properties": {"id": {"type": "string"}},
+                    },
                 }
             ]
         )
@@ -222,4 +225,17 @@ def test_inventory_loaders_enforce_limit_when_file_grows_after_stat(
         lambda self, *args, **kwargs: SimpleNamespace(st_size=1),
     )
     with pytest.raises(ValueError, match="size limit"):
+        loader(path)
+
+
+@pytest.mark.parametrize("loader", [load_manifest, load_snapshot])
+def test_inventory_loaders_reject_excessive_json_nesting(
+    tmp_path: Path,
+    loader,
+) -> None:
+    path = tmp_path / "deeply-nested.json"
+    prefix = '{"schema_version": 1, "servers": [], "nested": '
+    content = prefix + "[" * 1200 + "0" + "]" * 1200 + "}"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid inventory"):
         loader(path)
