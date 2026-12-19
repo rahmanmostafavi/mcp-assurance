@@ -1,33 +1,58 @@
-# Release checklist
+# Release Readiness Checklist
 
-This checklist is a gate, not a promise that a release is ready. Do not publish a release while any required item is unresolved.
+This checklist is a release gate for MCP Assurance. It is intentionally conservative: the project is in early development, and a passing checklist is not a security certification.
 
-## Current release blockers
+## Scope and version
 
-- [ ] Choose and approve an open-source license.
-- [ ] Replace the temporary `License pending` project metadata with the approved SPDX license identifier and add the matching LICENSE file.
-- [ ] Confirm the chosen license is compatible with every bundled dependency and the intended commercial strategy.
+- [ ] Select the release version and confirm it matches `pyproject.toml`.
+- [ ] Define the release scope; defer incomplete or undocumented features.
+- [ ] Review release notes for accurate capability and limitation statements.
+- [ ] Confirm supported Python versions and operating systems in the compatibility statement.
+- [ ] Complete the license decision before publishing artifacts for redistribution. Until then, do not imply that the project is available for reuse.
 
-## Before each release
+## Code and quality
 
-- [ ] Review and update the version in `pyproject.toml`.
-- [ ] Update `CHANGELOG.md` with user-visible changes, compatibility changes, and known limitations.
-- [ ] Verify the protocol compatibility matrix and supported Python versions.
-- [ ] Run the full CI matrix on Ubuntu and Windows with Python 3.12 and 3.13.
-- [ ] Build both wheel and source distribution with `uv build`.
-- [ ] Install the built wheel in a clean environment and run the CLI version/help smoke tests.
-- [ ] Inspect package contents to ensure no credentials, local files, test secrets, or development-only files are included.
-- [ ] Generate and review an SBOM and dependency vulnerability report.
-- [ ] Verify the Git tag points to the exact commit whose CI passed.
-- [ ] Publish checksums and release notes with the GitHub release.
+- [ ] Review all changes since the previous release, including security-sensitive code.
+- [ ] Run the full test suite on each supported Python/OS combination.
+- [ ] Run `uv run ruff check .` and `uv run ruff format --check .`.
+- [ ] Run `uv run mypy src` and resolve or explicitly document exceptions.
+- [ ] Build source and wheel distributions; install the wheel in a clean environment and smoke-test the CLI.
+- [ ] Verify CLI help, representative scanner/protocol/inventory commands, exit codes, and report outputs.
+- [ ] Confirm no secrets, local paths, test-only artifacts, or unintended files are included in distributions.
 
-## Publishing
+## Security and protocol assurance
 
-- [ ] Configure PyPI Trusted Publishing for the repository and release workflow.
-- [ ] Publish to TestPyPI first and verify installation from the built wheel.
-- [ ] Publish to PyPI only after the license and release blockers are closed.
-- [ ] Verify install, upgrade, and uninstall behavior on Windows and Linux.
+- [ ] Review the threat model and security policy for release-relevant changes.
+- [ ] Verify dependency vulnerability audit and CodeQL workflows pass.
+- [ ] Review findings and exceptions; automated scans are not proof of security.
+- [ ] Verify network-capable probes remain opt-in, allowlist-bound, read-only, and documented.
+- [ ] Confirm reports redact secrets and escape configuration-derived content.
+- [ ] Validate protocol compatibility claims against pinned fixtures and SDK jobs; avoid claiming certification.
 
-## Current status
+## Documentation and packaging
 
-The CI pipeline builds the wheel and source distribution and smoke-tests installation of the wheel on Ubuntu/Python 3.13. This validates package construction, not a signed, reproducible, or published release. The license decision remains intentionally open.
+- [ ] Update `CHANGELOG.md` with user-visible changes, fixes, known limitations, and migration notes.
+- [ ] Update README, installation instructions, roadmap, and compatibility statement as needed.
+- [ ] Ensure installation and upgrade instructions match the actual artifact and release process.
+- [ ] Confirm artifact names, version metadata, and checksums are accurate.
+- [ ] Do not claim signed or reproducible packaging unless implemented and verified.
+
+## GitHub release procedure
+
+- [ ] Merge only after required PR checks pass and review is complete.
+- [ ] Confirm main-branch CI and security workflows pass after merge.
+- [ ] Create a version tag from the verified main commit.
+- [ ] Publish release notes and artifacts with checksums and installation instructions.
+- [ ] Verify the release page and download artifacts.
+- [ ] Record the release commit, tag, artifact hashes, and known issues.
+
+## Post-release
+
+- [ ] Perform a clean-install smoke test using published instructions.
+- [ ] Check that release assets are accessible and correctly versioned.
+- [ ] Monitor issue reports and security disclosures.
+- [ ] Prepare corrective release notes and a patch release if needed.
+
+## Release limitations
+
+MCP Assurance is an assessment toolkit, not a security certification product. Static findings, offline transcript checks, inventory drift detection, and controlled probes cover only their documented scope. Passing tests or automated security workflows does not establish that an MCP deployment is secure.
