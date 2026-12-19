@@ -228,6 +228,19 @@ def test_docker_named_volume_is_not_reported_as_host_access() -> None:
     assert "MCP-CFG-004" not in {item.rule_id for item in findings}
 
 
+def test_docker_short_flag_named_volume_is_not_reported_as_host_access() -> None:
+    payload = {
+        "mcpServers": {
+            "docker": {
+                "command": "docker",
+                "args": ["run", "-v=app-data:/data", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
 @pytest.mark.parametrize(
     "args",
     [
