@@ -1012,9 +1012,7 @@ def test_prompts_get_rejects_malformed_requests_and_results(
     result_value: dict[str, object],
     expected_code: str,
 ) -> None:
-    result = validate_transcript(
-        _build_read_get_transcript("prompts/get", params, result_value)
-    )
+    result = validate_transcript(_build_read_get_transcript("prompts/get", params, result_value))
 
     assert not result.valid
     assert expected_code in {issue.code for issue in result.issues}
@@ -1056,9 +1054,7 @@ def test_read_and_get_requests_require_completed_legacy_lifecycle() -> None:
                         "jsonrpc": "2.0",
                         "id": 2,
                         "result": {
-                            "contents": [
-                                {"uri": "file:///workspace/file.txt", "text": "x"}
-                            ]
+                            "contents": [{"uri": "file:///workspace/file.txt", "text": "x"}]
                         },
                     },
                 },
