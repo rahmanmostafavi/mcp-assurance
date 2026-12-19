@@ -234,7 +234,8 @@ def test_inventory_loaders_reject_excessive_json_nesting(
     loader,
 ) -> None:
     path = tmp_path / "deeply-nested.json"
-    content = '{"schema_version": 1, "servers": [], "nested": ' + ("[" * 1200) + "0" + ("]" * 1200) + "}"
+    prefix = '{"schema_version": 1, "servers": [], "nested": '
+    content = prefix + "[" * 1200 + "0" + "]" * 1200 + "}"
     path.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid inventory"):
         loader(path)
