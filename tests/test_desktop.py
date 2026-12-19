@@ -99,3 +99,64 @@ def test_opening_new_configuration_clears_previous_assessment(monkeypatch) -> No
     assert window.summary_label.configurations == [
         {"text": "Run assessment to inspect this configuration."}
     ]
+
+
+def test_failed_rescan_clears_previous_assessment(monkeypatch) -> None:
+    class FakeWidget:
+        def __init__(self) -> None:
+            self.configurations: list[dict[str, object]] = []
+
+        def configure(self, **kwargs: object) -> None:
+            self.configurations.append(kwargs)
+
+    class FakeFindings(FakeWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.deleted: list[str] = []
+
+        def get_children(self) -> tuple[str, ...]:
+            return ("old-finding",)
+
+        def delete(self, item: str) -> None:
+            self.deleted.append(item)
+
+    class FakeDetails(FakeWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.deleted: list[tuple[str, str]] = []
+
+        def delete(self, start: str, end: str) -> None:
+            self.deleted.append((start, end))
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.root = object()
+    window.config_path = desktop.Path("invalid.json")
+    window.result = object()
+    window.status_label = FakeWidget()
+    window.summary_label = FakeWidget()
+    window.export_button = FakeWidget()
+    window.findings = FakeFindings()
+    window.details = FakeDetails()
+    errors: list[tuple[str, str]] = []
+
+    def fail_scan(_path: desktop.Path) -> None:
+        raise OSError("read failed")
+
+    monkeypatch.setattr(desktop, "scan_file", fail_scan)
+    monkeypatch.setattr(
+        desktop.messagebox,
+        "showerror",
+        lambda title, message, **_kwargs: errors.append((title, message)),
+    )
+
+    window.run_scan()
+
+    assert window.result is None
+    assert window.findings.deleted == ["old-finding"]
+    assert window.details.deleted == [("1.0", desktop.tk.END)]
+    assert window.export_button.configurations == [{"state": desktop.tk.DISABLED}]
+    assert window.status_label.configurations == [
+        {"text": "Assessment running"},
+        {"text": "Assessment failed"},
+    ]
+    assert errors == [("Assessment failed", "read failed")]
