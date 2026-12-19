@@ -165,3 +165,131 @@ def test_failed_rescan_clears_previous_assessment(monkeypatch) -> None:
         {"text": "Assessment failed"},
     ]
     assert errors == [("Assessment failed", "read failed")]
+
+
+def test_successful_scan_populates_findings_and_enables_export(monkeypatch) -> None:
+    class FakeWidget:
+        def __init__(self) -> None:
+            self.configurations: list[dict[str, object]] = []
+
+        def configure(self, **kwargs: object) -> None:
+            self.configurations.append(kwargs)
+
+    class FakeFindings(FakeWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.inserted: list[dict[str, object]] = []
+
+        def get_children(self) -> tuple[str, ...]:
+            return ()
+
+        def insert(
+            self,
+            _parent: str,
+            _index: str,
+            *,
+            iid: str,
+            values: tuple[str, str, str, str],
+        ) -> None:
+            self.inserted.append({"iid": iid, "values": values})
+
+        def delete(self, _item: str) -> None:
+            raise AssertionError("No previous findings should be deleted")
+
+    class FakeDetails(FakeWidget):
+        def delete(self, _start: str, _end: str) -> None:
+            return
+
+    finding = Finding(
+        rule_id="MCP-TEST-002",
+        title="Credential-like value",
+        description="A literal credential-like value was found.",
+        severity=Severity.HIGH,
+        confidence=0.95,
+        asset="server:example",
+        evidence=["API_KEY is set"],
+        remediation="Load the credential from a secure environment source.",
+    )
+    result = desktop.ScanResult(
+        scanner_version="0.1.0",
+        target="valid.json",
+        findings=[finding],
+        checks_run=5,
+    )
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.config_path = desktop.Path("valid.json")
+    window.result = None
+    window.status_label = FakeWidget()
+    window.summary_label = FakeWidget()
+    window.export_button = FakeWidget()
+    window.findings = FakeFindings()
+    window.details = FakeDetails()
+    monkeypatch.setattr(desktop, "scan_file", lambda _path: result)
+
+    window.run_scan()
+
+    assert window.result is result
+    assert window.findings.inserted == [
+        {
+            "iid": "0",
+            "values": (
+                "HIGH",
+                "MCP-TEST-002",
+                "Credential-like value",
+                "server:example",
+            ),
+        }
+    ]
+    assert window.summary_label.configurations == [
+        {"text": "5 checks · 1 finding(s)"}
+    ]
+    assert window.status_label.configurations == [{"text": "Assessment complete"}]
+    assert window.export_button.configurations == [{"state": desktop.tk.NORMAL}]
+
+
+def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None:
+    class FakeStatus:
+        def __init__(self) -> None:
+            self.configurations: list[dict[str, object]] = []
+
+        def configure(self, **kwargs: object) -> None:
+            self.configurations.append(kwargs)
+
+    finding = Finding(
+        rule_id="MCP-TEST-003",
+        title="Remote endpoint",
+        description="A remote endpoint uses unencrypted HTTP.",
+        severity=Severity.HIGH,
+        confidence=0.9,
+        asset="server:example",
+        evidence=["http://example.test/mcp"],
+        remediation="Use HTTPS for remote endpoints.",
+    )
+    result = desktop.ScanResult(
+        scanner_version="0.1.0",
+        target="config.json",
+        findings=[finding],
+        checks_run=3,
+    )
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = result
+    window.status_label = FakeStatus()
+
+    expected_markers = {
+        ".json": '"scanner_version": "0.1.0"',
+        ".sarif": '"version": "2.1.0"',
+        ".html": "<!doctype html>",
+    }
+    for suffix, marker in expected_markers.items():
+        destination = tmp_path / f"report{suffix}"
+        monkeypatch.setattr(
+            desktop.filedialog,
+            "asksaveasfilename",
+            lambda _destination=destination, **_kwargs: str(_destination),
+        )
+
+        window.export_report()
+
+        assert marker in destination.read_text(encoding="utf-8")
+
+    assert len(window.status_label.configurations) == 3
