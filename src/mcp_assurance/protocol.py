@@ -465,17 +465,50 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             "MCP-TOOLS-001",
                             "tools/list result must contain a tools array.",
                         )
-                    elif any(
-                        not _is_mapping(tool)
-                        or not isinstance(tool.get("name"), str)
-                        or not _is_mapping(tool.get("inputSchema"))
-                        for tool in result["tools"]
-                    ):
-                        add_issue(
-                            index,
-                            "MCP-TOOLS-002",
-                            "Each listed tool must include name and inputSchema.",
-                        )
+                    else:
+                        tool_names: set[str] = set()
+                        for tool in result["tools"]:
+                            if (
+                                not _is_mapping(tool)
+                                or not isinstance(tool.get("name"), str)
+                                or not tool.get("name", "").strip()
+                                or not _is_mapping(tool.get("inputSchema"))
+                            ):
+                                add_issue(
+                                    index,
+                                    "MCP-TOOLS-002",
+                                    "Each listed tool must include a non-empty name and "
+                                    "object inputSchema.",
+                                )
+                                continue
+                            tool_name = tool["name"]
+                            if tool_name in tool_names:
+                                add_issue(
+                                    index,
+                                    "MCP-TOOLS-005",
+                                    "tools/list contains duplicate tool names.",
+                                )
+                            tool_names.add(tool_name)
+                            if (
+                                (
+                                    "description" in tool
+                                    and not isinstance(tool.get("description"), str)
+                                )
+                                or (
+                                    "annotations" in tool
+                                    and not _is_mapping(tool.get("annotations"))
+                                )
+                                or (
+                                    "outputSchema" in tool
+                                    and not _is_mapping(tool.get("outputSchema"))
+                                )
+                            ):
+                                add_issue(
+                                    index,
+                                    "MCP-TOOLS-006",
+                                    "Optional tool description, annotations, and outputSchema "
+                                    "must use their documented object/string shapes.",
+                                )
 
                     if is_stateless and _is_mapping(result):
                         if not isinstance(result.get("ttlMs"), int) or isinstance(

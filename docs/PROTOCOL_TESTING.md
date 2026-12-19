@@ -41,7 +41,7 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - MCP client initialize request and matching server initialization result.
 - Required protocolVersion, capabilities, and serverInfo metadata.
 - Client notifications/initialized before subsequent client requests.
-- Basic tools/list result and tool descriptor structure.
+- Basic tools/list result structure, non-empty unique tool names, required input schemas, and optional description/annotations/output-schema shapes.
 - Stateless \`server/discover\` supported-version, capabilities, cache-hint, and optional server-identity structure.
 - Stateless \`tools/list\` cache-hint values and non-negative TTL.
 

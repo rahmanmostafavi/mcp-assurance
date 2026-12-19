@@ -54,6 +54,7 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] Add explicit environment-based bearer authentication with secret redaction
 - [x] Add deterministic SARIF 2.1.0 reports for offline protocol validation
 - [x] Add concise human-readable protocol validation summaries
+- [x] Validate unique non-empty tool names and documented optional metadata shapes in `tools/list` transcripts
 - [ ] Add broader transport fixtures and protocol test report summaries
 
 ## 0.5 — CI policy and reporting
