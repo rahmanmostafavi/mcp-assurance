@@ -232,7 +232,7 @@ def load_manifest(path: Path) -> InventoryManifest:
             parse_constant=_reject_constant,
         )
         return InventoryManifest.model_validate(payload)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
         raise ValueError(f"Invalid inventory manifest: {exc}") from exc
 
 
@@ -246,7 +246,7 @@ def load_snapshot(path: Path) -> InventorySnapshot:
             parse_constant=_reject_constant,
         )
         return InventorySnapshot.model_validate(payload)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
         raise ValueError(f"Invalid inventory snapshot: {exc}") from exc
 
 
