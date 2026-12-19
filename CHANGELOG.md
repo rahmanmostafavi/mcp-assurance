@@ -1,0 +1,28 @@
+# Changelog
+
+All notable user-visible changes to MCP Assurance are documented here.
+
+This project is in early development. Until the first published release, changes are grouped under `Unreleased`. Version `0.1.0` in package metadata is the current development version, not a promise of API or CLI stability.
+
+## Unreleased
+
+### Added
+- Static MCP configuration assessment for supported portable and VS Code JSON/JSONC configuration shapes, with evidence-backed findings and credential redaction.
+- Deterministic JSON, SARIF 2.1.0, and self-contained HTML reports for configuration assessments.
+- Offline MCP JSON-RPC transcript validation for the pinned 2025-11-25 legacy and 2026-07-28 stateless protocol profiles, including selected lifecycle, descriptor, pagination, resource, prompt, tool-call, multi-round-trip, and subscription checks.
+- Explicit opt-in, read-only HTTPS protocol probing with exact host allowlists, validated public DNS pinning, bounded requests and responses, optional explicit bearer-token environment input, and legacy session cleanup attempts.
+- Offline inventory snapshots and drift comparisons for tools, resources, prompts, and capabilities.
+- Versioned JSON policy gates and reusable GitHub Actions integration.
+- Python SDK interoperability tests and CI fixtures for the pinned Python, TypeScript, Go, C#, and Java SDK versions.
+
+### Security and reliability
+- Added dependency vulnerability auditing and CodeQL analysis to CI.
+- Added deterministic transport fixtures for JSON and SSE response handling, malformed payload rejection, response limits, and legacy notification acknowledgements.
+- Documented safety boundaries and limitations for static scanning, offline validation, inventory snapshots, and live probing.
+
+### Known limitations
+- The project is not a security certification tool and passing checks do not prove an MCP deployment is secure.
+- Offline transcript validation checks captured messages; it does not establish full transport or SDK conformance.
+- The live probe is deliberately read-only and narrow. It does not invoke tools or test arbitrary MCP methods.
+- Inventory snapshots are offline and fixture-driven; they do not discover live server state.
+- The Windows desktop application and planned Enterprise capabilities are not implemented.
