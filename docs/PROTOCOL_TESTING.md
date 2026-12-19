@@ -48,6 +48,7 @@ Each entry records the direction and the original JSON-RPC message. Preserve mes
 - Stateless `resources/read` and `prompts/get` complete-result structures.
 - Multi Round-Trip Request (MRTR) validation for `tools/call`, `resources/read`, and `prompts/get`: supported `inputRequests`, client capability declarations, `inputResponses` key matching and response shapes, opaque `requestState` echo, fresh retry IDs, original-request matching, and repeated input-required rounds.
 - Pagination cursor type checks and repeated-cursor cycle detection for list methods.
+- Legacy resource subscription capability checks, URI validation, subscribe/unsubscribe ordering, and server update-notification correlation; legacy subscription methods are rejected for the stateless 2026-07-28 profile.
 - Stateless `resources/list`, `resources/templates/list`, and `prompts/list` cache-hint validation, including non-negative TTL and public/private cache scope.
 - Stateless \`server/discover\` supported-version, capabilities, cache-hint, and optional server-identity structure.
 - Stateless \`tools/list\` cache-hint values and non-negative TTL.
@@ -75,4 +76,4 @@ The Go and C# test adapters replace DNS authorization and the HTTPS socket only 
 
 ## Limitations
 
-This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, full sampling, roots, and elicitation workflows beyond the MRTR request/response envelope, resource subscriptions, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in feature and will require explicit target authorization, bounded timeouts, and process/network safety controls.
+This initial validator does not test HTTP routing headers, transport behavior, streaming, cancellation, progress notifications, stateless `subscriptions/listen` stream delivery, full sampling, roots, and elicitation workflows beyond the MRTR request/response envelope, or server execution. It does not prove that a live server conforms to a particular MCP specification revision. Live protocol testing remains a separate opt-in feature and will require explicit target authorization, bounded timeouts, and process/network safety controls.

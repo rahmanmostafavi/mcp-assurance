@@ -11,6 +11,7 @@ import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, TypeGuard
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -129,6 +130,31 @@ def _id_key(value: str | int | float) -> tuple[str, str | int | float]:
 
 def _is_mapping(value: Any) -> TypeGuard[Mapping[str, Any]]:
     return isinstance(value, Mapping)
+
+
+def _resource_uri_matches_subscription(subscription_uri: str, updated_uri: str) -> bool:
+    """Match an exact resource URI or a hierarchical sub-resource URI."""
+    if subscription_uri == updated_uri:
+        return True
+
+    try:
+        subscription = urlsplit(subscription_uri)
+        updated = urlsplit(updated_uri)
+    except ValueError:
+        return False
+
+    if (
+        not subscription.scheme
+        or subscription.scheme != updated.scheme
+        or subscription.netloc != updated.netloc
+        or subscription.query != updated.query
+        or subscription.fragment != updated.fragment
+        or not subscription.path
+    ):
+        return False
+
+    parent_path = subscription.path.rstrip("/")
+    return bool(parent_path) and updated.path.startswith(f"{parent_path}/")
 
 
 def _valid_resource_content(value: Any) -> bool:
@@ -271,6 +297,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
 
     initialized_response_index: int | None = None
     initialized_notification_index: int | None = None
+    legacy_resource_subscriptions_supported = False
+    active_resource_subscriptions: set[str] = set()
     if not is_legacy and not is_stateless:
         add_issue(
             0,
@@ -300,6 +328,12 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     add_issue(1, "MCP-INIT-003", "Initialize result must include protocolVersion.")
                 if not _is_mapping(initialize_result.get("capabilities")):
                     add_issue(1, "MCP-INIT-004", "Initialize result must include capabilities.")
+                else:
+                    resource_capabilities = initialize_result["capabilities"].get("resources")
+                    legacy_resource_subscriptions_supported = (
+                        _is_mapping(resource_capabilities)
+                        and resource_capabilities.get("subscribe") is True
+                    )
                 if (
                     not _is_mapping(server_info)
                     or not isinstance(server_info.get("name"), str)
@@ -434,6 +468,52 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         "MCP-PAGINATION-002",
                         "List request cursor must be a string when present.",
                     )
+
+            if item.direction == "client" and method in {
+                "resources/subscribe",
+                "resources/unsubscribe",
+            }:
+                if is_stateless:
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTION-001",
+                        f"{method} was removed in the 2026-07-28 stateless revision; "
+                        "use subscriptions/listen instead.",
+                    )
+                params_value = message.get("params")
+                uri_value = params_value.get("uri") if _is_mapping(params_value) else None
+                if not isinstance(uri_value, str) or not uri_value.strip():
+                    add_issue(
+                        index,
+                        "MCP-SUBSCRIPTION-002",
+                        f"{method} must include a non-empty uri string in object params.",
+                    )
+                elif is_legacy:
+                    if not legacy_resource_subscriptions_supported:
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTION-003",
+                            f"{method} requires the server to advertise "
+                            "capabilities.resources.subscribe=true.",
+                        )
+                    elif (
+                        method == "resources/subscribe"
+                        and uri_value in active_resource_subscriptions
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTION-004",
+                            "Resource URI is already subscribed.",
+                        )
+                    elif (
+                        method == "resources/unsubscribe"
+                        and uri_value not in active_resource_subscriptions
+                    ):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTION-005",
+                            "Cannot unsubscribe from a resource URI that is not subscribed.",
+                        )
 
             if item.direction == "client" and method in {"resources/read", "prompts/get"}:
                 if not _is_mapping(params):
@@ -647,6 +727,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 "prompts/list",
                 "resources/read",
                 "prompts/get",
+                "resources/subscribe",
+                "resources/unsubscribe",
             }
             and is_legacy
             and (initialized_notification_index is None or index < initialized_notification_index)
@@ -656,6 +738,44 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 "MCP-LIFECYCLE-001",
                 f"{method} was requested before initialization completed.",
             )
+
+        if message.get("method") == "notifications/resources/updated":
+            params_value = message.get("params")
+            uri_value = params_value.get("uri") if _is_mapping(params_value) else None
+            if item.direction != "server":
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTION-006",
+                    "notifications/resources/updated must be sent by the server.",
+                )
+            if "id" in message:
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTION-007",
+                    "notifications/resources/updated must not include a JSON-RPC id.",
+                )
+            if not isinstance(uri_value, str) or not uri_value.strip():
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTION-002",
+                    "notifications/resources/updated must include a non-empty uri string.",
+                )
+            elif is_stateless:
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTION-001",
+                    "Legacy resource update notifications must use the 2026-07-28 "
+                    "subscriptions/listen mechanism in stateless transcripts.",
+                )
+            elif not any(
+                _resource_uri_matches_subscription(subscription_uri, uri_value)
+                for subscription_uri in active_resource_subscriptions
+            ):
+                add_issue(
+                    index,
+                    "MCP-SUBSCRIPTION-008",
+                    "Resource update notification has no preceding active subscription.",
+                )
 
         if item.direction == "server" and message.get("method") == "notifications/message":
             params = message.get("params")
@@ -684,7 +804,30 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             request_index = matched_requests.get(index)
             if request_index is not None:
                 request_method = messages[request_index].message.get("method")
+                request_message = messages[request_index].message
+                request_params = request_message.get("params")
                 result = message.get("result")
+
+                if request_method in {"resources/subscribe", "resources/unsubscribe"}:
+                    subscription_uri = (
+                        request_params.get("uri") if _is_mapping(request_params) else None
+                    )
+                    if not _is_mapping(result):
+                        add_issue(
+                            index,
+                            "MCP-SUBSCRIPTION-009",
+                            f"{request_method} result must be an object.",
+                        )
+                    elif (
+                        is_legacy
+                        and isinstance(subscription_uri, str)
+                        and subscription_uri.strip()
+                        and legacy_resource_subscriptions_supported
+                    ):
+                        if request_method == "resources/subscribe":
+                            active_resource_subscriptions.add(subscription_uri)
+                        else:
+                            active_resource_subscriptions.discard(subscription_uri)
 
                 if (
                     is_stateless
