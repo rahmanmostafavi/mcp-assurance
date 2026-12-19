@@ -1554,3 +1554,100 @@ def test_stateless_mrtr_rejects_malformed_sampling_response_role() -> None:
 
     assert not result.valid
     assert "MCP-MRTR-011" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_disambiguates_concurrent_identical_requests_by_state() -> None:
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {"elicitation": {"form": {}}},
+    }
+    base_params = {"name": "lookup", "arguments": {"query": "metro"}}
+    first_input = {
+        "resultType": "input_required",
+        "inputRequests": {
+            "confirm-one": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": "Confirm first request",
+                    "requestedSchema": {"type": "object", "properties": {}},
+                },
+            }
+        },
+        "requestState": "state-one",
+    }
+    second_input = {
+        "resultType": "input_required",
+        "inputRequests": {
+            "confirm-two": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": "Confirm second request",
+                    "requestedSchema": {"type": "object", "properties": {}},
+                },
+            }
+        },
+        "requestState": "state-two",
+    }
+    retry_params = {
+        **base_params,
+        "inputResponses": {"confirm-two": {"action": "accept"}},
+        "requestState": "state-two",
+        "_meta": meta,
+    }
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {**base_params, "_meta": meta},
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {**base_params, "_meta": meta},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": 1, "result": first_input},
+                },
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": 2, "result": second_input},
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": retry_params,
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "result": {"resultType": "complete"},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert result.valid
+    assert result.issues == ()
