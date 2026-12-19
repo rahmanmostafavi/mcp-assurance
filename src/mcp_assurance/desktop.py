@@ -152,6 +152,8 @@ class AssuranceWindow:
     def run_scan(self) -> None:
         if self.config_path is None:
             return
+        self._clear_assessment()
+        self.status_label.configure(text="Assessment running")
         try:
             result = scan_file(self.config_path)
         except (ConfigParseError, OSError, UnicodeError) as exc:
@@ -160,12 +162,6 @@ class AssuranceWindow:
             return
 
         self.result = result
-        for item in self.findings.get_children():
-            self.findings.delete(item)
-        self.details.configure(state=tk.NORMAL)
-        self.details.delete("1.0", tk.END)
-        self.details.configure(state=tk.DISABLED)
-
         for index, finding in enumerate(result.findings):
             self.findings.insert(
                 "",
