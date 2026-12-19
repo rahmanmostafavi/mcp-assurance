@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "License pending" }
 authors = [{ name = "MCP Assurance Contributors" }]
-dependencies = ["pydantic>=2.10,<3", "typer>=0.15,<1", "rich>=13.9,<15"]
+dependencies = ["pydantic>=2.10,<3", "typer>=0.15,<1", "rich>=13.9,<16"]
 
 [project.scripts]
 mcp-assurance = "mcp_assurance.cli:app"
