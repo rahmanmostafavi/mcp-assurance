@@ -163,7 +163,6 @@ def _valid_prompt_content(value: Any) -> bool:
     return False
 
 
-
 def _mrtr_base_params(params: Mapping[str, Any]) -> str:
     """Return original request parameters without per-round MRTR envelope fields."""
     base = {
