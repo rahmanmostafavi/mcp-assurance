@@ -636,9 +636,7 @@ def _build_list_transcript(
                     "name": "review",
                     "title": "Code review",
                     "description": "Review source code",
-                    "arguments": [
-                        {"name": "code", "description": "Source text", "required": True}
-                    ],
+                    "arguments": [{"name": "code", "description": "Source text", "required": True}],
                 }
             ],
         ),
@@ -650,9 +648,7 @@ def test_resource_and_prompt_list_accept_valid_descriptors(
     entries: list[dict[str, object]],
     stateless: bool,
 ) -> None:
-    result = validate_transcript(
-        _build_list_transcript(method, entries, stateless=stateless)
-    )
+    result = validate_transcript(_build_list_transcript(method, entries, stateless=stateless))
 
     assert result.valid
     assert result.issues == ()
