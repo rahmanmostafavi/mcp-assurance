@@ -538,8 +538,11 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "inputRequests keys.",
                                 )
                             for input_response_key, response_method in expected_requests.items():
-                                if input_response_key in responses and not _valid_mrtr_input_response(
-                                    response_method, responses[input_response_key]
+                                if (
+                                    input_response_key in responses
+                                    and not _valid_mrtr_input_response(
+                                        response_method, responses[input_response_key]
+                                    )
                                 ):
                                     add_issue(
                                         index,
