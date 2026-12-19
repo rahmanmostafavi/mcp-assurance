@@ -1136,3 +1136,521 @@ def test_resource_template_list_pagination_detects_cursor_cycles() -> None:
 
     assert not result.valid
     assert "MCP-PAGINATION-003" in {issue.code for issue in result.issues}
+
+
+def _build_mrtr_transcript(
+    *,
+    initial_method: str = "tools/call",
+    initial_params: dict[str, object] | None = None,
+    input_required: dict[str, object] | None = None,
+    retry_params: dict[str, object] | None = None,
+    final_result: dict[str, object] | None = None,
+    rounds: list[dict[str, object]] | None = None,
+) -> ProtocolTranscript:
+    params = initial_params or {"name": "lookup", "arguments": {"query": "metro"}}
+    required = input_required or {
+        "resultType": "input_required",
+        "inputRequests": {
+            "confirm": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": "Confirm the lookup",
+                    "requestedSchema": {
+                        "type": "object",
+                        "properties": {"ok": {"type": "boolean"}},
+                    },
+                },
+            }
+        },
+        "requestState": "opaque-state",
+    }
+    capabilities = {
+        "elicitation": {"form": {}},
+        "sampling": {},
+        "roots": {},
+    }
+    messages: list[dict[str, object]] = []
+
+    def add_exchange(
+        request_id: int,
+        request_params: dict[str, object],
+        response_result: dict[str, object],
+    ) -> None:
+        request_meta = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": capabilities,
+        }
+        request = dict(request_params)
+        request["_meta"] = request_meta
+        messages.extend(
+            [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": request_id,
+                        "method": initial_method,
+                        "params": request,
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": request_id,
+                        "result": response_result,
+                    },
+                },
+            ]
+        )
+
+    add_exchange(1, params, required)
+    for round_index, round_data in enumerate(rounds or [], start=2):
+        add_exchange(
+            round_index,
+            round_data["params"],  # type: ignore[arg-type]
+            round_data["result"],  # type: ignore[arg-type]
+        )
+    if retry_params is not None and final_result is not None:
+        add_exchange(len(messages) // 2 + 1, retry_params, final_result)
+    return ProtocolTranscript.model_validate({"schema_version": 1, "messages": messages})
+
+
+def test_stateless_mrtr_accepts_input_requests_and_state_echo() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"confirm": {"action": "accept", "content": {"ok": True}}},
+                "requestState": "opaque-state",
+            },
+            final_result={"resultType": "complete", "content": [{"type": "text", "text": "ok"}]},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_accepts_multiple_input_required_rounds() -> None:
+    second_required = {
+        "resultType": "input_required",
+        "inputRequests": {
+            "roots": {"method": "roots/list", "params": {}},
+        },
+        "requestState": "state-two",
+    }
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            rounds=[
+                {
+                    "params": {
+                        "name": "lookup",
+                        "arguments": {"query": "metro"},
+                        "inputResponses": {
+                            "confirm": {"action": "accept", "content": {"ok": True}}
+                        },
+                        "requestState": "opaque-state",
+                    },
+                    "result": second_required,
+                }
+            ],
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"roots": {"roots": [{"uri": "file:///workspace"}]}},
+                "requestState": "state-two",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("required", "expected_code"),
+    [
+        ({"resultType": "input_required"}, "MCP-MRTR-002"),
+        (
+            {"resultType": "input_required", "inputRequests": []},
+            "MCP-MRTR-003",
+        ),
+        (
+            {
+                "resultType": "input_required",
+                "inputRequests": {
+                    "confirm": {"method": "elicitation/create", "params": {"mode": "unknown"}}
+                },
+            },
+            "MCP-MRTR-004",
+        ),
+    ],
+)
+def test_stateless_mrtr_rejects_malformed_input_required(
+    required: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(_build_mrtr_transcript(input_required=required))
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("retry_params", "expected_code"),
+    [
+        (
+            {
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"wrong": {"action": "accept"}},
+                "requestState": "opaque-state",
+            },
+            "MCP-MRTR-010",
+        ),
+        (
+            {
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"confirm": {"action": "accept"}},
+                "requestState": "tampered",
+            },
+            "MCP-MRTR-008",
+        ),
+        (
+            {
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"confirm": {"action": "maybe"}},
+                "requestState": "opaque-state",
+            },
+            "MCP-MRTR-011",
+        ),
+        (
+            {
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {"confirm": {"action": "accept"}},
+            },
+            "MCP-MRTR-008",
+        ),
+    ],
+)
+def test_stateless_mrtr_rejects_invalid_retry_payloads(
+    retry_params: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(retry_params=retry_params, final_result={"resultType": "complete"})
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_retry_requires_new_request_id() -> None:
+    transcript = _build_mrtr_transcript(
+        retry_params={
+            "name": "lookup",
+            "arguments": {"query": "metro"},
+            "inputResponses": {"confirm": {"action": "accept"}},
+            "requestState": "opaque-state",
+        },
+        final_result={"resultType": "complete"},
+    )
+    payload = transcript.model_dump()
+    payload["messages"][-2]["message"]["id"] = 1
+    payload["messages"][-1]["message"]["id"] = 1
+
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-MRTR-007" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_is_rejected_for_unsupported_request_method() -> None:
+    transcript = _build_mrtr_transcript(
+        initial_method="tools/list",
+        initial_params={},
+        input_required={"resultType": "input_required", "requestState": "opaque-state"},
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-MRTR-001" in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("method", "params"),
+    [
+        ("tools/call", {"name": "lookup", "arguments": {"query": "metro"}}),
+        ("resources/read", {"uri": "file:///workspace/notes.txt"}),
+        ("prompts/get", {"name": "review"}),
+    ],
+)
+def test_stateless_mrtr_is_supported_for_each_interactive_method(
+    method: str,
+    params: dict[str, object],
+) -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            initial_method=method,
+            initial_params=params,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_supports_request_state_without_input_requests() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "requestState": "opaque-state-only",
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "requestState": "opaque-state-only",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_rejects_retry_with_changed_original_parameters() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "different"},
+                "inputResponses": {"confirm": {"action": "accept"}},
+                "requestState": "opaque-state",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-MRTR-006" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_rejects_unrecognized_result_type_without_crashing() -> None:
+    transcript = _build_mrtr_transcript(
+        input_required={"resultType": [], "requestState": "opaque-state"}
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-STATELESS-007" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_checks_elicitation_mode_capability() -> None:
+    transcript = _build_mrtr_transcript()
+    payload = transcript.model_dump()
+    request_meta = payload["messages"][0]["message"]["params"]["_meta"]
+    request_meta["io.modelcontextprotocol/clientCapabilities"]["elicitation"] = {"url": {}}
+
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-MRTR-005" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_accepts_sampling_input_response_without_optional_stop_reason() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "inputRequests": {
+                    "sample": {
+                        "method": "sampling/createMessage",
+                        "params": {
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": {"type": "text", "text": "Summarize this."},
+                                }
+                            ],
+                            "maxTokens": 128,
+                        },
+                    }
+                },
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {
+                    "sample": {
+                        "role": "assistant",
+                        "content": [{"type": "text", "text": "A short summary."}],
+                        "model": "example-model",
+                    }
+                },
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_rejects_malformed_sampling_response_role() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "inputRequests": {
+                    "sample": {
+                        "method": "sampling/createMessage",
+                        "params": {"messages": [], "maxTokens": 64},
+                    }
+                },
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {
+                    "sample": {
+                        "role": [],
+                        "content": {"type": "text", "text": "x"},
+                        "model": "example-model",
+                    }
+                },
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert not result.valid
+    assert "MCP-MRTR-011" in {issue.code for issue in result.issues}
+
+
+def test_stateless_mrtr_disambiguates_concurrent_identical_requests_by_state() -> None:
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {"elicitation": {"form": {}}},
+    }
+    base_params = {"name": "lookup", "arguments": {"query": "metro"}}
+    first_input = {
+        "resultType": "input_required",
+        "inputRequests": {
+            "confirm-one": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": "Confirm first request",
+                    "requestedSchema": {"type": "object", "properties": {}},
+                },
+            }
+        },
+        "requestState": "state-one",
+    }
+    second_input = {
+        "resultType": "input_required",
+        "inputRequests": {
+            "confirm-two": {
+                "method": "elicitation/create",
+                "params": {
+                    "mode": "form",
+                    "message": "Confirm second request",
+                    "requestedSchema": {"type": "object", "properties": {}},
+                },
+            }
+        },
+        "requestState": "state-two",
+    }
+    retry_params = {
+        **base_params,
+        "inputResponses": {"confirm-two": {"action": "accept"}},
+        "requestState": "state-two",
+        "_meta": meta,
+    }
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {**base_params, "_meta": meta},
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {**base_params, "_meta": meta},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": 1, "result": first_input},
+                },
+                {
+                    "direction": "server",
+                    "message": {"jsonrpc": "2.0", "id": 2, "result": second_input},
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": retry_params,
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "result": {"resultType": "complete"},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert result.valid
+    assert result.issues == ()
+
+
+def test_stateless_mrtr_allows_empty_input_responses_without_input_requests() -> None:
+    result = validate_transcript(
+        _build_mrtr_transcript(
+            input_required={
+                "resultType": "input_required",
+                "requestState": "opaque-state-only",
+            },
+            retry_params={
+                "name": "lookup",
+                "arguments": {"query": "metro"},
+                "inputResponses": {},
+                "requestState": "opaque-state-only",
+            },
+            final_result={"resultType": "complete"},
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
