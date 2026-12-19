@@ -544,8 +544,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     add_issue(
                                         index,
                                         "MCP-MRTR-011",
-                                        f"inputResponses entry {input_response_key!r} has an invalid "
-                                        f"shape for {response_method}.",
+                                        f"inputResponses entry {input_response_key!r} has an "
+                                        f"invalid shape for {response_method}.",
                                     )
                     elif "inputResponses" in params and (
                         not _is_mapping(responses) or bool(responses)
