@@ -790,8 +790,6 @@ def test_independent_list_pages_do_not_share_cursor_cycle_state() -> None:
     assert result.issues == ()
 
 
-@pytest.mark.parametrize("stateless", [False, True])
-
 def _build_read_get_transcript(
     method: str,
     params: dict[str, object],
@@ -1059,6 +1057,7 @@ def test_read_and_get_requests_require_completed_legacy_lifecycle() -> None:
     assert "MCP-LIFECYCLE-001" in {issue.code for issue in result.issues}
 
 
+@pytest.mark.parametrize("stateless", [False, True])
 def test_resource_template_list_accepts_valid_descriptors(stateless: bool) -> None:
     result = validate_transcript(
         _build_list_transcript(
