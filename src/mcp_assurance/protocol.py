@@ -413,36 +413,36 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                     if "nextCursor" in result and not isinstance(
                         result.get("nextCursor"), str
                     ):
+                        add_issue(
+                            index,
+                            "MCP-PAGINATION-001",
+                            "List result nextCursor must be a string when present.",
+                        )
+                    request_params = messages[request_index].message.get("params")
+                    request_cursor = (
+                        request_params.get("cursor")
+                        if _is_mapping(request_params)
+                        else None
+                    )
+                    next_cursor = result.get("nextCursor")
+                    if isinstance(request_cursor, str) and isinstance(next_cursor, str):
+                        transitions = pagination_edges.setdefault(request_method, {})
+                        transitions[request_cursor] = next_cursor
+                        visited: set[str] = set()
+                        current_cursor = request_cursor
+                        cursor_cycle = False
+                        while current_cursor in transitions:
+                            if current_cursor in visited:
+                                cursor_cycle = True
+                                break
+                            visited.add(current_cursor)
+                            current_cursor = transitions[current_cursor]
+                        if cursor_cycle:
                             add_issue(
                                 index,
-                                "MCP-PAGINATION-001",
-                                "List result nextCursor must be a string when present.",
+                                "MCP-PAGINATION-003",
+                                "List pagination contains a repeated cursor cycle.",
                             )
-                        request_params = messages[request_index].message.get("params")
-                        request_cursor = (
-                            request_params.get("cursor")
-                            if _is_mapping(request_params)
-                            else None
-                        )
-                        next_cursor = result.get("nextCursor")
-                        if isinstance(request_cursor, str) and isinstance(next_cursor, str):
-                            transitions = pagination_edges.setdefault(request_method, {})
-                            transitions[request_cursor] = next_cursor
-                            visited: set[str] = set()
-                            current_cursor = request_cursor
-                            cursor_cycle = False
-                            while current_cursor in transitions:
-                                if current_cursor in visited:
-                                    cursor_cycle = True
-                                    break
-                                visited.add(current_cursor)
-                                current_cursor = transitions[current_cursor]
-                            if cursor_cycle:
-                                add_issue(
-                                    index,
-                                    "MCP-PAGINATION-003",
-                                    "List pagination contains a repeated cursor cycle.",
-                                )
 
                 if request_method in {"resources/list", "prompts/list"}:
                     list_field = (
