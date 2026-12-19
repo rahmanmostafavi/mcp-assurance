@@ -61,7 +61,7 @@ jobs:
 
       - name: Upload package distributions
         if: inputs.os_name == 'ubuntu-latest' && inputs.python_version == '3.13'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mcp-assurance-distributions
           path: dist/*
