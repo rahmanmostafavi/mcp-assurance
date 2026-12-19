@@ -470,13 +470,19 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                             f"{method} requires the server to advertise "
                             "capabilities.resources.subscribe=true.",
                         )
-                    elif method == "resources/subscribe" and uri_value in active_resource_subscriptions:
+                    elif (
+                        method == "resources/subscribe"
+                        and uri_value in active_resource_subscriptions
+                    ):
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTION-004",
                             "Resource URI is already subscribed.",
                         )
-                    elif method == "resources/unsubscribe" and uri_value not in active_resource_subscriptions:
+                    elif (
+                        method == "resources/unsubscribe"
+                        and uri_value not in active_resource_subscriptions
+                    ):
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTION-005",
@@ -732,8 +738,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                 add_issue(
                     index,
                     "MCP-SUBSCRIPTION-001",
-                    "Legacy resource update notifications are not validated for the "
-                    "2026-07-28 stateless revision; use subscriptions/listen semantics.",
+                    "Legacy resource update notifications must use the 2026-07-28 "
+                    "subscriptions/listen mechanism in stateless transcripts.",
                 )
             elif uri_value not in active_resource_subscriptions:
                 add_issue(
