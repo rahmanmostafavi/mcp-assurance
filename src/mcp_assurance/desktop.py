@@ -161,7 +161,7 @@ class AssuranceWindow:
         self.status_label.configure(text="Assessment complete")
         self.export_button.configure(state=tk.NORMAL)
 
-    def show_details(self, _event: tk.Event[tk.Misc]) -> None:
+    def show_details(self, _event: object) -> None:
         if self.result is None:
             return
         selection = self.findings.selection()
