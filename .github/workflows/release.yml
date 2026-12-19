@@ -95,6 +95,11 @@ jobs:
         run: |
           title="MCP Assurance ${RELEASE_TAG}"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            is_draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')
+            if [[ "$is_draft" != "true" ]]; then
+              echo "Refusing to modify published release $RELEASE_TAG; release assets are immutable after publication."
+              exit 1
+            fi
             gh release upload "$RELEASE_TAG" dist/* SHA256SUMS.txt mcp-assurance.cdx.json --clobber
           else
             gh release create "$RELEASE_TAG" dist/* SHA256SUMS.txt mcp-assurance.cdx.json \
