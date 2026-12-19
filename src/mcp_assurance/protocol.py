@@ -371,7 +371,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
         if (
             item.direction == "client"
             and has_method
-            and method == "tools/list"
+            and method in {"tools/list", "resources/list", "prompts/list"}
             and is_legacy
             and (initialized_notification_index is None or index < initialized_notification_index)
         ):
@@ -444,13 +444,7 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "MCP-PAGINATION-003",
                                     "List pagination contains a repeated cursor cycle.",
                                 )
-                    elif request_method in {"resources/list", "prompts/list"}:
-                        add_issue(
-                            index,
-                            "MCP-LISTS-001",
-                            f"{request_method} result must be an object.",
-                        )
-
+                
                 if request_method in {"resources/list", "prompts/list"}:
                     list_field = (
                         "resources" if request_method == "resources/list" else "prompts"
@@ -596,7 +590,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 f"2026-07-28 {request_method} result must include a "
                                 "non-negative integer ttlMs.",
                             )
-                        if result.get("cacheScope") not in {"public", "private"}:
+                        if (
+                            not isinstance(result.get("cacheScope"), str)
+                            or result.get("cacheScope") not in {"public", "private"}
+                        ):
                             add_issue(
                                 index,
                                 "MCP-LISTS-006",
@@ -645,7 +642,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "2026-07-28 server/discover must include a non-negative "
                                 "integer ttlMs.",
                             )
-                        if result.get("cacheScope") not in {"public", "private"}:
+                        if (
+                            not isinstance(result.get("cacheScope"), str)
+                            or result.get("cacheScope") not in {"public", "private"}
+                        ):
                             add_issue(
                                 index,
                                 "MCP-DISCOVER-005",
@@ -736,7 +736,10 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                 "MCP-TOOLS-003",
                                 "2026-07-28 tools/list result must include integer ttlMs.",
                             )
-                        if result.get("cacheScope") not in {"public", "private"}:
+                        if (
+                            not isinstance(result.get("cacheScope"), str)
+                            or result.get("cacheScope") not in {"public", "private"}
+                        ):
                             add_issue(
                                 index,
                                 "MCP-TOOLS-004",
