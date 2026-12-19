@@ -33,11 +33,17 @@ def format_finding_details(finding: Finding) -> str:
 
 def _run_smoke_test() -> int:
     """Check that the packaged Python and Tcl/Tk runtimes can be initialized."""
+    root: tk.Tk | None = None
     try:
-        tk.Tcl()
+        root = tk.Tk()
+        root.withdraw()
+        root.update_idletasks()
     except tk.TclError as exc:
         print(f"Desktop runtime check failed: {exc}", file=sys.stderr)
         return 1
+    finally:
+        if root is not None:
+            root.destroy()
     print("MCP Assurance desktop runtime OK")
     return 0
 
