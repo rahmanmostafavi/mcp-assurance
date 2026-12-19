@@ -1476,9 +1476,7 @@ def test_stateless_mrtr_checks_elicitation_mode_capability() -> None:
     transcript = _build_mrtr_transcript()
     payload = transcript.model_dump()
     request_meta = payload["messages"][0]["message"]["params"]["_meta"]
-    request_meta["io.modelcontextprotocol/clientCapabilities"]["elicitation"] = {
-        "url": {}
-    }
+    request_meta["io.modelcontextprotocol/clientCapabilities"]["elicitation"] = {"url": {}}
 
     result = validate_transcript(ProtocolTranscript.model_validate(payload))
 
