@@ -1020,7 +1020,8 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                         add_issue(
                             index,
                             "MCP-SUBSCRIPTIONS-001",
-                            "subscriptions/listen is supported only in the 2026-07-28 stateless profile.",
+                            "subscriptions/listen is supported only in the 2026-07-28 "
+                            "stateless profile.",
                         )
                     if subscription_id_key is None or result_subscription_id != request_id_value:
                         add_issue(
