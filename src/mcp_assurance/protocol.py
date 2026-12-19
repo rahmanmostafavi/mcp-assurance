@@ -537,14 +537,14 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
                                     "inputResponses keys must exactly match the preceding "
                                     "inputRequests keys.",
                                 )
-                            for response_key, response_method in expected_requests.items():
-                                if response_key in responses and not _valid_mrtr_input_response(
-                                    response_method, responses[response_key]
+                            for input_response_key, response_method in expected_requests.items():
+                                if input_response_key in responses and not _valid_mrtr_input_response(
+                                    response_method, responses[input_response_key]
                                 ):
                                     add_issue(
                                         index,
                                         "MCP-MRTR-011",
-                                        f"inputResponses entry {response_key!r} has an invalid "
+                                        f"inputResponses entry {input_response_key!r} has an invalid "
                                         f"shape for {response_method}.",
                                     )
                     elif "inputResponses" in params and (
