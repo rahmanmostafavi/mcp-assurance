@@ -1654,3 +1654,113 @@ def test_stateless_mrtr_allows_empty_input_responses_without_input_requests() ->
 
     assert result.valid
     assert result.issues == ()
+
+
+@pytest.mark.parametrize("stateless", [False, True])
+def test_tools_call_accepts_valid_request_and_result(stateless: bool) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript(
+            "tools/call",
+            {"name": "lookup", "arguments": {"query": "metro"}},
+            {
+                "content": [{"type": "text", "text": "Found three stations."}],
+                "isError": False,
+                "structuredContent": {"count": 3},
+                "_meta": {},
+            },
+            stateless=stateless,
+        )
+    )
+
+    assert result.valid
+    assert result.issues == ()
+
+
+@pytest.mark.parametrize(
+    ("params", "expected_code"),
+    [
+        ({}, "MCP-CALL-002"),
+        ({"name": ""}, "MCP-CALL-002"),
+        ({"name": "lookup", "arguments": []}, "MCP-CALL-003"),
+    ],
+)
+def test_tools_call_rejects_malformed_requests(
+    params: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript("tools/call", params, {"content": []})
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize(
+    ("result_value", "expected_code"),
+    [
+        ({"content": "not-an-array"}, "MCP-CALL-005"),
+        ({"content": [{"type": "unknown"}]}, "MCP-CALL-006"),
+        ({"content": [], "isError": "false"}, "MCP-CALL-007"),
+        ({"content": [], "structuredContent": []}, "MCP-CALL-008"),
+        ({"content": [], "_meta": []}, "MCP-CALL-009"),
+    ],
+)
+def test_tools_call_rejects_malformed_results(
+    result_value: dict[str, object],
+    expected_code: str,
+) -> None:
+    result = validate_transcript(
+        _build_read_get_transcript("tools/call", {"name": "lookup"}, result_value)
+    )
+
+    assert not result.valid
+    assert expected_code in {issue.code for issue in result.issues}
+
+
+def test_tools_call_requires_completed_legacy_lifecycle() -> None:
+    transcript = ProtocolTranscript.model_validate(
+        {
+            "schema_version": 1,
+            "messages": [
+                {
+                    "direction": "client",
+                    "message": {"jsonrpc": "2.0", "id": 1, "method": "initialize"},
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "result": {
+                            "protocolVersion": "2025-11-25",
+                            "capabilities": {"tools": {}},
+                            "serverInfo": {"name": "demo", "version": "1"},
+                        },
+                    },
+                },
+                {
+                    "direction": "client",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {"name": "lookup"},
+                    },
+                },
+                {
+                    "direction": "server",
+                    "message": {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "result": {"content": []},
+                    },
+                },
+            ],
+        }
+    )
+
+    result = validate_transcript(transcript)
+
+    assert not result.valid
+    assert "MCP-LIFECYCLE-001" in {issue.code for issue in result.issues}
