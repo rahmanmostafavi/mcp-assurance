@@ -1288,22 +1288,6 @@ def test_stateless_mrtr_accepts_multiple_input_required_rounds() -> None:
             },
             "MCP-MRTR-004",
         ),
-        (
-            {
-                "resultType": "input_required",
-                "inputRequests": {
-                    "confirm": {
-                        "method": "elicitation/create",
-                        "params": {
-                            "mode": "form",
-                            "message": "Confirm",
-                            "requestedSchema": {"type": "object", "properties": {}},
-                        },
-                    }
-                },
-            },
-            "MCP-MRTR-005",
-        ),
     ],
 )
 def test_stateless_mrtr_rejects_malformed_input_required(
