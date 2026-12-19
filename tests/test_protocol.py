@@ -1263,7 +1263,7 @@ def test_stateless_mrtr_accepts_multiple_input_required_rounds() -> None:
                 "inputResponses": {"roots": {"roots": [{"uri": "file:///workspace"}]}},
                 "requestState": "state-two",
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
@@ -1345,7 +1345,7 @@ def test_stateless_mrtr_rejects_invalid_retry_payloads(
     expected_code: str,
 ) -> None:
     result = validate_transcript(
-        _build_mrtr_transcript(retry_params=retry_params, final_result={"resultType": "complete"})
+        _build_mrtr_transcript(retry_params=retry_params, final_result={"resultType": "complete", "content": []})
     )
 
     assert not result.valid
@@ -1360,7 +1360,7 @@ def test_stateless_mrtr_retry_requires_new_request_id() -> None:
             "inputResponses": {"confirm": {"action": "accept"}},
             "requestState": "opaque-state",
         },
-        final_result={"resultType": "complete"},
+        final_result={"resultType": "complete", "content": []},
     )
     payload = transcript.model_dump()
     payload["messages"][-2]["message"]["id"] = 1
@@ -1420,7 +1420,7 @@ def test_stateless_mrtr_supports_request_state_without_input_requests() -> None:
                 "arguments": {"query": "metro"},
                 "requestState": "opaque-state-only",
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
@@ -1437,7 +1437,7 @@ def test_stateless_mrtr_rejects_retry_with_changed_original_parameters() -> None
                 "inputResponses": {"confirm": {"action": "accept"}},
                 "requestState": "opaque-state",
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
@@ -1499,7 +1499,7 @@ def test_stateless_mrtr_accepts_sampling_input_response_without_optional_stop_re
                     }
                 },
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
@@ -1530,7 +1530,7 @@ def test_stateless_mrtr_rejects_malformed_sampling_response_role() -> None:
                     }
                 },
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
@@ -1648,7 +1648,7 @@ def test_stateless_mrtr_allows_empty_input_responses_without_input_requests() ->
                 "inputResponses": {},
                 "requestState": "opaque-state-only",
             },
-            final_result={"resultType": "complete"},
+            final_result={"resultType": "complete", "content": []},
         )
     )
 
