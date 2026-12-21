@@ -11,6 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from mcp_assurance.config import ConfigParseError
+from mcp_assurance.desktop_filtering import matching_finding_indices
 from mcp_assurance.models import Finding, ScanResult
 from mcp_assurance.reporting import to_html, to_sarif
 from mcp_assurance.scanner import scan_file
@@ -58,6 +59,7 @@ class AssuranceWindow:
         self.root.minsize(760, 500)
         self.config_path: Path | None = None
         self.result: ScanResult | None = None
+        self.severity_filter = tk.StringVar(value="All")
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -92,6 +94,16 @@ class AssuranceWindow:
         summary.pack(fill=tk.X, pady=(0, 10))
         self.summary_label = ttk.Label(summary, text="Select a JSON or JSONC configuration.")
         self.summary_label.pack(side=tk.LEFT)
+        ttk.Label(summary, text="Severity:").pack(side=tk.RIGHT, padx=(8, 4))
+        severity_selector = ttk.Combobox(
+            summary,
+            textvariable=self.severity_filter,
+            values=("All", "CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"),
+            state="readonly",
+            width=10,
+        )
+        severity_selector.pack(side=tk.RIGHT, padx=4)
+        severity_selector.bind("<<ComboboxSelected>>", self.filter_findings)
         self.status_label = ttk.Label(summary, text="Ready", foreground="#526170")
         self.status_label.pack(side=tk.RIGHT)
 
@@ -168,7 +180,28 @@ class AssuranceWindow:
             return
 
         self.result = result
-        for index, finding in enumerate(result.findings):
+        self._populate_findings()
+
+        self.summary_label.configure(
+            text=f"{result.checks_run} checks · {result.finding_count} finding(s)"
+        )
+        self.status_label.configure(text="Assessment complete")
+        self.export_button.configure(state=tk.NORMAL)
+
+    def filter_findings(self, _event: object = None) -> None:
+        """Refresh the findings table using the selected severity."""
+        self._populate_findings()
+
+    def _populate_findings(self) -> None:
+        """Render only findings matching the active severity filter."""
+        for item in self.findings.get_children():
+            self.findings.delete(item)
+        if self.result is None:
+            return
+        severity_variable = getattr(self, "severity_filter", None)
+        severity = severity_variable.get() if severity_variable is not None else "All"
+        for index in matching_finding_indices(self.result.findings, severity):
+            finding = self.result.findings[index]
             self.findings.insert(
                 "",
                 tk.END,
@@ -180,12 +213,6 @@ class AssuranceWindow:
                     finding.asset,
                 ),
             )
-
-        self.summary_label.configure(
-            text=f"{result.checks_run} checks · {result.finding_count} finding(s)"
-        )
-        self.status_label.configure(text="Assessment complete")
-        self.export_button.configure(state=tk.NORMAL)
 
     def show_details(self, _event: object) -> None:
         if self.result is None:
