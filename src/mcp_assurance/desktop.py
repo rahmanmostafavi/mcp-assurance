@@ -60,6 +60,7 @@ class AssuranceWindow:
         self.config_path: Path | None = None
         self.result: ScanResult | None = None
         self.severity_filter = tk.StringVar(value="All")
+        self.search_query = tk.StringVar(value="")
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -104,8 +105,12 @@ class AssuranceWindow:
         )
         severity_selector.pack(side=tk.RIGHT, padx=4)
         severity_selector.bind("<<ComboboxSelected>>", self.filter_findings)
+        ttk.Label(summary, text="Search:").pack(side=tk.RIGHT, padx=(8, 4))
+        search_entry = ttk.Entry(summary, textvariable=self.search_query, width=24)
+        search_entry.pack(side=tk.RIGHT, padx=4)
+        search_entry.bind("<KeyRelease>", self.filter_findings)
         self.status_label = ttk.Label(summary, text="Ready", foreground="#526170")
-        self.status_label.pack(side=tk.RIGHT)
+        self.status_label.pack(side=tk.RIGHT, padx=(8, 0))
 
         body = ttk.Panedwindow(container, orient=tk.VERTICAL)
         body.pack(fill=tk.BOTH, expand=True)
@@ -189,18 +194,20 @@ class AssuranceWindow:
         self.export_button.configure(state=tk.NORMAL)
 
     def filter_findings(self, _event: object = None) -> None:
-        """Refresh the findings table using the selected severity."""
+        """Refresh the findings table using severity and search filters."""
         self._populate_findings()
 
     def _populate_findings(self) -> None:
-        """Render only findings matching the active severity filter."""
+        """Render findings matching the active severity and text filters."""
         for item in self.findings.get_children():
             self.findings.delete(item)
         if self.result is None:
             return
         severity_variable = getattr(self, "severity_filter", None)
         severity = severity_variable.get() if severity_variable is not None else "All"
-        for index in matching_finding_indices(self.result.findings, severity):
+        query_variable = getattr(self, "search_query", None)
+        query = query_variable.get() if query_variable is not None else ""
+        for index in matching_finding_indices(self.result.findings, severity, query):
             finding = self.result.findings[index]
             self.findings.insert(
                 "",
