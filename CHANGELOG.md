@@ -14,15 +14,17 @@ This project is in early development. Until the first published release, changes
 - Offline inventory snapshots and drift comparisons for tools, resources, prompts, and capabilities.
 - Versioned JSON policy gates and reusable GitHub Actions integration.
 - Python SDK interoperability tests and CI fixtures for the pinned Python, TypeScript, Go, C#, and Java SDK versions.
+- Windows Tkinter desktop preview for local configuration assessment, evidence inspection, and JSON, SARIF, or HTML report export; includes severity filtering (All, Critical, High, Medium, Low, Info).
 
 ### Security and reliability
 - Added dependency vulnerability auditing and CodeQL analysis to CI.
 - Added deterministic transport fixtures for JSON and SSE response handling, malformed payload rejection, response limits, and legacy notification acknowledgements.
 - Documented safety boundaries and limitations for static scanning, offline validation, inventory snapshots, and live probing.
+- Desktop findings filtering preserves source finding indices so selected rows open the correct details.
 
 ### Known limitations
 - The project is not a security certification tool and passing checks do not prove an MCP deployment is secure.
 - Offline transcript validation checks captured messages; it does not establish full transport or SDK conformance.
 - The live probe is deliberately read-only and narrow. It does not invoke tools or test arbitrary MCP methods.
 - Inventory snapshots are offline and fixture-driven; they do not discover live server state.
-- The Windows desktop application and planned Enterprise capabilities are not implemented.
+- The desktop application is an early-development preview, not a stable release or installer. Planned Enterprise capabilities are not implemented.
