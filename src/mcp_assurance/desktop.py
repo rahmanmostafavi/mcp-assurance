@@ -198,7 +198,8 @@ class AssuranceWindow:
             self.findings.delete(item)
         if self.result is None:
             return
-        severity = self.severity_filter.get()
+        severity_variable = getattr(self, "severity_filter", None)
+        severity = severity_variable.get() if severity_variable is not None else "All"
         for index in matching_finding_indices(self.result.findings, severity):
             finding = self.result.findings[index]
             self.findings.insert(
