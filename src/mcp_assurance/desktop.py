@@ -163,7 +163,7 @@ class AssuranceWindow:
 
         ttk.Label(
             container,
-            text="Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. Assessment does not certify security.",
+            text=(\n                "Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. " \n                "Assessment does not certify security."\n            ),
             foreground="#526170",
         ).pack(anchor=tk.W, pady=(10, 0))
 
