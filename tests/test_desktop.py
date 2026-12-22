@@ -571,4 +571,3 @@ def test_populating_findings_retains_active_sort_direction() -> None:
 
     assert window.findings.order == ["0", "1"]
     assert window.findings.headings["severity"] == "Severity ▼"
-
