@@ -485,7 +485,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     ),
                 )
 
-        if executable == "docker" and _has_risky_docker_access(args):
+        if docker_args is not None and _has_risky_docker_access(docker_args):
             yield _finding(
                 "MCP-CFG-004",
                 "Docker server configured with elevated host access",
