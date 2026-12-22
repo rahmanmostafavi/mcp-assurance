@@ -1538,3 +1538,25 @@ def test_does_not_assume_unknown_docker_global_option_is_boolean() -> None:
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://service-user:url-userinfo-secret-must-not-leak@example.com/mcp",
+        "https://service-user:url-userinfo-secret-must-not-leak@example.com/mcp?mode=read",
+        "https://service-user:${MCP_PASSWORD}@example.com/mcp",
+        "https://service-user:$env:MCP_PASSWORD@example.com/mcp",
+    ],
+)
+def test_rejects_endpoint_url_userinfo_credentials_without_disclosure(
+    endpoint: str,
+) -> None:
+    secret = "url-userinfo-secret-must-not-leak"
+    payload = {"mcpServers": {"demo": {"url": endpoint}}}
+
+    with pytest.raises(ConfigParseError) as exc_info:
+        parse_config_text(json.dumps(payload))
+
+    assert "embedded credentials" in str(exc_info.value)
+    assert secret not in str(exc_info.value)
