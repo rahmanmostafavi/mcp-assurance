@@ -145,6 +145,7 @@ class AssuranceWindow:
             ("title", "Finding", 280),
             ("asset", "Affected asset", 360),
         ):
+
             def sort_column(selected_column: str = column) -> None:
                 self.sort_findings(selected_column)
 
