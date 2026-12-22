@@ -2,7 +2,7 @@ import json
 
 from mcp_assurance.models import Finding, ScanResult, Severity
 from mcp_assurance.protocol import ProtocolIssue, ProtocolValidationResult
-from mcp_assurance.reporting import to_html, to_protocol_sarif, to_protocol_text, to_sarif
+from mcp_assurance.reporting import to_csv, to_html, to_protocol_sarif, to_protocol_text, to_sarif
 
 
 def test_sarif_report_contains_rules_results_and_evidence() -> None:
@@ -229,3 +229,41 @@ def test_protocol_text_report_summarizes_valid_transcript() -> None:
     )
 
     assert to_protocol_text(result) == expected
+
+
+
+def test_csv_report_is_deterministic_and_escapes_spreadsheet_formulas() -> None:
+    import csv
+    from io import StringIO
+
+    finding = Finding(
+        rule_id="MCP-CFG-001",
+        title="=HYPERLINK(\"https://evil.example\",\"open\")",
+        description="A potentially unsafe finding.",
+        severity=Severity.HIGH,
+        confidence=0.9,
+        asset="@SUM(1+1)",
+        evidence=["+cmd|' /C calc'!A0"],
+        remediation="Review the configuration.",
+        references=["https://example.test"],
+    )
+    result = ScanResult(
+        scanner_version="0.1.0",
+        target="fixture.json",
+        findings=[finding],
+        checks_run=4,
+    )
+
+    report = to_csv(result)
+    rows = list(csv.reader(StringIO(report)))
+
+    assert rows[0] == [
+        "Rule ID", "Severity", "Confidence", "Title", "Asset", "Description",
+        "Evidence", "Remediation", "References",
+    ]
+    assert rows[1][1] == "HIGH"
+    assert rows[1][2] == "90%"
+    assert rows[1][3].startswith("'=")
+    assert rows[1][4].startswith("'@")
+    assert rows[1][6].startswith("'+")
+    assert report == to_csv(result)
