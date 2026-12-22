@@ -1291,6 +1291,37 @@ def test_does_not_parse_unrelated_shell_command_text_as_docker_invocation() -> N
 
 
 @pytest.mark.parametrize(
+    "value",
+    ["1", "t", "T", "TRUE", "true", "True"],
+)
+def test_flags_explicitly_enabled_docker_privileged_option(value: str) -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": ["run", f"--privileged={value}", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize("value", ["0", "false", "False", "FALSE"])
+def test_does_not_flag_explicitly_disabled_docker_privileged_option(value: str) -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": ["run", f"--privileged={value}", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
     ("command", "args"),
     [
         ("sh", ["-c", "docker run --privileged image"]),
