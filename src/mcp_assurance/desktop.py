@@ -248,26 +248,22 @@ class AssuranceWindow:
                 len(matching_indices),
             )
         )
-        for index in matching_indices:
-            finding = self.result.findings[index]
-            self.findings.insert(
-                "",
-                tk.END,
-                iid=str(index),
-                values=(
-                    finding.severity.value.upper(),
-                    finding.rule_id,
-                    finding.title,
-                    finding.asset,
-                ),
-            )
+        active_sort_column = getattr(self, "_active_sort_column", None)
+        if active_sort_column is not None:
+            sort_states = getattr(self, "_sort_reverse", {})
+            self._apply_findings_sort(active_sort_column, sort_states.get(active_sort_column, False))
 
     def sort_findings(self, column: str) -> None:
-        """Sort visible findings and show the active column and direction."""
+        """Sort visible findings and toggle the selected column's direction."""
         sort_states = getattr(self, "_sort_reverse", {})
         sort_reverse = sort_states.get(column, False)
         sort_states[column] = not sort_reverse
         self._sort_reverse = sort_states
+        self._active_sort_column = column
+        self._apply_findings_sort(column, not sort_reverse)
+
+    def _apply_findings_sort(self, column: str, sort_reverse: bool) -> None:
+        """Apply a sort direction without changing the stored toggle state."""
         severity_rank = {
             "CRITICAL": 0,
             "HIGH": 1,
@@ -286,10 +282,10 @@ class AssuranceWindow:
         for position, item in enumerate(items):
             self.findings.move(item, "", position)
 
-        self._active_sort_column = column
         heading_method = getattr(self.findings, "heading", None)
+        column_headings = getattr(self, "_column_headings", {})
         if callable(heading_method):
-            for selected_column, (heading, _width) in self._column_headings.items():
+            for selected_column, (heading, _width) in column_headings.items():
                 indicator = ""
                 if selected_column == column:
                     indicator = " ▼" if sort_reverse else " ▲"
