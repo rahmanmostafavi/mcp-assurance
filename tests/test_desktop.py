@@ -574,3 +574,22 @@ def test_populating_findings_retains_active_sort_direction() -> None:
 
     assert window.findings.order == ["0", "1"]
     assert window.findings.headings["severity"] == "Severity ▼"
+
+
+def test_format_finding_details_omits_empty_references_section() -> None:
+    finding = Finding(
+        rule_id="MCP-TEST-005",
+        title="Local endpoint",
+        description="The endpoint is loopback-only.",
+        severity=Severity.INFO,
+        confidence=0.99,
+        asset="server:local",
+        evidence=["127.0.0.1"],
+        remediation="No action required.",
+    )
+
+    details = desktop.format_finding_details(finding)
+
+    assert "127.0.0.1" in details
+    assert "No action required." in details
+    assert "References" not in details
