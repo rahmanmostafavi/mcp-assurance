@@ -37,6 +37,7 @@ def _finding(
     asset: str,
     evidence: list[str],
     remediation: str,
+    references: list[str] | None = None,
 ) -> Finding:
     return Finding(
         rule_id=rule_id,
@@ -47,7 +48,8 @@ def _finding(
         asset=asset,
         evidence=evidence,
         remediation=remediation,
-        references=["https://code.visualstudio.com/docs/agents/reference/mcp-configuration"],
+        references=references
+        or ["https://code.visualstudio.com/docs/agents/reference/mcp-configuration"],
     )
 
 
@@ -193,9 +195,10 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 asset,
                 ["oauthClientSecret has a non-empty literal value; value redacted."],
                 (
-                    "Use a supported secret reference or secure credential store instead "
-                    "of storing an OAuth client secret directly in configuration."
+                    "Use an environment-variable or file reference, or a private local "
+                    "configuration file excluded from version control."
                 ),
+                references=["https://docs.devin.ai/cli/extensibility/mcp/configuration"],
             )
 
         headers = server.get("headers")
