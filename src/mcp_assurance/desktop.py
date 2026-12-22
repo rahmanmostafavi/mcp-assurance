@@ -145,9 +145,10 @@ class AssuranceWindow:
             ("title", "Finding", 280),
             ("asset", "Affected asset", 360),
         ):
-            self.findings.heading(
-                column, text=heading, command=lambda selected=column: self.sort_findings(selected)
-            )
+            def sort_column(selected_column: str = column) -> None:
+                self.sort_findings(selected_column)
+
+            self.findings.heading(column, text=heading, command=sort_column)
             self.findings.column(column, width=width, minwidth=70, stretch=True)
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.findings.yview)
         self.findings.configure(yscrollcommand=scrollbar.set)
