@@ -926,7 +926,13 @@ def test_oauth_client_secret_is_reported_without_exposing_value() -> None:
 
 @pytest.mark.parametrize(
     "placeholder",
-    ["${OAUTH_SECRET}", "${env:OAUTH_SECRET}", "${input:oauth-secret}", "$OAUTH_SECRET", "%OAUTH_SECRET%"],
+    [
+        "${OAUTH_SECRET}",
+        "${env:OAUTH_SECRET}",
+        "${input:oauth-secret}",
+        "$OAUTH_SECRET",
+        "%OAUTH_SECRET%",
+    ],
 )
 def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> None:
     payload = {
