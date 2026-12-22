@@ -248,6 +248,19 @@ class AssuranceWindow:
                 len(matching_indices),
             )
         )
+        for index in matching_indices:
+            finding = self.result.findings[index]
+            self.findings.insert(
+                "",
+                tk.END,
+                iid=str(index),
+                values=(
+                    finding.severity.value.upper(),
+                    finding.rule_id,
+                    finding.title,
+                    finding.asset,
+                ),
+            )
         active_sort_column = getattr(self, "_active_sort_column", None)
         if active_sort_column is not None:
             sort_states = getattr(self, "_sort_reverse", {})
