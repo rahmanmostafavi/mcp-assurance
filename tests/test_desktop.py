@@ -322,7 +322,6 @@ def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
     assert calls == ["open", "scan", "export", "scan"]
 
 
-
 def test_refreshing_findings_clears_stale_details() -> None:
     class FakeWidget:
         def __init__(self) -> None:
