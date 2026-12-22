@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Static configuration scanning recognizes explicitly enabled Docker `--privileged` boolean values and ignores explicitly disabled values.
 - Static configuration scanning detects Docker privileged mode, host PID namespace, and sensitive host mounts when a direct Docker invocation is wrapped by supported POSIX shells using `-c`.
 - Static configuration scanning detects literal credentials in Docker environment options inside direct `sh`, `bash`, and `zsh` `-c` wrappers when Docker is the command (optionally via `exec`); shell command strings are parsed without execution.
 - Static configuration scanning detects literal credential values passed through Docker `-e` and `--env` options without disclosing the values in reports.
