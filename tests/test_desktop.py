@@ -291,3 +291,31 @@ def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None
         assert marker in destination.read_text(encoding="utf-8")
 
     assert len(window.status_label.configurations) == 3
+
+
+def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
+    registered: dict[str, object] = {}
+    calls: list[str] = []
+
+    class FakeRoot:
+        def bind_all(self, sequence: str, callback: object) -> None:
+            registered[sequence] = callback
+
+    class FakeWindow:
+        def open_config(self) -> None:
+            calls.append("open")
+
+        def run_scan(self) -> None:
+            calls.append("scan")
+
+        def export_report(self) -> None:
+            calls.append("export")
+
+    desktop.bind_desktop_shortcuts(FakeRoot(), FakeWindow())
+
+    assert set(registered) == {"<Control-o>", "<Control-r>", "<Control-e>", "<F5>"}
+    assert registered["<Control-o>"](object()) == "break"
+    assert registered["<Control-r>"](object()) == "break"
+    assert registered["<Control-e>"](object()) == "break"
+    assert registered["<F5>"](object()) == "break"
+    assert calls == ["open", "scan", "export", "scan"]
