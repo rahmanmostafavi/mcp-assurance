@@ -24,8 +24,8 @@ _QUERY_SECRET_KEY = re.compile(
     re.IGNORECASE,
 )
 _HEADER_SECRET_KEY = re.compile(
-    r"^(?:authorization|proxy-authorization|api-key|x-api-key|x-auth-token|"
-    r"x-access-token|cookie|set-cookie)$",
+    r"^(?:authorization|proxy[_-]authorization|api[_-]key|x[_-]api[_-]key|"
+    r"x[_-]auth[_-]token|x[_-]access[_-]token|cookie|set[_-]cookie)$",
     re.IGNORECASE,
 )
 _PLACEHOLDER = re.compile(
