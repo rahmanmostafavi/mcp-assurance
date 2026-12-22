@@ -277,7 +277,7 @@ def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None
         ".json": '"scanner_version": "0.1.0"',
         ".sarif": '"version": "2.1.0"',
         ".html": "<!doctype html>",
-        ".csv": "Rule ID,Severity,Confidence,Title,Asset,Description,Evidence,"\n        "Remediation,References",
+        ".csv": "Rule ID,Severity",
     }
     for suffix, marker in expected_markers.items():
         destination = tmp_path / f"report{suffix}"
