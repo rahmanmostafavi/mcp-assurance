@@ -145,7 +145,9 @@ class AssuranceWindow:
             ("title", "Finding", 280),
             ("asset", "Affected asset", 360),
         ):
-            self.findings.heading(column, text=heading)
+            self.findings.heading(
+                column, text=heading, command=lambda selected=column: self.sort_findings(selected)
+            )
             self.findings.column(column, width=width, minwidth=70, stretch=True)
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.findings.yview)
         self.findings.configure(yscrollcommand=scrollbar.set)
@@ -255,6 +257,30 @@ class AssuranceWindow:
                 ),
             )
 
+    def sort_findings(self, column: str) -> None:
+        """Sort visible findings by a table column, toggling direction per column."""
+        reverse = getattr(self, "_sort_reverse", {}).get(column, False)
+        sort_reverse = not reverse
+        if not hasattr(self, "_sort_reverse"):
+            self._sort_reverse = {}
+        self._sort_reverse[column] = sort_reverse
+        severity_rank = {
+            "CRITICAL": 0,
+            "HIGH": 1,
+            "MEDIUM": 2,
+            "LOW": 3,
+            "INFO": 4,
+        }
+
+        def sort_key(item: str) -> tuple[int | str, ...]:
+            value = self.findings.set(item, column)
+            if column == "severity":
+                return (severity_rank.get(value.upper(), len(severity_rank)),)
+            return (value.casefold(),)
+
+        items = sorted(self.findings.get_children(""), key=sort_key, reverse=sort_reverse)
+        for position, item in enumerate(items):
+            self.findings.move(item, "", position)
     def show_details(self, _event: object) -> None:
         if self.result is None:
             return
