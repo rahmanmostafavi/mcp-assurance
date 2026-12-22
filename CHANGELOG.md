@@ -17,6 +17,7 @@ This project is in early development. Until the first published release, changes
 - Windows Tkinter desktop preview for local configuration assessment, evidence inspection, and JSON, SARIF, or HTML report export; includes severity filtering (All, Critical, High, Medium, Low, Info) and case-insensitive text search across finding metadata, evidence, and remediation.
 - Desktop assessment summary now shows total findings and the currently visible count, updating as severity and text filters change.
 - Desktop keyboard shortcuts for opening configurations (Ctrl+O), running assessments (Ctrl+R or F5), exporting reports (Ctrl+E), and copying selected finding details (Ctrl+C).
+- Desktop findings table supports interactive column sorting; severity sorting places Critical through Info in risk order.
 
 ### Security and reliability
 - Added dependency vulnerability auditing and CodeQL analysis to CI.

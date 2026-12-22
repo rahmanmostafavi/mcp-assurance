@@ -438,3 +438,39 @@ def test_copy_finding_details_without_selection_does_not_touch_clipboard() -> No
     window.copy_finding_details()
 
     assert window.status_label.last == {"text": "Select a finding to copy"}
+
+
+def test_sort_findings_sorts_visible_rows_and_toggles_direction() -> None:
+    class FakeFindings:
+        def __init__(self) -> None:
+            self.rows = {
+                "0": {"severity": "LOW", "title": "Zulu"},
+                "1": {"severity": "CRITICAL", "title": "Alpha"},
+                "2": {"severity": "HIGH", "title": "Beta"},
+            }
+            self.order = ["0", "1", "2"]
+
+        def set(self, item: str, column: str) -> str:
+            return self.rows[item][column]
+
+        def get_children(self, _parent: str = "") -> tuple[str, ...]:
+            return tuple(self.order)
+
+        def move(self, item: str, _parent: str, position: int) -> None:
+            self.order.remove(item)
+            self.order.insert(position, item)
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.findings = FakeFindings()
+
+    window.sort_findings("severity")
+
+    assert window.findings.order == ["1", "2", "0"]
+
+    window.sort_findings("title")
+
+    assert window.findings.order == ["1", "2", "0"]
+
+    window.sort_findings("title")
+
+    assert window.findings.order == ["0", "2", "1"]
