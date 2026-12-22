@@ -543,7 +543,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
             except ValueError:
                 parsed = None
                 host = ""
-            if parsed is not None and parsed.query:
+            if parsed is not None:
                 secret_keys = sorted(
                     {
                         key
@@ -553,25 +553,35 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         and not _PLACEHOLDER.fullmatch(value.strip())
                     }
                 )
-                if secret_keys:
+                literal_userinfo_password = bool(
+                    parsed.password
+                    and parsed.password.strip()
+                    and not _PLACEHOLDER.fullmatch(parsed.password.strip())
+                )
+                if secret_keys or literal_userinfo_password:
+                    evidence = [
+                        (
+                            f"query parameter '{key}' has a non-empty literal value; "
+                            "value redacted."
+                        )
+                        for key in secret_keys
+                    ]
+                    if literal_userinfo_password:
+                        evidence.append(
+                            "URL userinfo contains a non-empty literal password; value redacted."
+                        )
                     yield _finding(
                         "MCP-CFG-008",
                         "Potential hard-coded credential in MCP endpoint URL",
                         (
-                            "The endpoint URL contains a non-empty literal credential in a "
-                            "query parameter. Parameter values are intentionally omitted "
-                            "from evidence and reports."
+                            "The endpoint URL contains a non-empty literal credential in "
+                            "userinfo or a query parameter. Credential values are intentionally "
+                            "omitted from evidence and reports."
                         ),
                         Severity.HIGH,
                         0.98,
                         asset,
-                        [
-                            (
-                                f"query parameter '{key}' has a non-empty literal value; "
-                                "value redacted."
-                            )
-                            for key in secret_keys
-                        ],
+                        evidence,
                         (
                             "Move credentials to a supported secret reference or an "
                             "authorization header supplied securely; avoid embedding secrets "
