@@ -22,7 +22,7 @@ def _csv_safe_cell(value: str) -> str:
     """Prevent spreadsheet formula execution from untrusted report values."""
     if value.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
         return "'" + value
-    if value.startswith(("\\t", "\\r")):
+    if value.startswith(("\t", "\r")):
         return "'" + value
     return value
 
@@ -37,7 +37,7 @@ def to_csv(result: ScanResult) -> str:
         key=lambda item: (item.rule_id, item.asset, item.title),
     )
     output = StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\\n")
+    writer = csv.writer(output, lineterminator="\n")
     writer.writerow(
         ("Rule ID", "Severity", "Confidence", "Title", "Asset", "Description",
          "Evidence", "Remediation", "References")
@@ -52,9 +52,9 @@ def to_csv(result: ScanResult) -> str:
                 finding.title,
                 finding.asset,
                 finding.description,
-                "\\n".join(finding.evidence),
+                "\n".join(finding.evidence),
                 finding.remediation,
-                "\\n".join(finding.references),
+                "\n".join(finding.references),
             )
         )
     return output.getvalue()
