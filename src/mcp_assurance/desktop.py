@@ -251,7 +251,10 @@ class AssuranceWindow:
         active_sort_column = getattr(self, "_active_sort_column", None)
         if active_sort_column is not None:
             sort_states = getattr(self, "_sort_reverse", {})
-            self._apply_findings_sort(active_sort_column, sort_states.get(active_sort_column, False))
+            self._apply_findings_sort(
+                active_sort_column,
+                sort_states.get(active_sort_column, False),
+            )
 
     def sort_findings(self, column: str) -> None:
         """Sort visible findings and toggle the selected column's direction."""
