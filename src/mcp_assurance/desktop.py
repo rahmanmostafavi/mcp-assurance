@@ -270,7 +270,8 @@ class AssuranceWindow:
             filetypes=(
                 ("JSON report", "*.json"),
                 ("SARIF report", "*.sarif"),
-                ("HTML report", "*.html"),\n                ("CSV spreadsheet", "*.csv"),
+                ("HTML report", "*.html"),
+                ("CSV spreadsheet", "*.csv"),
             ),
         )
         if not selected:
