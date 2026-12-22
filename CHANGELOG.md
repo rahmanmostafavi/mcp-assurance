@@ -8,7 +8,7 @@ This project is in early development. Until the first published release, changes
 
 ### Added
 - Static MCP configuration assessment for supported portable and VS Code JSON/JSONC configuration shapes, with evidence-backed findings and credential redaction.
-- Static configuration scanning now detects literal OAuth client secrets and redacts their values from findings and reports.
+- Static configuration scanning detects literal Devin Local OAuth client secrets, redacts their values, and recognizes supported environment/file references.
 - Deterministic JSON, SARIF 2.1.0, and self-contained HTML reports for configuration assessments.
 - Offline MCP JSON-RPC transcript validation for the pinned 2025-11-25 legacy and 2026-07-28 stateless protocol profiles, including selected lifecycle, descriptor, pagination, resource, prompt, tool-call, multi-round-trip, and subscription checks.
 - Explicit opt-in, read-only HTTPS protocol probing with exact host allowlists, validated public DNS pinning, bounded requests and responses, optional explicit bearer-token environment input, and legacy session cleanup attempts.
