@@ -196,7 +196,6 @@ def _literal_secret_arguments(args: list[str]) -> list[str]:
     return sorted(set(findings))
 
 
-
 def _literal_docker_env_secrets(args: list[str]) -> list[str]:
     """Return names of literal credential env vars passed through Docker options."""
     findings: list[str] = []
@@ -456,7 +455,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         (
                             f"Docker environment variable '{key}' has a non-empty "
                             "literal value; value redacted."
-                        ),
+                        )
                         for key in docker_secret_keys
                     ],
                     (
