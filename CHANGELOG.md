@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Docker security checks recognize `run` after documented global CLI options such as `--context`, `--host`, `--config`, and TLS flags; unknown global options stop analysis conservatively.
 - Docker `run` option parsing recognizes additional value-taking flags, preventing host-risk and literal environment-credential checks from stopping early.
 - Docker host-access detection normalizes Unix bind-mount source paths lexically, catching dot-segment, trailing-slash, and repeated-leading-slash variants without resolving filesystem paths or symlinks.
 - Static configuration scanning recognizes explicitly enabled Docker `--privileged` boolean values and ignores explicitly disabled values.
