@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Static CLI credential detection no longer treats a following long option as the missing value of a credential option.
 - Credential detection for recognized long CLI options now handles literal values beginning with a hyphen, while keeping the value redacted in every report.
 - Docker security checks recognize `run` after documented global CLI options such as `--context`, `--host`, `--config`, and TLS flags; unknown global options stop analysis conservatively.
 - Docker `run` option parsing recognizes additional value-taking flags, preventing host-risk and literal environment-credential checks from stopping early.

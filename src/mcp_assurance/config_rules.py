@@ -341,8 +341,9 @@ def _literal_secret_arguments(args: list[str]) -> list[str]:
             value = inline_value
             if not separator and index + 1 < len(args):
                 candidate = args[index + 1]
-                value = candidate
-                index += 1
+                if not candidate.startswith("--"):
+                    value = candidate
+                    index += 1
             if (
                 _ARG_SECRET_OPTION.fullmatch(normalized_option)
                 and value.strip()
