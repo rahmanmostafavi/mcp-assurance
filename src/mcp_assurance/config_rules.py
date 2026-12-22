@@ -12,7 +12,7 @@ from mcp_assurance.models import Finding, Severity
 
 _SECRET_KEY = re.compile(
     r"(?:TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY|"
-    r"AUTHORIZATION|CREDENTIALS?|COOKIE)",
+    r"AUTHORIZATION|CREDENTIALS?|COOKIE|SUBSCRIPTION[_-]?KEY)",
     re.IGNORECASE,
 )
 _QUERY_SECRET_KEY = re.compile(
