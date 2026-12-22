@@ -320,3 +320,61 @@ def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
     assert registered["<Control-e>"](object()) == "break"
     assert registered["<F5>"](object()) == "break"
     assert calls == ["open", "scan", "export", "scan"]
+
+
+
+def test_refreshing_findings_clears_stale_details() -> None:
+    class FakeWidget:
+        def __init__(self) -> None:
+            self.configurations: list[dict[str, object]] = []
+
+        def configure(self, **kwargs: object) -> None:
+            self.configurations.append(kwargs)
+
+    class FakeFindings(FakeWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.deleted: list[str] = []
+
+        def get_children(self) -> tuple[str, ...]:
+            return ("previous-selection",)
+
+        def delete(self, item: str) -> None:
+            self.deleted.append(item)
+
+    class FakeDetails(FakeWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.deleted: list[tuple[str, str]] = []
+
+        def delete(self, start: str, end: str) -> None:
+            self.deleted.append((start, end))
+
+    class FakeVariable:
+        def __init__(self, value: str) -> None:
+            self.value = value
+
+        def get(self) -> str:
+            return self.value
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = desktop.ScanResult(
+        scanner_version="0.1.0",
+        target="config.json",
+        findings=[],
+        checks_run=2,
+    )
+    window.findings = FakeFindings()
+    window.details = FakeDetails()
+    window.summary_label = FakeWidget()
+    window.severity_filter = FakeVariable("HIGH")
+    window.search_query = FakeVariable("credential")
+
+    window._populate_findings()
+
+    assert window.findings.deleted == ["previous-selection"]
+    assert window.details.deleted == [("1.0", desktop.tk.END)]
+    assert window.details.configurations == [
+        {"state": desktop.tk.NORMAL},
+        {"state": desktop.tk.DISABLED},
+    ]
