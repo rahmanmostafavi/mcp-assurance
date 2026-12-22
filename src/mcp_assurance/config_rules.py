@@ -454,7 +454,10 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     0.97,
                     asset,
                     [
-                        f"Docker environment variable '{key}' has a non-empty literal value; value redacted."
+                        (
+                            f"Docker environment variable '{key}' has a non-empty "
+                            "literal value; value redacted."
+                        ),
                         for key in docker_secret_keys
                     ],
                     (
