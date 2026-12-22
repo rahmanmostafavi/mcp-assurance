@@ -1288,3 +1288,38 @@ def test_does_not_parse_unrelated_shell_command_text_as_docker_invocation() -> N
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-010" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    ("command", "args"),
+    [
+        ("sh", ["-c", "docker run --privileged image"]),
+        ("bash", ["-c", "exec docker run --pid=host image"]),
+        (
+            "zsh",
+            [
+                "-c",
+                "docker run --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock image",
+            ],
+        ),
+    ],
+)
+def test_flags_risky_docker_access_in_supported_shell_wrappers(
+    command: str, args: list[str]
+) -> None:
+    payload = {"mcpServers": {"demo": {"command": command, "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+def test_does_not_flag_shell_text_with_unexecuted_risky_docker_options() -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "bash",
+                "args": ["-c", "echo 'docker run --privileged image'"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
