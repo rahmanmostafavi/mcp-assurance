@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from mcp_assurance.config import ConfigParseError, load_config, parse_config_text
-from mcp_assurance.scanner import scan_document
 from mcp_assurance.reporting import to_csv, to_html, to_sarif
+from mcp_assurance.scanner import scan_document
 
 
 def test_parses_portable_mcp_servers_format() -> None:
