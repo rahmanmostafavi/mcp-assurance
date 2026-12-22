@@ -340,6 +340,27 @@ def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
     assert calls == ["open", "scan", "export", "copy", "focus_search", "scan"]
 
 
+def test_escape_clears_search_query_and_refreshes_findings() -> None:
+    class FakeVariable:
+        def __init__(self, value: str) -> None:
+            self.value = value
+
+        def get(self) -> str:
+            return self.value
+
+        def set(self, value: str) -> None:
+            self.value = value
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.search_query = FakeVariable("credential")
+    refreshes: list[bool] = []
+    window._populate_findings = lambda: refreshes.append(True)
+
+    assert window.clear_search(object()) == "break"
+    assert window.search_query.get() == ""
+    assert refreshes == [True]
+
+
 def test_refreshing_findings_clears_stale_details() -> None:
     class FakeWidget:
         def __init__(self) -> None:

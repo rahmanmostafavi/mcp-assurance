@@ -134,6 +134,7 @@ class AssuranceWindow:
         self.search_entry = ttk.Entry(summary, textvariable=self.search_query, width=24)
         self.search_entry.pack(side=tk.RIGHT, padx=4)
         self.search_entry.bind("<KeyRelease>", self.filter_findings)
+        self.search_entry.bind("<Escape>", self.clear_search)
         self.status_label = ttk.Label(summary, text="Ready", foreground="#526170")
         self.status_label.pack(side=tk.RIGHT, padx=(8, 0))
 
@@ -232,6 +233,12 @@ class AssuranceWindow:
     def focus_search(self) -> None:
         """Move keyboard focus to the findings search field."""
         self.search_entry.focus_set()
+
+    def clear_search(self, _event: object = None) -> str:
+        """Clear the search query and refresh the findings table."""
+        self.search_query.set("")
+        self._populate_findings()
+        return "break"
 
     def filter_findings(self, _event: object = None) -> None:
         """Refresh the findings table using severity and search filters."""
