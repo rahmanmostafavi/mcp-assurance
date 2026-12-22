@@ -238,7 +238,7 @@ def test_csv_report_is_deterministic_and_escapes_spreadsheet_formulas() -> None:
 
     finding = Finding(
         rule_id="MCP-CFG-001",
-        title="=HYPERLINK(\"https://evil.example\",\"open\")",
+        title='=HYPERLINK("https://evil.example","open")',
         description="A potentially unsafe finding.",
         severity=Severity.HIGH,
         confidence=0.9,
