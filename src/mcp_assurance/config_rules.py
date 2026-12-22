@@ -42,6 +42,13 @@ _PLACEHOLDER = re.compile(
     r"\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)$",
     re.IGNORECASE,
 )
+_ARG_SECRET_OPTION = re.compile(
+    r"^(?:api[-_]?(?:key|token)|access[-_]?token|refresh[-_]?token|"
+    r"auth[-_]?token|token|client[-_]?secret|secret|password|passwd|"
+    r"subscription[-_]?key|credential)$",
+    re.IGNORECASE,
+)
+
 _SHELL_NAMES = {"sh", "bash", "zsh", "fish", "pwsh", "powershell", "cmd", "cmd.exe"}
 _SHELL_SWITCHES = {"-c", "-command", "/c", "/k"}
 
@@ -164,6 +171,31 @@ def _has_risky_docker_access(args: list[str]) -> bool:
     return False
 
 
+def _literal_secret_arguments(args: list[str]) -> list[str]:
+    """Return credential-like CLI option names with literal values, never values."""
+    findings: list[str] = []
+    index = 0
+    while index < len(args):
+        argument = args[index]
+        if argument.startswith("--"):
+            option, separator, inline_value = argument[2:].partition("=")
+            normalized_option = option.replace("_", "-")
+            value = inline_value
+            if not separator and index + 1 < len(args):
+                candidate = args[index + 1]
+                if not candidate.startswith("-"):
+                    value = candidate
+                    index += 1
+            if (
+                _ARG_SECRET_OPTION.fullmatch(normalized_option)
+                and value.strip()
+                and not _PLACEHOLDER.fullmatch(value.strip())
+            ):
+                findings.append("--" + option)
+        index += 1
+    return sorted(set(findings))
+
+
 def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
     """Yield findings without exposing environment values or executing configured commands."""
     for name, server in sorted(document.servers.items()):
@@ -248,6 +280,28 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
 
         executable = _executable(server.get("command"))
         args = _string_args(server)
+        secret_options = _literal_secret_arguments(args)
+        if secret_options:
+            yield _finding(
+                "MCP-CFG-009",
+                "Potential hard-coded credential in command arguments",
+                (
+                    "A credential-like command-line option has a non-empty literal value. "
+                    "The value is intentionally not included in evidence or reports."
+                ),
+                Severity.HIGH,
+                0.96,
+                asset,
+                [
+                    f"argument option '{option}' has a non-empty literal value; value redacted."
+                    for option in secret_options
+                ],
+                (
+                    "Avoid passing credentials as command-line arguments because they may be "
+                    "visible in process listings or diagnostic output. Use a secret store or "
+                    "a securely supplied environment variable instead."
+                ),
+            )
         if executable in _SHELL_NAMES and any(item.lower() in _SHELL_SWITCHES for item in args):
             yield _finding(
                 "MCP-CFG-002",
