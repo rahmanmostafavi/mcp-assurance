@@ -1,4 +1,4 @@
-"""Pure helpers for desktop findings filtering."""
+""""Pure helpers for desktop findings filtering."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ def matching_finding_indices(
                 finding.asset,
                 finding.remediation,
                 *finding.evidence,
+                *finding.references,
             )
         ).casefold()
         if normalized_query and normalized_query not in searchable_text:
