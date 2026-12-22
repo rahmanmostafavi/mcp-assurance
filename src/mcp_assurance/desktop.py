@@ -221,6 +221,7 @@ class AssuranceWindow:
         """Render findings matching the active severity and text filters."""
         for item in self.findings.get_children():
             self.findings.delete(item)
+        self._clear_details()
         if self.result is None:
             return
         severity_variable = getattr(self, "severity_filter", None)
