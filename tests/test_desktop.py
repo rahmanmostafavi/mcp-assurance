@@ -474,3 +474,100 @@ def test_sort_findings_sorts_visible_rows_and_toggles_direction() -> None:
     window.sort_findings("title")
 
     assert window.findings.order == ["0", "2", "1"]
+
+def test_populating_findings_retains_active_sort_direction() -> None:
+    class FakeFindings:
+        def __init__(self) -> None:
+            self.rows: dict[str, dict[str, str]] = {}
+            self.order: list[str] = []
+            self.headings: dict[str, str] = {}
+
+        def get_children(self, _parent: str = "") -> tuple[str, ...]:
+            return tuple(self.order)
+
+        def delete(self, item: str) -> None:
+            self.order.remove(item)
+            self.rows.pop(item)
+
+        def insert(
+            self,
+            _parent: str,
+            _index: str,
+            *,
+            iid: str,
+            values: tuple[str, str, str, str],
+        ) -> None:
+            self.rows[iid] = dict(zip(("severity", "rule", "title", "asset"), values))
+            self.order.append(iid)
+
+        def set(self, item: str, column: str) -> str:
+            return self.rows[item][column]
+
+        def move(self, item: str, _parent: str, position: int) -> None:
+            self.order.remove(item)
+            self.order.insert(position, item)
+
+        def heading(self, column: str, *, text: str) -> None:
+            self.headings[column] = text
+
+    class FakeVariable:
+        def __init__(self, value: str) -> None:
+            self.value = value
+
+        def get(self) -> str:
+            return self.value
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = desktop.ScanResult(
+        scanner_version="0.1.0",
+        target="config.json",
+        findings=[
+            Finding(
+                rule_id="MCP-LOW-001",
+                title="Low finding",
+                description="Low risk",
+                severity=Severity.LOW,
+                confidence=0.8,
+                asset="asset-low",
+                evidence=[],
+                remediation="Review",
+            ),
+            Finding(
+                rule_id="MCP-HIGH-001",
+                title="High finding",
+                description="High risk",
+                severity=Severity.HIGH,
+                confidence=0.9,
+                asset="asset-high",
+                evidence=[],
+                remediation="Fix",
+            ),
+        ],
+        checks_run=2,
+    )
+    window.findings = FakeFindings()
+    window.details = type(
+        "FakeDetails",
+        (),
+        {
+            "configure": lambda self, **_kwargs: None,
+            "delete": lambda self, _start, _end: None,
+        },
+    )()
+    window.summary_label = type("FakeLabel", (), {"configure": lambda self, **_kwargs: None})()
+    window.severity_filter = FakeVariable("All")
+    window.search_query = FakeVariable("")
+    window._column_headings = {
+        "severity": ("Severity", 95),
+        "rule": ("Rule ID", 150),
+        "title": ("Finding", 280),
+        "asset": ("Affected asset", 360),
+    }
+    window._active_sort_column = "severity"
+    window._sort_reverse = {"severity": True}
+
+    window._populate_findings()
+
+    assert window.findings.order == ["0", "1"]
+    assert window.findings.headings["severity"] == "Severity ▼"
+
