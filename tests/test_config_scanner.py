@@ -1539,6 +1539,7 @@ def test_does_not_assume_unknown_docker_global_option_is_boolean() -> None:
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" not in {item.rule_id for item in findings}
 
+
 @pytest.mark.parametrize(
     "endpoint",
     [
