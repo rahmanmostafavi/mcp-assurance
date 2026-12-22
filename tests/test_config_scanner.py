@@ -174,6 +174,26 @@ def test_query_parameters_without_literal_secret_values_are_not_reported(query: 
     assert "MCP-CFG-008" not in {item.rule_id for item in findings}
 
 
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://user:plain-text-secret@example.test/mcp",
+        "http://api-key:another-secret@example.test:8080/mcp",
+        "https://user%40tenant:encoded-secret%2Fvalue@example.test/mcp",
+        "https://:password-only@example.test/mcp",
+    ],
+)
+def test_rejects_url_embedded_credentials_without_echoing_values(endpoint: str) -> None:
+    secret_values = ("plain-text-secret", "another-secret", "encoded-secret", "password-only")
+
+    with pytest.raises(ConfigParseError) as error:
+        parse_config_text(json.dumps({"mcpServers": {"remote": {"url": endpoint}}}))
+
+    message = str(error.value)
+    assert "url" in message
+    assert all(secret not in message for secret in secret_values)
+
+
 def test_flags_remote_http_but_not_loopback() -> None:
     payload = {
         "mcpServers": {
