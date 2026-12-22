@@ -1409,7 +1409,7 @@ def test_does_not_flag_docker_env_option_after_image_as_docker_configuration() -
 @pytest.mark.parametrize(
     "args",
     [
-        ["run", "--add-host", "host.docker.internal:host-gateway", "--privileged", "image"],
+        [\n            "run",\n            "--add-host",\n            "host.docker.internal:host-gateway",\n            "--privileged",\n            "image",\n        ],
         ["run", "--ulimit", "nofile=1024:2048", "--pid=host", "image"],
         [
             "run",
