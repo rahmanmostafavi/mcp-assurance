@@ -196,6 +196,32 @@ def _literal_secret_arguments(args: list[str]) -> list[str]:
     return sorted(set(findings))
 
 
+def _literal_docker_env_secrets(args: list[str]) -> list[str]:
+    """Return names of literal credential env vars passed through Docker options."""
+    findings: list[str] = []
+    index = 0
+    while index < len(args):
+        argument = args[index]
+        assignment = ""
+        if argument in {"-e", "--env"} and index + 1 < len(args):
+            assignment = args[index + 1]
+            index += 1
+        elif argument.startswith("--env="):
+            assignment = argument.removeprefix("--env=")
+        elif argument.startswith("-e") and len(argument) > 2 and "=" in argument[2:]:
+            assignment = argument[2:]
+        if "=" in assignment:
+            key, value = assignment.split("=", 1)
+            if (
+                _SECRET_KEY.search(key)
+                and value.strip()
+                and not _PLACEHOLDER.fullmatch(value.strip())
+            ):
+                findings.append(key)
+        index += 1
+    return sorted(set(findings), key=str.casefold)
+
+
 def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
     """Yield findings without exposing environment values or executing configured commands."""
     for name, server in sorted(document.servers.items()):
@@ -408,6 +434,33 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     (
                         "Use HTTPS with certificate validation. Do not suppress this finding "
                         "merely because the endpoint is on a trusted network."
+                    ),
+                )
+
+        if executable == "docker":
+            docker_secret_keys = _literal_docker_env_secrets(args)
+            if docker_secret_keys:
+                yield _finding(
+                    "MCP-CFG-010",
+                    "Potential hard-coded credential in Docker environment option",
+                    (
+                        "A Docker environment option supplies a non-empty literal value "
+                        "for a credential-like variable. The value is intentionally "
+                        "not included in evidence or reports."
+                    ),
+                    Severity.HIGH,
+                    0.97,
+                    asset,
+                    [
+                        (
+                            f"Docker environment variable '{key}' has a non-empty "
+                            "literal value; value redacted."
+                        )
+                        for key in docker_secret_keys
+                    ],
+                    (
+                        "Avoid embedding credentials in Docker command arguments. "
+                        "Use a secret manager or securely supplied environment reference."
                     ),
                 )
 
