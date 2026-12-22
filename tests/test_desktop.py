@@ -291,7 +291,7 @@ def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None
 
         assert marker in destination.read_text(encoding="utf-8")
 
-    assert len(window.status_label.configurations) == 3
+    assert len(window.status_label.configurations) == len(expected_markers)
 
 
 def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
