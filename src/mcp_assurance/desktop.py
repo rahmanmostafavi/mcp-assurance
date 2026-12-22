@@ -33,6 +33,22 @@ def format_finding_details(finding: Finding) -> str:
     )
 
 
+def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
+    """Register app-wide keyboard shortcuts and consume their key events."""
+    shortcuts = {
+        "<Control-o>": window.open_config,
+        "<Control-r>": window.run_scan,
+        "<Control-e>": window.export_report,
+        "<F5>": window.run_scan,
+    }
+    for sequence, action in shortcuts.items():
+        def handle_shortcut(_event: object, callback=action) -> str:
+            callback()
+            return "break"
+
+        root.bind_all(sequence, handle_shortcut)
+
+
 def _run_smoke_test() -> int:
     """Check that the packaged Python and Tcl/Tk runtimes can be initialized."""
     root: tk.Tk | None = None
@@ -63,6 +79,7 @@ class AssuranceWindow:
         self.severity_filter = tk.StringVar(value="All")
         self.search_query = tk.StringVar(value="")
         self._build_ui()
+        bind_desktop_shortcuts(self.root, self)
 
     def _build_ui(self) -> None:
         container = ttk.Frame(self.root, padding=16)
@@ -146,7 +163,7 @@ class AssuranceWindow:
 
         ttk.Label(
             container,
-            text="Assessment is evidence-based and does not certify that a deployment is secure.",
+            text="Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. Assessment does not certify security.",
             foreground="#526170",
         ).pack(anchor=tk.W, pady=(10, 0))
 
