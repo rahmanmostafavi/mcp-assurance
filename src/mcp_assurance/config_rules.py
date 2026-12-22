@@ -17,15 +17,18 @@ _SECRET_KEY = re.compile(
 )
 _QUERY_SECRET_KEY = re.compile(
     r"^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|oauth[_-]?token|"
-    r"auth[_-]?token|api[_-]?key|x[_-]api[_-]key|x[_-]auth[_-]token|"
-    r"x[_-]access[_-]token|proxy[_-]authorization|set[_-]cookie|cookie|"
-    r"client[_-]?secret|secret|password|passwd|"
+    r"auth[_-]?token|api[_-]?key|api[_-]?token|x[_-]api[_-]key|"
+    r"x[_-]api[_-]token|x[_-]api[_-]secret|x[_-]auth[_-]key|"
+    r"x[_-]auth[_-]token|x[_-]access[_-]token|proxy[_-]authorization|"
+    r"set[_-]cookie|cookie|client[_-]?secret|secret|password|passwd|"
     r"credential|credentials|authorization)$",
     re.IGNORECASE,
 )
 _HEADER_SECRET_KEY = re.compile(
-    r"^(?:authorization|proxy[_-]authorization|api[_-]key|x[_-]api[_-]key|"
-    r"x[_-]auth[_-]token|x[_-]access[_-]token|cookie|set[_-]cookie)$",
+    r"^(?:authorization|proxy[_-]authorization|api[_-]key|api[_-]token|"
+    r"x[_-]api[_-]key|x[_-]api[_-]token|x[_-]api[_-]secret|"
+    r"x[_-]auth[_-]key|x[_-]auth[_-]token|x[_-]access[_-]token|"
+    r"cookie|set[_-]cookie)$",
     re.IGNORECASE,
 )
 _PLACEHOLDER = re.compile(
