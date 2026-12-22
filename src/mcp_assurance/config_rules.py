@@ -136,8 +136,36 @@ def _is_private_ip_literal(host: str) -> bool:
 
 def _docker_run_options(args: list[str]) -> list[str]:
     """Return Docker run options before the image, preserving option values."""
-    if not args or args[0] != "run":
+    global_value_options = {
+        "--config",
+        "-c",
+        "--context",
+        "-H",
+        "--host",
+        "-l",
+        "--log-level",
+        "--tlscacert",
+        "--tlscert",
+        "--tlskey",
+    }
+    global_boolean_options = {"-D", "--debug", "--tls", "--tlsverify"}
+    index = 0
+    while index < len(args) and args[index] != "run":
+        argument = args[index]
+        if argument == "--" or not argument.startswith("-") or argument == "-":
+            return []
+        option_name = argument.partition("=")[0]
+        if option_name in global_value_options and "=" not in argument:
+            if index + 1 >= len(args):
+                return []
+            index += 1
+        elif option_name not in global_value_options | global_boolean_options:
+            return []
+        index += 1
+
+    if index >= len(args):
         return []
+    args = args[index:]
 
     value_options = {
         "--add-host",
