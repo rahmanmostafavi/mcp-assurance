@@ -1,4 +1,4 @@
-""""Tests for desktop findings filtering."""
+"""Tests for desktop findings filtering."""
 
 from mcp_assurance.desktop_filtering import matching_finding_indices
 from mcp_assurance.models import Finding, Severity
