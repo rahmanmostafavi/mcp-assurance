@@ -242,6 +242,8 @@ def test_flags_additional_literal_credential_query_parameters_without_disclosure
         "client_id=public-client",
         "api_key=",
         "access_token=%24%7Benv%3AACCESS_TOKEN%7D",
+        "access_token=%24env%3AACCESS_TOKEN",
+        "secret=Bearer%20%24env%3AAPI_SECRET",
         "secret=%24%7Bfile%3A%2Frun%2Fsecrets%2Fapi-token%7D",
     ],
 )
