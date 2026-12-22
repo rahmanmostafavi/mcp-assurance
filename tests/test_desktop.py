@@ -23,6 +23,7 @@ def test_format_finding_details_includes_evidence_and_remediation() -> None:
     assert "https://mcp.example.test/mcp" in details
     assert "Review the endpoint" in details
     assert "90%" in details
+    assert "References" not in details
 
 
 def test_smoke_test_initializes_and_destroys_tk_root(monkeypatch, capsys) -> None:
