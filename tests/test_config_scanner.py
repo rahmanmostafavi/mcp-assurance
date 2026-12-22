@@ -1545,37 +1545,18 @@ def test_does_not_assume_unknown_docker_global_option_is_boolean() -> None:
     [
         "https://service-user:url-userinfo-secret-must-not-leak@example.com/mcp",
         "https://service-user:url-userinfo-secret-must-not-leak@example.com/mcp?mode=read",
+        "https://service-user:${MCP_PASSWORD}@example.com/mcp",
+        "https://service-user:$env:MCP_PASSWORD@example.com/mcp",
     ],
 )
-def test_flags_literal_password_in_endpoint_url_userinfo_without_disclosure(
+def test_rejects_endpoint_url_userinfo_credentials_without_disclosure(
     endpoint: str,
 ) -> None:
     secret = "url-userinfo-secret-must-not-leak"
     payload = {"mcpServers": {"demo": {"url": endpoint}}}
-    result = scan_document(parse_config_text(json.dumps(payload)))
-    reports = (
-        result.model_dump_json(),
-        to_csv(result),
-        json.dumps(to_sarif(result)),
-        to_html(result),
-    )
 
-    assert "MCP-CFG-008" in result.model_dump_json()
-    assert "URL userinfo" in result.model_dump_json()
-    assert all(secret not in report for report in reports)
+    with pytest.raises(ConfigParseError) as exc_info:
+        parse_config_text(json.dumps(payload))
 
-
-@pytest.mark.parametrize(
-    "endpoint",
-    [
-        "https://service-user:${MCP_PASSWORD}@example.com/mcp",
-        "https://service-user:$env:MCP_PASSWORD@example.com/mcp",
-        "https://example.com/mcp?mode=read",
-    ],
-)
-def test_does_not_flag_endpoint_url_userinfo_password_placeholders(
-    endpoint: str,
-) -> None:
-    payload = {"mcpServers": {"demo": {"url": endpoint}}}
-    findings = scan_document(parse_config_text(json.dumps(payload))).findings
-    assert "MCP-CFG-008" not in {item.rule_id for item in findings}
+    assert "embedded credentials" in str(exc_info.value)
+    assert secret not in str(exc_info.value)
