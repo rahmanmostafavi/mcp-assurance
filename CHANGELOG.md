@@ -15,6 +15,7 @@ This project is in early development. Until the first published release, changes
 - Versioned JSON policy gates and reusable GitHub Actions integration.
 - Python SDK interoperability tests and CI fixtures for the pinned Python, TypeScript, Go, C#, and Java SDK versions.
 - Windows Tkinter desktop preview for local configuration assessment, evidence inspection, and JSON, SARIF, or HTML report export; includes severity filtering (All, Critical, High, Medium, Low, Info) and case-insensitive text search across finding metadata, evidence, and remediation.
+- Desktop assessment summary now shows total findings and the currently visible count, updating as severity and text filters change.
 
 ### Security and reliability
 - Added dependency vulnerability auditing and CodeQL analysis to CI.

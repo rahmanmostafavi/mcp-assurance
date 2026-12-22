@@ -12,6 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from mcp_assurance.config import ConfigParseError
 from mcp_assurance.desktop_filtering import matching_finding_indices
+from mcp_assurance.desktop_summary import format_findings_summary
 from mcp_assurance.models import Finding, ScanResult
 from mcp_assurance.reporting import to_html, to_sarif
 from mcp_assurance.scanner import scan_file
@@ -187,9 +188,6 @@ class AssuranceWindow:
         self.result = result
         self._populate_findings()
 
-        self.summary_label.configure(
-            text=f"{result.checks_run} checks · {result.finding_count} finding(s)"
-        )
         self.status_label.configure(text="Assessment complete")
         self.export_button.configure(state=tk.NORMAL)
 
@@ -207,7 +205,15 @@ class AssuranceWindow:
         severity = severity_variable.get() if severity_variable is not None else "All"
         query_variable = getattr(self, "search_query", None)
         query = query_variable.get() if query_variable is not None else ""
-        for index in matching_finding_indices(self.result.findings, severity, query):
+        matching_indices = matching_finding_indices(self.result.findings, severity, query)
+        self.summary_label.configure(
+            text=format_findings_summary(
+                self.result.checks_run,
+                self.result.finding_count,
+                len(matching_indices),
+            )
+        )
+        for index in matching_indices:
             finding = self.result.findings[index]
             self.findings.insert(
                 "",
