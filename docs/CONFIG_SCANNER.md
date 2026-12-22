@@ -20,7 +20,7 @@ The pinned VS Code runtime schema subset is snapshotted at `schemas/vscode-mcp-r
 - Discovery is read-only. It does not resolve variables, read referenced environment files, access the network, start processes, or invoke MCP tools.
 - Symlinked candidate files are skipped. Missing and non-file candidates are ignored.
 - Files and in-memory input larger than 1 MiB are rejected.
-- Credential-like environment values and sensitive HTTP header values are never copied into findings. Evidence contains only the variable/header name and the fact that a non-empty literal was present. Common credential header names are matched with either hyphens or underscores (for example, `X-API-Key` and `X_API_KEY`); API-token, X-API-token, X-API-secret, and X-auth-key variants are also recognized.
+- Credential-like environment values and sensitive HTTP header values are never copied into findings. Evidence contains only the variable/header name and the fact that a non-empty literal was present. Common credential header names are matched with either hyphens or underscores (for example, `X-API-Key` and `X_API_KEY`); API-token, X-API-token, X-API-secret, and X-auth-key, cloud-provider API-key, AWS session-token, and subscription-key variants are also recognized.
 - Literal Devin Local `oauthClientSecret` values are reported without copying the secret into findings; supported environment/file references are not treated as literals.
 - Literal credentials in recognized MCP endpoint query parameters are reported by parameter name only; query values are never copied into findings or reports.
 - Common placeholder forms such as `${NAME}`, `${env:NAME}`, `${input:NAME}`, `$NAME`, and `%NAME%` are not treated as literal credentials.
@@ -44,7 +44,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-002 | Shell interpreter combined with a command-string switch | Medium | Shell use is not automatically exploitable. |
 | MCP-CFG-003 | Non-loopback HTTP URL endpoint | High | IPv4/IPv6 loopback addresses and localhost names are excluded; HTTPS certificate validity is not tested. |
 | MCP-CFG-004 | Docker privileged mode, host PID namespace, root bind mounts, or Docker socket mounts | High | Ordinary named volumes and non-sensitive bind mounts are not treated as host-root access. |
-| MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization` and `X-API-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
+| MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization`, `X-API-Key`, `X-Goog-Api-Key`, and `Ocp-Apim-Subscription-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
 | MCP-CFG-006 | RFC 1918, IPv6 ULA, or link-local IP literals used as MCP endpoints | Medium | Only RFC 1918, IPv6 ULA, and link-local ranges are flagged; documentation/reserved ranges and DNS names are not resolved. Internal endpoints may be intentional and require review. |
 | MCP-CFG-007 | Non-empty literal Devin Local `oauthClientSecret` values | High | Supported `${env:VAR}` and `${file:/path}` references are excluded; the value is always redacted. |
 | MCP-CFG-008 | Non-empty literal values in recognized credential query parameters such as `api_key`, `x-api-key`/`x_api_key`, `x-auth-token`/`x_auth_token`, `cookie`, `access_token`, and `client_secret` | High | Only a conservative list of parameter names is checked; values and URL query contents are not included in evidence. |
