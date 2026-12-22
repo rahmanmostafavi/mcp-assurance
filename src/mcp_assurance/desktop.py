@@ -14,7 +14,7 @@ from mcp_assurance.config import ConfigParseError
 from mcp_assurance.desktop_filtering import matching_finding_indices
 from mcp_assurance.desktop_summary import format_findings_summary
 from mcp_assurance.models import Finding, ScanResult
-from mcp_assurance.reporting import to_html, to_sarif
+from mcp_assurance.reporting import to_csv, to_html, to_sarif
 from mcp_assurance.scanner import scan_file
 
 
@@ -270,7 +270,7 @@ class AssuranceWindow:
             filetypes=(
                 ("JSON report", "*.json"),
                 ("SARIF report", "*.sarif"),
-                ("HTML report", "*.html"),
+                ("HTML report", "*.html"),\n                ("CSV spreadsheet", "*.csv"),
             ),
         )
         if not selected:
