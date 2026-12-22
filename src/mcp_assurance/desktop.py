@@ -276,7 +276,7 @@ class AssuranceWindow:
         sort_states[column] = not sort_reverse
         self._sort_reverse = sort_states
         self._active_sort_column = column
-        self._apply_findings_sort(column, not sort_reverse)
+        self._apply_findings_sort(column, sort_reverse)
 
     def _apply_findings_sort(self, column: str, sort_reverse: bool) -> None:
         """Apply a sort direction without changing the stored toggle state."""
