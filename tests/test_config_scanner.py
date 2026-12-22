@@ -6,6 +6,7 @@ import pytest
 
 from mcp_assurance.config import ConfigParseError, load_config, parse_config_text
 from mcp_assurance.scanner import scan_document
+from mcp_assurance.reporting import to_csv, to_html, to_sarif
 
 
 def test_parses_portable_mcp_servers_format() -> None:
@@ -923,6 +924,14 @@ def test_devin_oauth_client_secret_is_reported_without_exposing_value() -> None:
     assert "oauthClientSecret" in rendered
     assert "https://docs.devin.ai/cli/extensibility/mcp/configuration" in rendered
     assert secret not in rendered
+
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+    assert all(secret not in report for report in reports)
 
 
 @pytest.mark.parametrize(
