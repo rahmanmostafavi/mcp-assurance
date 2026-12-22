@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Static configuration scanning detects literal credentials in Docker environment options inside direct `sh`, `bash`, and `zsh` `-c` wrappers when Docker is the command (optionally via `exec`); shell command strings are parsed without execution.
 - Static configuration scanning detects literal credential values passed through Docker `-e` and `--env` options without disclosing the values in reports.
 - Static configuration scanning detects literal credentials passed through recognized long command-line options, while redacting argument values from all reports.
 - Static configuration scanning recognizes additional credential-bearing endpoint query parameters, including `X-API-Key`, `X-Auth-Token`, `X-Access-Token`, `Proxy-Authorization`, `Cookie`, and `Set-Cookie`, with values redacted from findings and reports.
