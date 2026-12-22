@@ -1250,3 +1250,41 @@ def test_does_not_flag_docker_environment_placeholders_or_non_secret_values(
     payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-010" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    ("command", "args"),
+    [
+        ("sh", ["-c", "docker run -e API_KEY=shell-secret-must-not-leak image"]),
+        ("bash", ["-c", "exec docker run --env=ACCESS_TOKEN=shell-secret-must-not-leak image"]),
+        ("zsh", ["-c", "docker run --env CLIENT_SECRET='shell-secret-must-not-leak' image"]),
+    ],
+)
+def test_flags_docker_credentials_in_supported_shell_command_without_disclosure(
+    command: str, args: list[str]
+) -> None:
+    secret = "shell-secret-must-not-leak"
+    payload = {"mcpServers": {"demo": {"command": command, "args": args}}}
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-010" in result.model_dump_json()
+    assert all(secret not in report for report in reports)
+
+
+def test_does_not_parse_unrelated_shell_command_text_as_docker_invocation() -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "bash",
+                "args": ["-c", "echo 'docker run -e API_KEY=not-a-command image'"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-010" not in {item.rule_id for item in findings}
