@@ -1171,6 +1171,7 @@ def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> 
     ("args", "expected_option"),
     [
         (["--api-key", "argument-secret-must-not-leak"], "--api-key"),
+        (["--api-key", "-argument-secret-must-not-leak"], "--api-key"),
         (["--access_token=argument-secret-must-not-leak"], "--access_token"),
         (["--password", "argument-secret-must-not-leak"], "--password"),
         (["--client-secret=argument-secret-must-not-leak"], "--client-secret"),
