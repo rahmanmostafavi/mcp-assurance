@@ -142,11 +142,7 @@ def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> N
 def test_flags_literal_secret_query_parameters_without_disclosing_values() -> None:
     secret = "query-secret-must-not-leak"
     payload = {
-        "mcpServers": {
-            "remote": {
-                "url": f"https://example.test/mcp?api_key={secret}&region=west"
-            }
-        }
+        "mcpServers": {"remote": {"url": f"https://example.test/mcp?api_key={secret}&region=west"}}
     }
     result = scan_document(parse_config_text(json.dumps(payload)))
     rendered_reports = (
