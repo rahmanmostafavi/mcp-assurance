@@ -261,11 +261,10 @@ class AssuranceWindow:
 
     def sort_findings(self, column: str) -> None:
         """Sort visible findings by a table column, toggling direction per column."""
-        reverse = getattr(self, "_sort_reverse", {}).get(column, False)
-        sort_reverse = not reverse
+        sort_reverse = getattr(self, "_sort_reverse", {}).get(column, False)
         if not hasattr(self, "_sort_reverse"):
             self._sort_reverse = {}
-        self._sort_reverse[column] = sort_reverse
+        self._sort_reverse[column] = not sort_reverse
         severity_rank = {
             "CRITICAL": 0,
             "HIGH": 1,
