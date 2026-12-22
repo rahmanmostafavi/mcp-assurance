@@ -160,6 +160,14 @@ def test_flags_literal_secret_query_parameters_without_disclosing_values() -> No
 @pytest.mark.parametrize(
     "parameter",
     [
+        "api-token",
+        "api_token",
+        "x-api-token",
+        "x_api_token",
+        "x-api-secret",
+        "x_api_secret",
+        "x-auth-key",
+        "x_auth_key",
         "x-api-key",
         "x_api_key",
         "x-auth-token",
@@ -931,6 +939,14 @@ def test_http_header_secret_values_are_redacted() -> None:
 @pytest.mark.parametrize(
     "header",
     [
+        "API-Token",
+        "API_Token",
+        "X-API-Token",
+        "X_API_TOKEN",
+        "X-API-Secret",
+        "X_API_SECRET",
+        "X-Auth-Key",
+        "X_Auth_Key",
         "X-API-Key",
         "X_API_KEY",
         "X-Auth-Token",
