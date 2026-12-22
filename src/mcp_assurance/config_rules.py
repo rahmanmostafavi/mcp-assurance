@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import shlex
 from collections.abc import Iterable
 from urllib.parse import parse_qsl, urlparse
 
@@ -194,6 +195,25 @@ def _literal_secret_arguments(args: list[str]) -> list[str]:
                 findings.append("--" + option)
         index += 1
     return sorted(set(findings))
+
+
+def _docker_shell_arguments(executable: str | None, args: list[str]) -> list[str] | None:
+    """Extract a direct Docker command from a supported POSIX shell -c invocation."""
+    if executable not in {"sh", "bash", "zsh"}:
+        return None
+    for index, argument in enumerate(args[:-1]):
+        if argument != "-c":
+            continue
+        try:
+            command_args = shlex.split(args[index + 1])
+        except ValueError:
+            return None
+        if command_args and command_args[0] == "exec":
+            command_args = command_args[1:]
+        if command_args and _executable(command_args[0]) == "docker":
+            return command_args[1:]
+        return None
+    return None
 
 
 def _literal_docker_env_secrets(args: list[str]) -> list[str]:
@@ -437,8 +457,9 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                     ),
                 )
 
-        if executable == "docker":
-            docker_secret_keys = _literal_docker_env_secrets(args)
+        docker_args = args if executable == "docker" else _docker_shell_arguments(executable, args)
+        if docker_args is not None:
+            docker_secret_keys = _literal_docker_env_secrets(docker_args)
             if docker_secret_keys:
                 yield _finding(
                     "MCP-CFG-010",
