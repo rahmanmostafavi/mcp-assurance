@@ -1405,3 +1405,52 @@ def test_does_not_flag_docker_env_option_after_image_as_docker_configuration() -
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-010" not in {item.rule_id for item in findings}
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "--add-host", "host.docker.internal:host-gateway", "--privileged", "image"],
+        ["run", "--ulimit", "nofile=1024:2048", "--pid=host", "image"],
+        [
+            "run",
+            "--mac-address",
+            "02:42:ac:11:00:02",
+            "--mount",
+            "type=bind,source=/var/run/docker.sock,target=/socket",
+            "image",
+        ],
+    ],
+)
+def test_flags_risky_docker_options_after_additional_value_options(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+def test_flags_docker_env_secret_after_add_host_option_without_disclosure() -> None:
+    secret = "docker-secret-after-add-host-must-not-leak"
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": [
+                    "run",
+                    "--add-host",
+                    "host.docker.internal:host-gateway",
+                    "--env",
+                    f"API_KEY={secret}",
+                    "image",
+                ],
+            }
+        }
+    }
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+    assert "MCP-CFG-010" in result.model_dump_json()
+    assert all(secret not in report for report in reports)
+
