@@ -1460,4 +1460,3 @@ def test_flags_docker_env_secret_after_add_host_option_without_disclosure() -> N
     )
     assert "MCP-CFG-010" in result.model_dump_json()
     assert all(secret not in report for report in reports)
-
