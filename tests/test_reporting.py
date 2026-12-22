@@ -231,7 +231,6 @@ def test_protocol_text_report_summarizes_valid_transcript() -> None:
     assert to_protocol_text(result) == expected
 
 
-
 def test_csv_report_is_deterministic_and_escapes_spreadsheet_formulas() -> None:
     import csv
     from io import StringIO
