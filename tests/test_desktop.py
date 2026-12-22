@@ -14,6 +14,7 @@ def test_format_finding_details_includes_evidence_and_remediation() -> None:
         asset="server:example",
         evidence=["https://mcp.example.test/mcp"],
         remediation="Review the endpoint and require an approved secure transport.",
+        references=["https://docs.example.test/security-guidance"],
     )
 
     details = desktop.format_finding_details(finding)
@@ -23,6 +24,8 @@ def test_format_finding_details_includes_evidence_and_remediation() -> None:
     assert "https://mcp.example.test/mcp" in details
     assert "Review the endpoint" in details
     assert "90%" in details
+    assert "References" in details
+    assert "https://docs.example.test/security-guidance" in details
 
 
 def test_smoke_test_initializes_and_destroys_tk_root(monkeypatch, capsys) -> None:

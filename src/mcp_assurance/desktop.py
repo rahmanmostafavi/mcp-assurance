@@ -21,6 +21,8 @@ from mcp_assurance.scanner import scan_file
 def format_finding_details(finding: Finding) -> str:
     """Format one finding for the desktop details pane."""
     evidence = "\n".join(f"  • {item}" for item in finding.evidence) or "  None"
+    references = "\n".join(f"  • {item}" for item in finding.references)
+    reference_section = f"\n\nReferences\n{references}" if references else ""
     return (
         f"{finding.title}\n"
         f"Rule: {finding.rule_id}\n"
@@ -30,6 +32,7 @@ def format_finding_details(finding: Finding) -> str:
         f"{finding.description}\n\n"
         f"Evidence\n{evidence}\n\n"
         f"Remediation\n{finding.remediation}"
+        f"{reference_section}"
     )
 
 
