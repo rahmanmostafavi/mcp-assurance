@@ -139,6 +139,41 @@ def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> N
     assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
 
+def test_flags_literal_secret_query_parameters_without_disclosing_values() -> None:
+    secret = "query-secret-must-not-leak"
+    payload = {
+        "mcpServers": {"remote": {"url": f"https://example.test/mcp?api_key={secret}&region=west"}}
+    }
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    rendered_reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-008" in result.model_dump_json()
+    assert "api_key" in result.model_dump_json()
+    assert all(secret not in report for report in rendered_reports)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "token_type=bearer",
+        "client_id=public-client",
+        "api_key=",
+        "access_token=%24%7Benv%3AACCESS_TOKEN%7D",
+        "secret=%24%7Bfile%3A%2Frun%2Fsecrets%2Fapi-token%7D",
+    ],
+)
+def test_query_parameters_without_literal_secret_values_are_not_reported(query: str) -> None:
+    payload = {"mcpServers": {"remote": {"url": f"https://example.test/mcp?{query}"}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+
+    assert "MCP-CFG-008" not in {item.rule_id for item in findings}
+
+
 def test_flags_remote_http_but_not_loopback() -> None:
     payload = {
         "mcpServers": {

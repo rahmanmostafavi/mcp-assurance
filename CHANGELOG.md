@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Static configuration scanning detects literal credentials in recognized MCP endpoint query parameters and redacts their values from findings and reports.
 - Static MCP configuration assessment for supported portable and VS Code JSON/JSONC configuration shapes, with evidence-backed findings and credential redaction.
 - Static configuration scanning detects literal Devin Local OAuth client secrets, redacts their values, and recognizes supported environment/file references.
 - Deterministic JSON, SARIF 2.1.0, and self-contained HTML reports for configuration assessments.

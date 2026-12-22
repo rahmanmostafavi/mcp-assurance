@@ -5,7 +5,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from collections.abc import Iterable
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 from mcp_assurance.config import ConfigDocument
 from mcp_assurance.models import Finding, Severity
@@ -13,6 +13,12 @@ from mcp_assurance.models import Finding, Severity
 _SECRET_KEY = re.compile(
     r"(?:TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY|"
     r"AUTHORIZATION|CREDENTIALS?|COOKIE)",
+    re.IGNORECASE,
+)
+_QUERY_SECRET_KEY = re.compile(
+    r"^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|oauth[_-]?token|"
+    r"auth[_-]?token|api[_-]?key|client[_-]?secret|secret|password|passwd|"
+    r"credential|credentials|authorization)$",
     re.IGNORECASE,
 )
 _HEADER_SECRET_KEY = re.compile(
@@ -260,6 +266,42 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
             except ValueError:
                 parsed = None
                 host = ""
+            if parsed is not None and parsed.query:
+                secret_keys = sorted(
+                    {
+                        key
+                        for key, value in parse_qsl(parsed.query, keep_blank_values=False)
+                        if _QUERY_SECRET_KEY.fullmatch(key.strip())
+                        and value.strip()
+                        and not _PLACEHOLDER.fullmatch(value.strip())
+                    }
+                )
+                if secret_keys:
+                    yield _finding(
+                        "MCP-CFG-008",
+                        "Potential hard-coded credential in MCP endpoint URL",
+                        (
+                            "The endpoint URL contains a non-empty literal credential in a "
+                            "query parameter. Parameter values are intentionally omitted "
+                            "from evidence and reports."
+                        ),
+                        Severity.HIGH,
+                        0.98,
+                        asset,
+                        [
+                            (
+                                f"query parameter '{key}' has a non-empty literal value; "
+                                "value redacted."
+                            )
+                            for key in secret_keys
+                        ],
+                        (
+                            "Move credentials to a supported secret reference or an "
+                            "authorization header supplied securely; avoid embedding secrets "
+                            "in endpoint URLs."
+                        ),
+                    )
+
             if parsed is not None and parsed.hostname and _is_private_ip_literal(host):
                 yield _finding(
                     "MCP-CFG-006",
