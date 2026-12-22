@@ -212,7 +212,8 @@ def _docker_run_options(args: list[str]) -> list[str]:
         "--volumes-from",
         "-w",
         "--workdir",
-    }    options: list[str] = []
+    }
+    options: list[str] = []
     index = 1
     while index < len(args):
         argument = args[index]
