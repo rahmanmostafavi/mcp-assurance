@@ -139,12 +139,15 @@ class AssuranceWindow:
         table_frame = ttk.Frame(body)
         columns = ("severity", "rule", "title", "asset")
         self.findings = ttk.Treeview(table_frame, columns=columns, show="headings", height=12)
-        for column, heading, width in (
-            ("severity", "Severity", 95),
-            ("rule", "Rule ID", 150),
-            ("title", "Finding", 280),
-            ("asset", "Affected asset", 360),
-        ):
+        self._column_headings = {
+            "severity": ("Severity", 95),
+            "rule": ("Rule ID", 150),
+            "title": ("Finding", 280),
+            "asset": ("Affected asset", 360),
+        }
+        self._sort_reverse: dict[str, bool] = {}
+        self._active_sort_column: str | None = None
+        for column, (heading, width) in self._column_headings.items():
 
             def sort_column(selected_column: str = column) -> None:
                 self.sort_findings(selected_column)
