@@ -1389,3 +1389,16 @@ def test_flags_risky_docker_options_before_image_after_value_options(args: list[
     payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+def test_does_not_flag_docker_env_option_after_image_as_docker_configuration() -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": ["run", "trusted-image", "--env", "API_KEY=container-argument"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-010" not in {item.rule_id for item in findings}
