@@ -278,7 +278,9 @@ class AssuranceWindow:
             return
         destination = Path(selected)
         suffix = destination.suffix.lower()
-        if suffix == ".html":
+        if suffix == ".csv":
+            report = to_csv(self.result)
+        elif suffix == ".html":
             report = to_html(self.result)
         elif suffix == ".sarif":
             report = json.dumps(to_sarif(self.result), indent=2, ensure_ascii=False)
