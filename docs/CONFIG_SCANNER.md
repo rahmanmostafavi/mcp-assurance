@@ -23,7 +23,7 @@ The pinned VS Code runtime schema subset is snapshotted at `schemas/vscode-mcp-r
 - Credential-like environment values, including subscription-key names, and sensitive HTTP header values are never copied into findings. Evidence contains only the variable/header name and the fact that a non-empty literal was present. Common credential header names are matched with either hyphens or underscores (for example, `X-API-Key` and `X_API_KEY`); API-token, X-API-token, X-API-secret, and X-auth-key, cloud-provider API-key, AWS session-token, and subscription-key variants are also recognized.
 - Literal Devin Local `oauthClientSecret` values are reported without copying the secret into findings; supported environment/file references are not treated as literals.
 - Literal credentials in recognized MCP endpoint query parameters are reported by parameter name only; query values are never copied into findings or reports.
-- Common placeholder forms such as `${NAME}`, `${env:NAME}`, `${input:NAME}`, `$NAME`, and `%NAME%` are not treated as literal credentials.
+- Common placeholder forms such as `${NAME}`, `${env:NAME}`, `${input:NAME}`, `$NAME`, `$env:NAME`, and `%NAME%` are not treated as literal credentials.
 
 ## Supported discovery locations
 

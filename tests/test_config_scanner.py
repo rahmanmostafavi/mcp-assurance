@@ -155,7 +155,7 @@ def test_subscription_key_environment_values_are_redacted(environment_key: str) 
 
 @pytest.mark.parametrize(
     "placeholder",
-    ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"],
+    ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "$env:API_KEY", "%API_KEY%"],
 )
 def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> None:
     payload = {"mcpServers": {"demo": {"command": "python", "env": {"API_KEY": placeholder}}}}
@@ -1034,7 +1034,14 @@ def test_additional_credential_header_spellings_are_redacted(header: str) -> Non
 
 @pytest.mark.parametrize(
     "placeholder",
-    ["${TOKEN}", "${input:api-token}", "${env:API_KEY}", "Bearer ${TOKEN}", "$API_TOKEN"],
+    [
+        "${TOKEN}",
+        "${input:api-token}",
+        "${env:API_KEY}",
+        "Bearer ${TOKEN}",
+        "$API_TOKEN",
+        "$env:TOKEN",
+    ],
 )
 def test_http_header_secret_placeholders_are_not_reported(placeholder: str) -> None:
     payload = {
@@ -1135,6 +1142,7 @@ def test_devin_oauth_client_secret_is_reported_without_exposing_value() -> None:
         "${env:OAUTH_SECRET}",
         "${input:oauth-secret}",
         "$OAUTH_SECRET",
+        "$env:OAUTH_SECRET",
         "%OAUTH_SECRET%",
         "${file:/run/secrets/mcp-client-secret}",
     ],
