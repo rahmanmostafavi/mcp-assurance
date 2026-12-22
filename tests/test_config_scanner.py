@@ -158,6 +158,35 @@ def test_flags_literal_secret_query_parameters_without_disclosing_values() -> No
 
 
 @pytest.mark.parametrize(
+    "parameter",
+    [
+        "x-api-key",
+        "x-auth-token",
+        "x-access-token",
+        "proxy-authorization",
+        "cookie",
+        "set-cookie",
+    ],
+)
+def test_flags_additional_literal_credential_query_parameters_without_disclosure(
+    parameter: str,
+) -> None:
+    secret = "additional-query-secret-must-not-leak"
+    payload = {"mcpServers": {"remote": {"url": f"https://example.test/mcp?{parameter}={secret}"}}}
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    rendered_reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-008" in result.model_dump_json()
+    assert parameter in result.model_dump_json()
+    assert all(secret not in report for report in rendered_reports)
+
+
+@pytest.mark.parametrize(
     "query",
     [
         "token_type=bearer",
