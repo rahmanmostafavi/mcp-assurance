@@ -1,4 +1,4 @@
-""""Pure helpers for desktop findings filtering."""
+"""Pure helpers for desktop findings filtering."""
 
 from __future__ import annotations
 
