@@ -1204,6 +1204,7 @@ def test_flags_literal_credentials_in_command_arguments_without_disclosure(
         ["--password-file", "/run/secrets/password"],
         ["--mode", "production"],
         ["--api-key="],
+        ["--api-key", "--mode", "production"],
     ],
 )
 def test_does_not_flag_argument_placeholders_or_non_secret_options(args: list[str]) -> None:
