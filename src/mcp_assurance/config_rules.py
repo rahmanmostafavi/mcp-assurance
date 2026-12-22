@@ -260,7 +260,6 @@ def _docker_run_options(args: list[str]) -> list[str]:
         return []
     args = args[index:]
 
-
     options: list[str] = []
     index = 1
     while index < len(args):
@@ -336,7 +335,6 @@ def _has_risky_docker_access(args: list[str]) -> bool:
         else:
             index += 1
     return False
-
 
 
 def _literal_secret_arguments(args: list[str]) -> list[str]:
