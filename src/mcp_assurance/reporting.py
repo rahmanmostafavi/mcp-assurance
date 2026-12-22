@@ -39,8 +39,17 @@ def to_csv(result: ScanResult) -> str:
     output = StringIO(newline="")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(
-        ("Rule ID", "Severity", "Confidence", "Title", "Asset", "Description",
-         "Evidence", "Remediation", "References")
+        (
+            "Rule ID",
+            "Severity",
+            "Confidence",
+            "Title",
+            "Asset",
+            "Description",
+            "Evidence",
+            "Remediation",
+            "References",
+        )
     )
     for finding in findings:
         writer.writerow(
