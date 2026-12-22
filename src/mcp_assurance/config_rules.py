@@ -131,7 +131,12 @@ def _is_private_ip_literal(host: str) -> bool:
 
 def _has_risky_docker_access(args: list[str]) -> bool:
     for index, argument in enumerate(args):
-        if argument in {"--privileged", "--pid=host"}:
+        if argument == "--privileged" or (
+            argument.startswith("--privileged=")
+            and argument.partition("=")[2] in {"1", "t", "T", "TRUE", "true", "True"}
+        ):
+            return True
+        if argument == "--pid=host":
             return True
         if argument == "--pid" and index + 1 < len(args) and args[index + 1] == "host":
             return True
