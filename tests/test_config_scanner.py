@@ -1299,7 +1299,8 @@ def test_does_not_parse_unrelated_shell_command_text_as_docker_invocation() -> N
             "zsh",
             [
                 "-c",
-                "docker run --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock image",
+                "docker run --mount "
+                "type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock image",
             ],
         ),
     ],
