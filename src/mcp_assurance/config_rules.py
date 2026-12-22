@@ -511,7 +511,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
 
         docker_args = args if executable == "docker" else _docker_shell_arguments(executable, args)
         if docker_args is not None:
-            docker_secret_keys = _literal_docker_env_secrets(docker_args)
+            docker_secret_keys = _literal_docker_env_secrets(_docker_run_options(docker_args))
             if docker_secret_keys:
                 yield _finding(
                     "MCP-CFG-010",
