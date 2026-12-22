@@ -7,6 +7,7 @@ This project is in early development. Until the first published release, changes
 ## Unreleased
 
 ### Added
+- Static configuration scanning recognizes additional credential-bearing endpoint query parameters, including `X-API-Key`, `X-Auth-Token`, `X-Access-Token`, `Proxy-Authorization`, `Cookie`, and `Set-Cookie`, with values redacted from findings and reports.
 - Static configuration scanning detects literal credentials in recognized MCP endpoint query parameters and redacts their values from findings and reports.
 - Static MCP configuration assessment for supported portable and VS Code JSON/JSONC configuration shapes, with evidence-backed findings and credential redaction.
 - Static configuration scanning detects literal Devin Local OAuth client secrets, redacts their values, and recognizes supported environment/file references.
