@@ -277,6 +277,7 @@ def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None
         ".json": '"scanner_version": "0.1.0"',
         ".sarif": '"version": "2.1.0"',
         ".html": "<!doctype html>",
+        ".csv": "Rule ID,Severity",
     }
     for suffix, marker in expected_markers.items():
         destination = tmp_path / f"report{suffix}"
@@ -290,7 +291,7 @@ def test_export_report_writes_json_sarif_and_html(monkeypatch, tmp_path) -> None
 
         assert marker in destination.read_text(encoding="utf-8")
 
-    assert len(window.status_label.configurations) == 3
+    assert len(window.status_label.configurations) == len(expected_markers)
 
 
 def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:

@@ -14,7 +14,7 @@ from mcp_assurance.config import ConfigParseError
 from mcp_assurance.desktop_filtering import matching_finding_indices
 from mcp_assurance.desktop_summary import format_findings_summary
 from mcp_assurance.models import Finding, ScanResult
-from mcp_assurance.reporting import to_html, to_sarif
+from mcp_assurance.reporting import to_csv, to_html, to_sarif
 from mcp_assurance.scanner import scan_file
 
 
@@ -271,13 +271,16 @@ class AssuranceWindow:
                 ("JSON report", "*.json"),
                 ("SARIF report", "*.sarif"),
                 ("HTML report", "*.html"),
+                ("CSV spreadsheet", "*.csv"),
             ),
         )
         if not selected:
             return
         destination = Path(selected)
         suffix = destination.suffix.lower()
-        if suffix == ".html":
+        if suffix == ".csv":
+            report = to_csv(self.result)
+        elif suffix == ".html":
             report = to_html(self.result)
         elif suffix == ".sarif":
             report = json.dumps(to_sarif(self.result), indent=2, ensure_ascii=False)
