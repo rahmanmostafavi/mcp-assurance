@@ -1406,10 +1406,17 @@ def test_does_not_flag_docker_env_option_after_image_as_docker_configuration() -
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-010" not in {item.rule_id for item in findings}
 
+
 @pytest.mark.parametrize(
     "args",
     [
-        [\n            "run",\n            "--add-host",\n            "host.docker.internal:host-gateway",\n            "--privileged",\n            "image",\n        ],
+        [
+            "run",
+            "--add-host",
+            "host.docker.internal:host-gateway",
+            "--privileged",
+            "image",
+        ],
         ["run", "--ulimit", "nofile=1024:2048", "--pid=host", "image"],
         [
             "run",
