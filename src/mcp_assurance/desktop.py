@@ -189,11 +189,15 @@ class AssuranceWindow:
         self.result = None
         for item in self.findings.get_children():
             self.findings.delete(item)
+        self._clear_details()
+        self.summary_label.configure(text="Run assessment to inspect this configuration.")
+        self.export_button.configure(state=tk.DISABLED)
+
+    def _clear_details(self) -> None:
+        """Clear the details pane when its selected finding is no longer visible."""
         self.details.configure(state=tk.NORMAL)
         self.details.delete("1.0", tk.END)
         self.details.configure(state=tk.DISABLED)
-        self.summary_label.configure(text="Run assessment to inspect this configuration.")
-        self.export_button.configure(state=tk.DISABLED)
 
     def run_scan(self) -> None:
         if self.config_path is None:
