@@ -560,10 +560,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                 )
                 if secret_keys or literal_userinfo_password:
                     evidence = [
-                        (
-                            f"query parameter '{key}' has a non-empty literal value; "
-                            "value redacted."
-                        )
+                        (f"query parameter '{key}' has a non-empty literal value; value redacted.")
                         for key in secret_keys
                     ]
                     if literal_userinfo_password:
