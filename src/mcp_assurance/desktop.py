@@ -264,8 +264,10 @@ class AssuranceWindow:
 
     def sort_findings(self, column: str) -> None:
         """Sort visible findings and show the active column and direction."""
-        sort_reverse = self._sort_reverse.get(column, False)
-        self._sort_reverse[column] = not sort_reverse
+        sort_states = getattr(self, "_sort_reverse", {})
+        sort_reverse = sort_states.get(column, False)
+        sort_states[column] = not sort_reverse
+        self._sort_reverse = sort_states
         severity_rank = {
             "CRITICAL": 0,
             "HIGH": 1,
