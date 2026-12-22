@@ -139,12 +139,15 @@ class AssuranceWindow:
         table_frame = ttk.Frame(body)
         columns = ("severity", "rule", "title", "asset")
         self.findings = ttk.Treeview(table_frame, columns=columns, show="headings", height=12)
-        for column, heading, width in (
-            ("severity", "Severity", 95),
-            ("rule", "Rule ID", 150),
-            ("title", "Finding", 280),
-            ("asset", "Affected asset", 360),
-        ):
+        self._column_headings = {
+            "severity": ("Severity", 95),
+            "rule": ("Rule ID", 150),
+            "title": ("Finding", 280),
+            "asset": ("Affected asset", 360),
+        }
+        self._sort_reverse: dict[str, bool] = {}
+        self._active_sort_column: str | None = None
+        for column, (heading, width) in self._column_headings.items():
 
             def sort_column(selected_column: str = column) -> None:
                 self.sort_findings(selected_column)
@@ -260,11 +263,11 @@ class AssuranceWindow:
             )
 
     def sort_findings(self, column: str) -> None:
-        """Sort visible findings by a table column, toggling direction per column."""
-        sort_reverse = getattr(self, "_sort_reverse", {}).get(column, False)
-        if not hasattr(self, "_sort_reverse"):
-            self._sort_reverse = {}
-        self._sort_reverse[column] = not sort_reverse
+        """Sort visible findings and show the active column and direction."""
+        sort_states = getattr(self, "_sort_reverse", {})
+        sort_reverse = sort_states.get(column, False)
+        sort_states[column] = not sort_reverse
+        self._sort_reverse = sort_states
         severity_rank = {
             "CRITICAL": 0,
             "HIGH": 1,
@@ -282,6 +285,15 @@ class AssuranceWindow:
         items = sorted(self.findings.get_children(""), key=sort_key, reverse=sort_reverse)
         for position, item in enumerate(items):
             self.findings.move(item, "", position)
+
+        self._active_sort_column = column
+        heading_method = getattr(self.findings, "heading", None)
+        if callable(heading_method):
+            for selected_column, (heading, _width) in self._column_headings.items():
+                indicator = ""
+                if selected_column == column:
+                    indicator = " ▼" if sort_reverse else " ▲"
+                heading_method(selected_column, text=f"{heading}{indicator}")
 
     def show_details(self, _event: object) -> None:
         if self.result is None:
