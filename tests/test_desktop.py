@@ -318,6 +318,9 @@ def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
         def copy_finding_details(self) -> None:
             calls.append("copy")
 
+        def focus_search(self) -> None:
+            calls.append("focus_search")
+
     desktop.bind_desktop_shortcuts(FakeRoot(), FakeWindow())
 
     assert set(registered) == {
@@ -325,14 +328,16 @@ def test_desktop_shortcuts_invoke_actions_and_consume_events() -> None:
         "<Control-r>",
         "<Control-e>",
         "<Control-c>",
+        "<Control-f>",
         "<F5>",
     }
     assert registered["<Control-o>"](object()) == "break"
     assert registered["<Control-r>"](object()) == "break"
     assert registered["<Control-e>"](object()) == "break"
     assert registered["<Control-c>"](object()) == "break"
+    assert registered["<Control-f>"](object()) == "break"
     assert registered["<F5>"](object()) == "break"
-    assert calls == ["open", "scan", "export", "copy", "scan"]
+    assert calls == ["open", "scan", "export", "copy", "focus_search", "scan"]
 
 
 def test_refreshing_findings_clears_stale_details() -> None:
