@@ -18,6 +18,48 @@ _SARIF_LEVELS = {
 }
 
 
+def _csv_safe_cell(value: str) -> str:
+    """Prevent spreadsheet formula execution from untrusted report values."""
+    if value.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    if value.startswith(("\\t", "\\r")):
+        return "'" + value
+    return value
+
+
+def to_csv(result: ScanResult) -> str:
+    """Render deterministic CSV findings, neutralizing spreadsheet formulas."""
+    import csv
+    from io import StringIO
+
+    findings = sorted(
+        result.findings,
+        key=lambda item: (item.rule_id, item.asset, item.title),
+    )
+    output = StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\\n")
+    writer.writerow(
+        ("Rule ID", "Severity", "Confidence", "Title", "Asset", "Description",
+         "Evidence", "Remediation", "References")
+    )
+    for finding in findings:
+        writer.writerow(
+            _csv_safe_cell(value)
+            for value in (
+                finding.rule_id,
+                finding.severity.value.upper(),
+                f"{finding.confidence:.0%}",
+                finding.title,
+                finding.asset,
+                finding.description,
+                "\\n".join(finding.evidence),
+                finding.remediation,
+                "\\n".join(finding.references),
+            )
+        )
+    return output.getvalue()
+
+
 def _sarif_rule(finding: Finding) -> dict[str, Any]:
     """Build the SARIF rule descriptor for one finding."""
     return {
