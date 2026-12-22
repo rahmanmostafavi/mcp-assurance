@@ -129,7 +129,114 @@ def _is_private_ip_literal(host: str) -> bool:
     )
 
 
+def _docker_run_options(args: list[str]) -> list[str]:
+    """Return Docker run options before the image, preserving option values."""
+    if not args or args[0] != "run":
+        return []
+
+    value_options = {
+        "-a",
+        "--attach",
+        "--blkio-weight",
+        "--cap-add",
+        "--cap-drop",
+        "--cgroup-parent",
+        "--cgroupns",
+        "--cpu-period",
+        "--cpu-quota",
+        "--cpu-rt-period",
+        "--cpu-rt-runtime",
+        "--cpu-shares",
+        "--cpus",
+        "--cpuset-cpus",
+        "--cpuset-mems",
+        "--device",
+        "--device-cgroup-rule",
+        "--dns",
+        "--dns-option",
+        "--dns-search",
+        "--domainname",
+        "--entrypoint",
+        "-e",
+        "--env",
+        "--env-file",
+        "--expose",
+        "--gpus",
+        "--group-add",
+        "--health-cmd",
+        "--health-interval",
+        "--health-retries",
+        "--health-start-period",
+        "--health-timeout",
+        "-h",
+        "--hostname",
+        "--ip",
+        "--ip6",
+        "--ipc",
+        "-l",
+        "--label",
+        "--label-file",
+        "--link",
+        "--log-driver",
+        "--log-opt",
+        "-m",
+        "--memory",
+        "--memory-reservation",
+        "--memory-swap",
+        "--memory-swappiness",
+        "--mount",
+        "--name",
+        "--network",
+        "--network-alias",
+        "--oom-score-adj",
+        "--pid",
+        "--pids-limit",
+        "-p",
+        "--publish",
+        "--pull",
+        "--restart",
+        "--runtime",
+        "--security-opt",
+        "--shm-size",
+        "--stop-signal",
+        "--stop-timeout",
+        "--storage-opt",
+        "--sysctl",
+        "--tmpfs",
+        "-u",
+        "--user",
+        "--userns",
+        "--uts",
+        "-v",
+        "--volume",
+        "--volumes-from",
+        "-w",
+        "--workdir",
+    }
+    options: list[str] = []
+    index = 1
+    while index < len(args):
+        argument = args[index]
+        if argument == "--":
+            break
+        if not argument.startswith("-") or argument == "-":
+            break
+        options.append(argument)
+        option_name = argument.partition("=")[0]
+        if "=" not in argument and option_name in value_options:
+            if index + 1 >= len(args):
+                break
+            options.append(args[index + 1])
+            index += 1
+        index += 1
+    return options
+
+
 def _has_risky_docker_access(args: list[str]) -> bool:
+    run_options = _docker_run_options(args)
+    if not run_options:
+        return False
+    args = run_options
     for index, argument in enumerate(args):
         if argument == "--privileged" or (
             argument.startswith("--privileged=")
@@ -464,7 +571,7 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
 
         docker_args = args if executable == "docker" else _docker_shell_arguments(executable, args)
         if docker_args is not None:
-            docker_secret_keys = _literal_docker_env_secrets(docker_args)
+            docker_secret_keys = _literal_docker_env_secrets(_docker_run_options(docker_args))
             if docker_secret_keys:
                 yield _finding(
                     "MCP-CFG-010",
