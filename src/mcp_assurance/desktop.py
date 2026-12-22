@@ -281,6 +281,7 @@ class AssuranceWindow:
         items = sorted(self.findings.get_children(""), key=sort_key, reverse=sort_reverse)
         for position, item in enumerate(items):
             self.findings.move(item, "", position)
+
     def show_details(self, _event: object) -> None:
         if self.result is None:
             return
