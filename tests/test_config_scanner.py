@@ -938,9 +938,8 @@ def test_devin_oauth_client_secret_is_reported_without_exposing_value() -> None:
 )
 def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> None:
     payload = {
-        "servers": {
+        "mcpServers": {
             "demo": {
-                "type": "http",
                 "url": "https://example.test/mcp",
                 "oauthClientSecret": placeholder,
             }
