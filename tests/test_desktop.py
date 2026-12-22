@@ -377,3 +377,54 @@ def test_refreshing_findings_clears_stale_details() -> None:
         {"state": desktop.tk.NORMAL},
         {"state": desktop.tk.DISABLED},
     ]
+
+
+def test_copy_finding_details_copies_selected_finding(monkeypatch) -> None:
+    finding = Finding(
+        rule_id="MCP-TEST-004",
+        title="Sensitive configuration",
+        description="A credential value is exposed.",
+        severity=Severity.HIGH,
+        confidence=0.9,
+        asset="server:example",
+        evidence=["TOKEN is configured"],
+        remediation="Use a secure environment source.",
+    )
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = desktop.ScanResult(
+        scanner_version="0.1.0", target="config.json", findings=[finding], checks_run=1
+    )
+    window.findings = type("FakeFindings", (), {"selection": lambda self: ("0",)})()
+    clipboard: list[str] = []
+    window.root = type(
+        "FakeRoot",
+        (),
+        {
+            "clipboard_clear": lambda self: clipboard.clear(),
+            "clipboard_append": lambda self, value: clipboard.append(value),
+        },
+    )()
+    window.status_label = type(
+        "FakeStatus", (), {"configure": lambda self, **kwargs: setattr(self, "last", kwargs)}
+    )()
+
+    window.copy_finding_details()
+
+    assert clipboard == [desktop.format_finding_details(finding)]
+    assert window.status_label.last == {"text": "Finding details copied"}
+
+
+def test_copy_finding_details_without_selection_does_not_touch_clipboard() -> None:
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = desktop.ScanResult(
+        scanner_version="0.1.0", target="config.json", findings=[], checks_run=1
+    )
+    window.findings = type("FakeFindings", (), {"selection": lambda self: ()})()
+    window.root = object()
+    window.status_label = type(
+        "FakeStatus", (), {"configure": lambda self, **kwargs: setattr(self, "last", kwargs)}
+    )()
+
+    window.copy_finding_details()
+
+    assert window.status_label.last == {"text": "Select a finding to copy"}
