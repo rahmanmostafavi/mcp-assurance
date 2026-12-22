@@ -1206,3 +1206,47 @@ def test_does_not_flag_argument_placeholders_or_non_secret_options(args: list[st
     payload = {"mcpServers": {"demo": {"command": "server", "args": args}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-009" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "-e", "API_KEY=docker-secret-must-not-leak", "image"],
+        ["run", "--env", "ACCESS_TOKEN=docker-secret-must-not-leak", "image"],
+        ["run", "--env=CLIENT_SECRET=docker-secret-must-not-leak", "image"],
+        ["run", "-ePASSWORD=docker-secret-must-not-leak", "image"],
+        ["run", "-e", "OCP_APIM_SUBSCRIPTION_KEY=docker-secret-must-not-leak", "image"],
+    ],
+)
+def test_flags_literal_docker_environment_credentials_without_disclosure(
+    args: list[str],
+) -> None:
+    secret = "docker-secret-must-not-leak"
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-010" in result.model_dump_json()
+    assert all(secret not in report for report in reports)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "-e", "API_KEY=$env:API_KEY", "image"],
+        ["run", "--env=ACCESS_TOKEN=${ACCESS_TOKEN}", "image"],
+        ["run", "-e", "APP_MODE=production", "image"],
+        ["run", "-e", "API_KEY=", "image"],
+    ],
+)
+def test_does_not_flag_docker_environment_placeholders_or_non_secret_values(
+    args: list[str],
+) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-010" not in {item.rule_id for item in findings}
