@@ -17,8 +17,9 @@ _SECRET_KEY = re.compile(
 )
 _QUERY_SECRET_KEY = re.compile(
     r"^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|oauth[_-]?token|"
-    r"auth[_-]?token|api[_-]?key|x-api-key|x-auth-token|x-access-token|"
-    r"proxy-authorization|set-cookie|cookie|client[_-]?secret|secret|password|passwd|"
+    r"auth[_-]?token|api[_-]?key|x[_-]api[_-]key|x[_-]auth[_-]token|"
+    r"x[_-]access[_-]token|proxy[_-]authorization|set[_-]cookie|cookie|"
+    r"client[_-]?secret|secret|password|passwd|"
     r"credential|credentials|authorization)$",
     re.IGNORECASE,
 )

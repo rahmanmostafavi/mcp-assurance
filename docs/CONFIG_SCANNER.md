@@ -47,7 +47,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization` and `X-API-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
 | MCP-CFG-006 | RFC 1918, IPv6 ULA, or link-local IP literals used as MCP endpoints | Medium | Only RFC 1918, IPv6 ULA, and link-local ranges are flagged; documentation/reserved ranges and DNS names are not resolved. Internal endpoints may be intentional and require review. |
 | MCP-CFG-007 | Non-empty literal Devin Local `oauthClientSecret` values | High | Supported `${env:VAR}` and `${file:/path}` references are excluded; the value is always redacted. |
-| MCP-CFG-008 | Non-empty literal values in recognized credential query parameters such as `api_key`, `x-api-key`, `x-auth-token`, `cookie`, `access_token`, and `client_secret` | High | Only a conservative list of parameter names is checked; values and URL query contents are not included in evidence. |
+| MCP-CFG-008 | Non-empty literal values in recognized credential query parameters such as `api_key`, `x-api-key`/`x_api_key`, `x-auth-token`/`x_auth_token`, `cookie`, `access_token`, and `client_secret` | High | Only a conservative list of parameter names is checked; values and URL query contents are not included in evidence. |
 
 ## Usage
 

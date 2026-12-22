@@ -161,11 +161,16 @@ def test_flags_literal_secret_query_parameters_without_disclosing_values() -> No
     "parameter",
     [
         "x-api-key",
+        "x_api_key",
         "x-auth-token",
+        "x_auth_token",
         "x-access-token",
+        "x_access_token",
         "proxy-authorization",
+        "proxy_authorization",
         "cookie",
         "set-cookie",
+        "set_cookie",
     ],
 )
 def test_flags_additional_literal_credential_query_parameters_without_disclosure(
