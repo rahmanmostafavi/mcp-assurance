@@ -1034,7 +1034,14 @@ def test_additional_credential_header_spellings_are_redacted(header: str) -> Non
 
 @pytest.mark.parametrize(
     "placeholder",
-    ["${TOKEN}", "${input:api-token}", "${env:API_KEY}", "Bearer ${TOKEN}", "$API_TOKEN", "$env:TOKEN"],
+    [
+        "${TOKEN}",
+        "${input:api-token}",
+        "${env:API_KEY}",
+        "Bearer ${TOKEN}",
+        "$API_TOKEN",
+        "$env:TOKEN",
+    ],
 )
 def test_http_header_secret_placeholders_are_not_reported(placeholder: str) -> None:
     payload = {
