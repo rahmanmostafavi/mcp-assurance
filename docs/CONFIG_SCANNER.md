@@ -49,7 +49,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-007 | Non-empty literal Devin Local `oauthClientSecret` values | High | Supported `${env:VAR}` and `${file:/path}` references are excluded; the value is always redacted. |
 | MCP-CFG-008 | Non-empty literal values in recognized credential query parameters such as `api_key`, `x-api-key`/`x_api_key`, `x-auth-token`/`x_auth_token`, `cookie`, `access_token`, and `client_secret` | High | Only a conservative list of parameter names is checked; values and URL query contents are not included in evidence. |
 | MCP-CFG-009 | Non-empty literal values supplied to recognized long command-line options such as `--api-key`, `--token`, `--password`, and `--client-secret` | High | Only recognized long-option names are checked; option values are never included in evidence. |
-| MCP-CFG-010 | Non-empty literal credential-like values passed to Docker `-e`/`--env` options | High | Only Docker environment options are checked; variable values are never included in evidence. |
+| MCP-CFG-010 | Non-empty literal credential-like values passed to Docker `-e`/`--env` options, including direct Docker commands and supported POSIX shell `-c` wrappers | High | Shell parsing is limited to a direct Docker invocation at the start of the command (optionally prefixed by `exec`); shell pipelines, compound commands, and non-POSIX shells are not inspected. Variable values are never included in evidence. |
 
 ## Usage
 
