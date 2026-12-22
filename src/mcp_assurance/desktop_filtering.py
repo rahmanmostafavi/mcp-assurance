@@ -26,6 +26,7 @@ def matching_finding_indices(
                 finding.asset,
                 finding.remediation,
                 *finding.evidence,
+                *finding.references,
             )
         ).casefold()
         if normalized_query and normalized_query not in searchable_text:
