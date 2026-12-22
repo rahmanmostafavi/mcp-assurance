@@ -223,7 +223,6 @@ def _literal_docker_env_secrets(args: list[str]) -> list[str]:
     return sorted(set(findings), key=str.casefold)
 
 
-
 def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
     """Yield findings without exposing environment values or executing configured commands."""
     for name, server in sorted(document.servers.items()):
