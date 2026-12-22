@@ -39,6 +39,7 @@ def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
         "<Control-o>": window.open_config,
         "<Control-r>": window.run_scan,
         "<Control-e>": window.export_report,
+        "<Control-c>": window.copy_finding_details,
         "<F5>": window.run_scan,
     }
     for sequence, action in shortcuts.items():
@@ -166,7 +167,7 @@ class AssuranceWindow:
         ttk.Label(
             container,
             text=(
-                "Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. "
+                "Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export · Ctrl+C copy finding. "
                 "Assessment does not certify security."
             ),
             foreground="#526170",
@@ -265,6 +266,25 @@ class AssuranceWindow:
         self.details.delete("1.0", tk.END)
         self.details.insert("1.0", format_finding_details(finding))
         self.details.configure(state=tk.DISABLED)
+
+    def copy_finding_details(self) -> None:
+        """Copy the selected finding details to the system clipboard."""
+        if self.result is None:
+            return
+        selection = self.findings.selection()
+        if not selection:
+            self.status_label.configure(text="Select a finding to copy")
+            return
+        finding = self.result.findings[int(selection[0])]
+        details = format_finding_details(finding)
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(details)
+        except tk.TclError as exc:
+            messagebox.showerror("Clipboard failed", str(exc), parent=self.root)
+            self.status_label.configure(text="Copy failed")
+            return
+        self.status_label.configure(text="Finding details copied")
 
     def export_report(self) -> None:
         if self.result is None:
