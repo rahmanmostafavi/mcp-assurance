@@ -2205,6 +2205,7 @@ def test_known_mcp_request_method_requires_jsonrpc_id() -> None:
 def test_unknown_extension_notification_may_omit_jsonrpc_id() -> None:
     fixture = Path("tests/fixtures/protocol-valid.json")
     payload = load_transcript(fixture).model_dump(mode="python")
+    payload["messages"] = list(payload["messages"])
     payload["messages"].append(
         {
             "direction": "server",
