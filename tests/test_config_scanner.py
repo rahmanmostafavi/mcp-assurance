@@ -1162,3 +1162,47 @@ def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> 
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
 
     assert "MCP-CFG-007" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    ("args", "expected_option"),
+    [
+        (["--api-key", "argument-secret-must-not-leak"], "--api-key"),
+        (["--access_token=argument-secret-must-not-leak"], "--access_token"),
+        (["--password", "argument-secret-must-not-leak"], "--password"),
+        (["--client-secret=argument-secret-must-not-leak"], "--client-secret"),
+        (["--subscription-key", "argument-secret-must-not-leak"], "--subscription-key"),
+    ],
+)
+def test_flags_literal_credentials_in_command_arguments_without_disclosure(
+    args: list[str], expected_option: str
+) -> None:
+    secret = "argument-secret-must-not-leak"
+    payload = {"mcpServers": {"demo": {"command": "server", "args": args}}}
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-009" in result.model_dump_json()
+    assert expected_option in result.model_dump_json()
+    assert all(secret not in report for report in reports)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--api-key", "$env:API_KEY"],
+        ["--token=${API_TOKEN}"],
+        ["--password-file", "/run/secrets/password"],
+        ["--mode", "production"],
+        ["--api-key="],
+    ],
+)
+def test_does_not_flag_argument_placeholders_or_non_secret_options(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "server", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-009" not in {item.rule_id for item in findings}
