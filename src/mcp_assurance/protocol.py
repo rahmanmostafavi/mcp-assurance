@@ -18,6 +18,29 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 MAX_TRANSCRIPT_BYTES = 2_097_152
 MAX_TRANSCRIPT_MESSAGES = 10_000
 
+_REQUEST_METHODS = frozenset(
+    {
+        "initialize",
+        "ping",
+        "tools/list",
+        "tools/call",
+        "resources/list",
+        "resources/read",
+        "resources/templates/list",
+        "resources/subscribe",
+        "resources/unsubscribe",
+        "prompts/list",
+        "prompts/get",
+        "completion/complete",
+        "logging/setLevel",
+        "subscriptions/listen",
+        "server/discover",
+        "roots/list",
+        "sampling/createMessage",
+        "elicitation/create",
+    }
+)
+
 
 class TranscriptMessage(BaseModel):
     """One captured JSON-RPC message and the direction in which it travelled."""
@@ -478,6 +501,12 @@ def validate_transcript(transcript: ProtocolTranscript) -> ProtocolValidationRes
             method = message.get("method")
             if not isinstance(method, str) or not method:
                 add_issue(index, "JSONRPC-003", "Request method must be a non-empty string.")
+            elif method in _REQUEST_METHODS and "id" not in message:
+                add_issue(
+                    index,
+                    "MCP-REQUEST-001",
+                    f"MCP request method {method!r} must include a JSON-RPC id.",
+                )
             params = message.get("params")
             if "params" in message and not isinstance(params, (dict, list)):
                 add_issue(index, "JSONRPC-004", "Request params must be an object or array.")
