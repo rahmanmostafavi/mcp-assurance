@@ -475,6 +475,7 @@ def test_sort_findings_sorts_visible_rows_and_toggles_direction() -> None:
 
     assert window.findings.order == ["0", "2", "1"]
 
+
 def test_populating_findings_retains_active_sort_direction() -> None:
     class FakeFindings:
         def __init__(self) -> None:
@@ -497,7 +498,7 @@ def test_populating_findings_retains_active_sort_direction() -> None:
             iid: str,
             values: tuple[str, str, str, str],
         ) -> None:
-            self.rows[iid] = dict(zip(("severity", "rule", "title", "asset"), values))
+            self.rows[iid] = dict(zip(("severity", "rule", "title", "asset"), values, strict=True))
             self.order.append(iid)
 
         def set(self, item: str, column: str) -> str:
