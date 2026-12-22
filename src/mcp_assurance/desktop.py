@@ -35,6 +35,7 @@ def format_finding_details(finding: Finding) -> str:
         f"{reference_section}"
     )
 
+
 def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
     """Register app-wide keyboard shortcuts and consume their key events."""
     shortcuts = {
