@@ -43,8 +43,9 @@ def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
     }
     for sequence, action in shortcuts.items():
 
-        def handle_shortcut(_event: object, callback=action) -> str:
-            callback()
+        def handle_shortcut(_event: object, callback: object = action) -> str:
+            if callable(callback):
+                callback()
             return "break"
 
         root.bind_all(sequence, handle_shortcut)
