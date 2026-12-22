@@ -1460,3 +1460,65 @@ def test_flags_docker_env_secret_after_add_host_option_without_disclosure() -> N
     )
     assert "MCP-CFG-010" in result.model_dump_json()
     assert all(secret not in report for report in reports)
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--context", "production", "run", "--privileged", "image"],
+        ["-H", "unix:///var/run/docker.sock", "run", "--pid=host", "image"],
+        [
+            "--config=/tmp/docker",
+            "--tlsverify",
+            "run",
+            "--mount",
+            "type=bind,source=/var/run/docker.sock,target=/socket",
+            "image",
+        ],
+    ],
+)
+def test_flags_risky_docker_options_after_global_options(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
+
+
+def test_flags_docker_env_secret_after_global_context_option_without_disclosure() -> None:
+    secret = "docker-secret-after-global-context-must-not-leak"
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": [
+                    "--context",
+                    "production",
+                    "run",
+                    "--env",
+                    f"API_KEY={secret}",
+                    "image",
+                ],
+            }
+        }
+    }
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+    assert "MCP-CFG-010" in result.model_dump_json()
+    assert all(secret not in report for report in reports)
+
+
+def test_does_not_assume_unknown_docker_global_option_is_boolean() -> None:
+    payload = {
+        "mcpServers": {
+            "demo": {
+                "command": "docker",
+                "args": ["--future-option", "value", "run", "--privileged", "image"],
+            }
+        }
+    }
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
