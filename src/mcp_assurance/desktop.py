@@ -43,6 +43,7 @@ def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
         "<Control-r>": window.run_scan,
         "<Control-e>": window.export_report,
         "<Control-c>": window.copy_finding_details,
+        "<Control-f>": window.focus_search,
         "<F5>": window.run_scan,
     }
     for sequence, action in shortcuts.items():
@@ -130,9 +131,9 @@ class AssuranceWindow:
         severity_selector.pack(side=tk.RIGHT, padx=4)
         severity_selector.bind("<<ComboboxSelected>>", self.filter_findings)
         ttk.Label(summary, text="Search:").pack(side=tk.RIGHT, padx=(8, 4))
-        search_entry = ttk.Entry(summary, textvariable=self.search_query, width=24)
-        search_entry.pack(side=tk.RIGHT, padx=4)
-        search_entry.bind("<KeyRelease>", self.filter_findings)
+        self.search_entry = ttk.Entry(summary, textvariable=self.search_query, width=24)
+        self.search_entry.pack(side=tk.RIGHT, padx=4)
+        self.search_entry.bind("<KeyRelease>", self.filter_findings)
         self.status_label = ttk.Label(summary, text="Ready", foreground="#526170")
         self.status_label.pack(side=tk.RIGHT, padx=(8, 0))
 
@@ -227,6 +228,10 @@ class AssuranceWindow:
 
         self.status_label.configure(text="Assessment complete")
         self.export_button.configure(state=tk.NORMAL)
+
+    def focus_search(self) -> None:
+        """Move keyboard focus to the findings search field."""
+        self.search_entry.focus_set()
 
     def filter_findings(self, _event: object = None) -> None:
         """Refresh the findings table using severity and search filters."""
