@@ -258,8 +258,15 @@ def test_csv_report_is_deterministic_and_escapes_spreadsheet_formulas() -> None:
     rows = list(csv.reader(StringIO(report)))
 
     assert rows[0] == [
-        "Rule ID", "Severity", "Confidence", "Title", "Asset", "Description",
-        "Evidence", "Remediation", "References",
+        "Rule ID",
+        "Severity",
+        "Confidence",
+        "Title",
+        "Asset",
+        "Description",
+        "Evidence",
+        "Remediation",
+        "References",
     ]
     assert rows[1][1] == "HIGH"
     assert rows[1][2] == "90%"
