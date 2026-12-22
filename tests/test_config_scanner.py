@@ -929,6 +929,46 @@ def test_http_header_secret_values_are_redacted() -> None:
 
 
 @pytest.mark.parametrize(
+    "header",
+    [
+        "X-API-Key",
+        "X_API_KEY",
+        "X-Auth-Token",
+        "X_Auth_Token",
+        "X-Access-Token",
+        "X_Access_Token",
+        "Proxy-Authorization",
+        "Proxy_Authorization",
+        "Set-Cookie",
+        "Set_Cookie",
+        "API-Key",
+        "API_Key",
+    ],
+)
+def test_additional_credential_header_spellings_are_redacted(header: str) -> None:
+    secret = "additional-header-secret-must-not-leak"
+    payload = {
+        "mcpServers": {
+            "remote": {
+                "url": "https://example.test/mcp",
+                "headers": {header: secret},
+            }
+        }
+    }
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    rendered_reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-005" in result.model_dump_json()
+    assert header in result.model_dump_json()
+    assert all(secret not in report for report in rendered_reports)
+
+
+@pytest.mark.parametrize(
     "placeholder",
     ["${TOKEN}", "${input:api-token}", "${env:API_KEY}", "Bearer ${TOKEN}", "$API_TOKEN"],
 )
