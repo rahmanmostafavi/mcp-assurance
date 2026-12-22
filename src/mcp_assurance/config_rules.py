@@ -289,7 +289,10 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         0.98,
                         asset,
                         [
-                            f"query parameter '{key}' has a non-empty literal value; value redacted."
+                            (
+                                f"query parameter '{key}' has a non-empty literal value; "
+                                "value redacted."
+                            )
                             for key in secret_keys
                         ],
                         (
