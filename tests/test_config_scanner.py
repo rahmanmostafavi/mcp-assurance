@@ -905,13 +905,13 @@ def test_does_not_flag_public_loopback_or_unresolved_dns_names_as_private_ip(
     assert "MCP-CFG-006" not in {item.rule_id for item in findings}
 
 
-def test_oauth_client_secret_is_reported_without_exposing_value() -> None:
+def test_devin_oauth_client_secret_is_reported_without_exposing_value() -> None:
     secret = "oauth-secret-must-never-appear"
     payload = {
-        "servers": {
+        "mcpServers": {
             "demo": {
-                "type": "http",
                 "url": "https://example.test/mcp",
+                "oauthClientId": "example-client",
                 "oauthClientSecret": secret,
             }
         }
@@ -921,6 +921,7 @@ def test_oauth_client_secret_is_reported_without_exposing_value() -> None:
 
     assert "MCP-CFG-007" in rendered
     assert "oauthClientSecret" in rendered
+    assert "https://docs.devin.ai/cli/extensibility/mcp/configuration" in rendered
     assert secret not in rendered
 
 
@@ -932,6 +933,7 @@ def test_oauth_client_secret_is_reported_without_exposing_value() -> None:
         "${input:oauth-secret}",
         "$OAUTH_SECRET",
         "%OAUTH_SECRET%",
+        "${file:/run/secrets/mcp-client-secret}",
     ],
 )
 def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> None:
