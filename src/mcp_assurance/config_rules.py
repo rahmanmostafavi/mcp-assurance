@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import posixpath
 import re
 import shlex
 from collections.abc import Iterable
@@ -106,7 +107,11 @@ def _is_loopback_host(host: str) -> bool:
 
 
 def _is_sensitive_docker_mount(source: str) -> bool:
-    return source in {"/", "/var/run/docker.sock", "/run/docker.sock"}
+    """Match sensitive Unix mount sources after lexical path normalization."""
+    normalized = posixpath.normpath(source)
+    if normalized.startswith("//"):
+        normalized = "/" + normalized.lstrip("/")
+    return normalized in {"/", "/var/run/docker.sock", "/run/docker.sock"}
 
 
 _PRIVATE_IP_NETWORKS = (
