@@ -175,6 +175,29 @@ def evaluate_config(document: ConfigDocument) -> Iterable[Finding]:
                         ),
                     )
 
+        oauth_client_secret = server.get("oauthClientSecret")
+        if (
+            isinstance(oauth_client_secret, str)
+            and oauth_client_secret.strip()
+            and not _PLACEHOLDER.fullmatch(oauth_client_secret.strip())
+        ):
+            yield _finding(
+                "MCP-CFG-007",
+                "Potential hard-coded OAuth client secret",
+                (
+                    "The OAuth client secret field contains a literal value. "
+                    "The value is intentionally not included in evidence or reports."
+                ),
+                Severity.HIGH,
+                0.99,
+                asset,
+                ["oauthClientSecret has a non-empty literal value; value redacted."],
+                (
+                    "Use a supported secret reference or secure credential store instead "
+                    "of storing an OAuth client secret directly in configuration."
+                ),
+            )
+
         headers = server.get("headers")
         if isinstance(headers, dict):
             for key, value in sorted(headers.items(), key=lambda item: str(item[0])):
