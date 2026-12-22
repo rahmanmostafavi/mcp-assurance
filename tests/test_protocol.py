@@ -2190,3 +2190,30 @@ def test_stateless_subscription_rejects_resource_acknowledgement_outside_request
 
     assert not result.valid
     assert "MCP-SUBSCRIPTIONS-009" in {issue.code for issue in result.issues}
+
+
+def test_known_mcp_request_method_requires_jsonrpc_id() -> None:
+    payload = load_transcript(Path("tests/fixtures/protocol-valid.json")).model_dump(mode="python")
+    payload["messages"][3]["message"].pop("id")
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert not result.valid
+    assert "MCP-REQUEST-001" in {issue.code for issue in result.issues}
+
+
+def test_unknown_extension_notification_may_omit_jsonrpc_id() -> None:
+    payload = load_transcript(Path("tests/fixtures/protocol-valid.json")).model_dump(mode="python")
+    payload["messages"].append(
+        {
+            "direction": "server",
+            "message": {
+                "jsonrpc": "2.0",
+                "method": "vendor/extension-event",
+                "params": {"state": "ready"},
+            },
+        }
+    )
+    result = validate_transcript(ProtocolTranscript.model_validate(payload))
+
+    assert result.valid
+    assert result.issues == ()
