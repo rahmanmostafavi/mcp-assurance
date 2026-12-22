@@ -134,6 +134,99 @@ def _is_private_ip_literal(host: str) -> bool:
     )
 
 
+_DOCKER_RUN_VALUE_OPTIONS = {
+    "--add-host",
+    "--annotation",
+    "-a",
+    "--attach",
+    "--blkio-weight",
+    "--blkio-weight-device",
+    "--cap-add",
+    "--cap-drop",
+    "--cgroup-parent",
+    "--cgroupns",
+    "--cpu-count",
+    "--cpu-percent",
+    "--cpu-period",
+    "--cpu-quota",
+    "--cpu-rt-period",
+    "--cpu-rt-runtime",
+    "--cpu-shares",
+    "--cpus",
+    "--cpuset-cpus",
+    "--cpuset-mems",
+    "--device",
+    "--device-cgroup-rule",
+    "--detach-keys",
+    "--dns",
+    "--dns-option",
+    "--dns-search",
+    "--domainname",
+    "--entrypoint",
+    "-e",
+    "--env",
+    "--env-file",
+    "--expose",
+    "--gpus",
+    "--group-add",
+    "--health-cmd",
+    "--health-interval",
+    "--health-retries",
+    "--health-start-period",
+    "--health-timeout",
+    "-h",
+    "--hostname",
+    "--ip",
+    "--ip6",
+    "--isolation",
+    "--ipc",
+    "-l",
+    "--label",
+    "--label-file",
+    "--link",
+    "--link-local-ip",
+    "--log-driver",
+    "--log-opt",
+    "--mac-address",
+    "-m",
+    "--memory",
+    "--memory-reservation",
+    "--memory-swap",
+    "--memory-swappiness",
+    "--kernel-memory",
+    "--mount",
+    "--name",
+    "--network",
+    "--network-alias",
+    "--oom-score-adj",
+    "--platform",
+    "--pid",
+    "--pids-limit",
+    "-p",
+    "--publish",
+    "--pull",
+    "--restart",
+    "--runtime",
+    "--security-opt",
+    "--shm-size",
+    "--stop-signal",
+    "--stop-timeout",
+    "--storage-opt",
+    "--sysctl",
+    "--tmpfs",
+    "-u",
+    "--user",
+    "--userns",
+    "--ulimit",
+    "--uts",
+    "-v",
+    "--volume",
+    "--volumes-from",
+    "-w",
+    "--workdir",
+}
+
+
 def _docker_run_options(args: list[str]) -> list[str]:
     """Return Docker run options before the image, preserving option values."""
     global_value_options = {
@@ -167,97 +260,6 @@ def _docker_run_options(args: list[str]) -> list[str]:
         return []
     args = args[index:]
 
-    value_options = {
-        "--add-host",
-        "--annotation",
-        "-a",
-        "--attach",
-        "--blkio-weight",
-        "--blkio-weight-device",
-        "--cap-add",
-        "--cap-drop",
-        "--cgroup-parent",
-        "--cgroupns",
-        "--cpu-count",
-        "--cpu-percent",
-        "--cpu-period",
-        "--cpu-quota",
-        "--cpu-rt-period",
-        "--cpu-rt-runtime",
-        "--cpu-shares",
-        "--cpus",
-        "--cpuset-cpus",
-        "--cpuset-mems",
-        "--device",
-        "--device-cgroup-rule",
-        "--detach-keys",
-        "--dns",
-        "--dns-option",
-        "--dns-search",
-        "--domainname",
-        "--entrypoint",
-        "-e",
-        "--env",
-        "--env-file",
-        "--expose",
-        "--gpus",
-        "--group-add",
-        "--health-cmd",
-        "--health-interval",
-        "--health-retries",
-        "--health-start-period",
-        "--health-timeout",
-        "-h",
-        "--hostname",
-        "--ip",
-        "--ip6",
-        "--isolation",
-        "--ipc",
-        "-l",
-        "--label",
-        "--label-file",
-        "--link",
-        "--link-local-ip",
-        "--log-driver",
-        "--log-opt",
-        "--mac-address",
-        "-m",
-        "--memory",
-        "--memory-reservation",
-        "--memory-swap",
-        "--memory-swappiness",
-        "--kernel-memory",
-        "--mount",
-        "--name",
-        "--network",
-        "--network-alias",
-        "--oom-score-adj",
-        "--platform",
-        "--pid",
-        "--pids-limit",
-        "-p",
-        "--publish",
-        "--pull",
-        "--restart",
-        "--runtime",
-        "--security-opt",
-        "--shm-size",
-        "--stop-signal",
-        "--stop-timeout",
-        "--storage-opt",
-        "--sysctl",
-        "--tmpfs",
-        "-u",
-        "--user",
-        "--userns",
-        "--ulimit",
-        "--uts",
-        "-v",
-        "--volume",
-        "--volumes-from",
-        "-w",
-        "--workdir",
-    }
     options: list[str] = []
     index = 1
     while index < len(args):
@@ -268,7 +270,7 @@ def _docker_run_options(args: list[str]) -> list[str]:
             break
         options.append(argument)
         option_name = argument.partition("=")[0]
-        if "=" not in argument and option_name in value_options:
+        if "=" not in argument and option_name in _DOCKER_RUN_VALUE_OPTIONS:
             if index + 1 >= len(args):
                 break
             options.append(args[index + 1])
@@ -282,7 +284,9 @@ def _has_risky_docker_access(args: list[str]) -> bool:
     if not run_options:
         return False
     args = run_options
-    for index, argument in enumerate(args):
+    index = 0
+    while index < len(args):
+        argument = args[index]
         if argument == "--privileged" or (
             argument.startswith("--privileged=")
             and argument.partition("=")[2] in {"1", "t", "T", "TRUE", "true", "True"}
@@ -326,6 +330,10 @@ def _has_risky_docker_access(args: list[str]) -> bool:
             source = options.get("source", options.get("src", ""))
             if options.get("type", "").lower() == "bind" and _is_sensitive_docker_mount(source):
                 return True
+        if "=" not in argument and argument in _DOCKER_RUN_VALUE_OPTIONS:
+            index += 2
+        else:
+            index += 1
     return False
 
 

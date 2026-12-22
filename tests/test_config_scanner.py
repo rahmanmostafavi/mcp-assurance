@@ -1412,6 +1412,20 @@ def test_does_not_flag_docker_env_option_after_image_as_docker_configuration() -
 @pytest.mark.parametrize(
     "args",
     [
+        ["run", "--label", "--privileged", "image"],
+        ["run", "--label", "--pid=host", "image"],
+        ["run", "--label", "--mount", "image"],
+    ],
+)
+def test_does_not_treat_docker_option_values_as_security_flags(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
         [
             "run",
             "--add-host",
