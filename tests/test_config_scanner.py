@@ -138,6 +138,7 @@ def test_secret_placeholders_are_not_reported_as_literals(placeholder: str) -> N
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-001" not in {item.rule_id for item in findings}
 
+
 def test_flags_literal_secret_query_parameters_without_disclosing_values() -> None:
     secret = "query-secret-must-not-leak"
     payload = {
@@ -315,7 +316,8 @@ def test_docker_case_distinct_paths_are_not_reported_as_sensitive(
     args: list[str],
 ) -> None:
     payload = {"mcpServers": {"docker": {"command": "docker", "args": args}}}
-    findings = scan_document(parse_config_text(json.dumps(payload))).findings    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
 
 
 def test_rejects_non_finite_overflowing_json_float() -> None:
@@ -453,6 +455,7 @@ def test_rejects_transport_inconsistent_or_unsafe_endpoint_shapes(
 def test_accepts_stdio_command_without_explicit_transport_type() -> None:
     document = parse_config_text(json.dumps({"mcpServers": {"demo": {"command": "python"}}}))
     assert document.servers["demo"]["command"] == "python"
+
 
 def test_accepts_remote_http_url_without_explicit_transport_type() -> None:
     document = parse_config_text(
@@ -593,7 +596,8 @@ def test_parses_vscode_root_inputs_and_sandbox_rules() -> None:
             "allowWrite",
         ),
         (
-            {"servers": {}, "sandbox": {"network": {"allowedDomains": ["example.org"]}}},            "allowedDomains",
+            {"servers": {}, "sandbox": {"network": {"allowedDomains": ["example.org"]}}},
+            "allowedDomains",
         ),
     ],
 )
@@ -732,7 +736,8 @@ def test_vscode_stdio_sandbox_accepts_omitted_transport_type() -> None:
 
 def test_vscode_dev_watch_accepts_empty_schema_valid_values() -> None:
     payload = {
-        "servers": {            "empty_string": {"command": "python", "dev": {"watch": ""}},
+        "servers": {
+            "empty_string": {"command": "python", "dev": {"watch": ""}},
             "empty_array": {"command": "python", "dev": {"watch": []}},
         }
     }
@@ -871,6 +876,7 @@ def test_http_header_secret_values_are_redacted() -> None:
     assert "X-API-Key" in rendered
     assert secret not in rendered
     assert "private-api-key" not in rendered
+
 
 @pytest.mark.parametrize(
     "placeholder",
