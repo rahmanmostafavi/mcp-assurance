@@ -42,6 +42,7 @@ def bind_desktop_shortcuts(root: tk.Tk, window: AssuranceWindow) -> None:
         "<F5>": window.run_scan,
     }
     for sequence, action in shortcuts.items():
+
         def handle_shortcut(_event: object, callback=action) -> str:
             callback()
             return "break"
@@ -163,8 +164,10 @@ class AssuranceWindow:
 
         ttk.Label(
             container,
-            text=("Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. "
-                 "Assessment does not certify security."),
+            text=(
+                "Shortcuts: Ctrl+O open · Ctrl+R/F5 assess · Ctrl+E export. "
+                "Assessment does not certify security."
+            ),
             foreground="#526170",
         ).pack(anchor=tk.W, pady=(10, 0))
 
