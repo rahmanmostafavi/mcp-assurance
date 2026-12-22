@@ -9,7 +9,7 @@ This project is in early development. Until the first published release, changes
 ### Added
 - Static configuration scanning recognizes additional credential-bearing endpoint query parameters, including `X-API-Key`, `X-Auth-Token`, `X-Access-Token`, `Proxy-Authorization`, `Cookie`, and `Set-Cookie`, with values redacted from findings and reports.
 - Credential query parameter matching accepts both hyphenated and underscored spellings for common `X-*` and proxy/cookie header names.
-- Credential-bearing HTTP header matching accepts both hyphenated and underscored spellings for common API-key, token, proxy-authorization, and cookie names. The scanner also recognizes API-token, X-API-token, X-API-secret, and X-auth-key variants in headers and endpoint query parameters.
+- Credential-bearing HTTP header matching accepts both hyphenated and underscored spellings for common API-key, token, proxy-authorization, and cookie names. The scanner also recognizes API-token, X-API-token, X-API-secret, and X-auth-key, cloud-provider API-key, AWS session-token, and subscription-key variants in headers and endpoint query parameters.
 - Static configuration scanning detects literal credentials in recognized MCP endpoint query parameters and redacts their values from findings and reports.
 - Static MCP configuration assessment for supported portable and VS Code JSON/JSONC configuration shapes, with evidence-backed findings and credential redaction.
 - Static configuration scanning detects literal Devin Local OAuth client secrets, redacts their values, and recognizes supported environment/file references.

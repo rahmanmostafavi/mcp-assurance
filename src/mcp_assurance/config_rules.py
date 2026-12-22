@@ -19,7 +19,10 @@ _QUERY_SECRET_KEY = re.compile(
     r"^(?:access[_-]?token|refresh[_-]?token|id[_-]?token|oauth[_-]?token|"
     r"auth[_-]?token|api[_-]?key|api[_-]?token|x[_-]api[_-]key|"
     r"x[_-]api[_-]token|x[_-]api[_-]secret|x[_-]auth[_-]key|"
-    r"x[_-]auth[_-]token|x[_-]access[_-]token|proxy[_-]authorization|"
+    r"x[_-]auth[_-]token|x[_-]access[_-]token|x[_-]amz[_-]security[_-]token|"
+    r"ocp[_-]apim[_-]subscription[_-]key|x[_-]subscription[_-]key|"
+    r"subscription[_-]key|x[_-]goog[_-]api[_-]key|x[_-]rapidapi[_-]key|"
+    r"proxy[_-]authorization|"
     r"set[_-]cookie|cookie|client[_-]?secret|secret|password|passwd|"
     r"credential|credentials|authorization)$",
     re.IGNORECASE,
@@ -28,6 +31,9 @@ _HEADER_SECRET_KEY = re.compile(
     r"^(?:authorization|proxy[_-]authorization|api[_-]key|api[_-]token|"
     r"x[_-]api[_-]key|x[_-]api[_-]token|x[_-]api[_-]secret|"
     r"x[_-]auth[_-]key|x[_-]auth[_-]token|x[_-]access[_-]token|"
+    r"x[_-]amz[_-]security[_-]token|ocp[_-]apim[_-]subscription[_-]key|"
+    r"x[_-]subscription[_-]key|subscription[_-]key|"
+    r"x[_-]goog[_-]api[_-]key|x[_-]rapidapi[_-]key|"
     r"cookie|set[_-]cookie)$",
     re.IGNORECASE,
 )
