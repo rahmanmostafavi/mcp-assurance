@@ -1355,3 +1355,37 @@ def test_does_not_flag_shell_text_with_unexecuted_risky_docker_options() -> None
     }
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "trusted-image", "--privileged"],
+        ["run", "trusted-image", "--pid=host"],
+        ["run", "trusted-image", "--volume=/var/run/docker.sock:/socket"],
+        ["build", "--privileged", "."],
+    ],
+)
+def test_does_not_flag_docker_options_after_image_or_outside_run(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" not in {item.rule_id for item in findings}
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["run", "--name", "demo", "--privileged", "trusted-image"],
+        ["run", "--env", "APP_MODE=production", "--pid=host", "trusted-image"],
+        [
+            "run",
+            "--mount",
+            "type=bind,source=/var/run/docker.sock,target=/socket",
+            "trusted-image",
+        ],
+    ],
+)
+def test_flags_risky_docker_options_before_image_after_value_options(args: list[str]) -> None:
+    payload = {"mcpServers": {"demo": {"command": "docker", "args": args}}}
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+    assert "MCP-CFG-004" in {item.rule_id for item in findings}
