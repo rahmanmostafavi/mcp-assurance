@@ -21,6 +21,7 @@ The pinned VS Code runtime schema subset is snapshotted at `schemas/vscode-mcp-r
 - Symlinked candidate files are skipped. Missing and non-file candidates are ignored.
 - Files and in-memory input larger than 1 MiB are rejected.
 - Credential-like environment values and sensitive HTTP header values are never copied into findings. Evidence contains only the variable/header name and the fact that a non-empty literal was present.
+- Literal `oauthClientSecret` values are reported without copying the secret into findings; common environment/input placeholder forms are not treated as literals.
 - Common placeholder forms such as `${NAME}`, `${env:NAME}`, `${input:NAME}`, `$NAME`, and `%NAME%` are not treated as literal credentials.
 
 ## Supported discovery locations
@@ -44,6 +45,7 @@ VS Code's native Copilot harness uses the portable `mcpServers` format in worksp
 | MCP-CFG-004 | Docker privileged mode, host PID namespace, root bind mounts, or Docker socket mounts | High | Ordinary named volumes and non-sensitive bind mounts are not treated as host-root access. |
 | MCP-CFG-005 | Literal values in credential-bearing HTTP headers such as `Authorization` and `X-API-Key` | High | Only known credential-bearing header names are checked; values are always redacted. |
 | MCP-CFG-006 | RFC 1918, IPv6 ULA, or link-local IP literals used as MCP endpoints | Medium | Only RFC 1918, IPv6 ULA, and link-local ranges are flagged; documentation/reserved ranges and DNS names are not resolved. Internal endpoints may be intentional and require review. |
+| MCP-CFG-007 | Non-empty literal `oauthClientSecret` values | High | Common environment/input placeholder forms are excluded; the value is always redacted. |
 
 ## Usage
 

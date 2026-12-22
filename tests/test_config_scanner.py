@@ -903,3 +903,48 @@ def test_does_not_flag_public_loopback_or_unresolved_dns_names_as_private_ip(
     payload = {"mcpServers": {"remote": {"url": endpoint}}}
     findings = scan_document(parse_config_text(json.dumps(payload))).findings
     assert "MCP-CFG-006" not in {item.rule_id for item in findings}
+
+
+def test_oauth_client_secret_is_reported_without_exposing_value() -> None:
+    secret = "oauth-secret-must-never-appear"
+    payload = {
+        "servers": {
+            "demo": {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "oauthClientSecret": secret,
+            }
+        }
+    }
+
+    rendered = scan_document(parse_config_text(json.dumps(payload))).model_dump_json()
+
+    assert "MCP-CFG-007" in rendered
+    assert "oauthClientSecret" in rendered
+    assert secret not in rendered
+
+
+@pytest.mark.parametrize(
+    "placeholder",
+    [
+        "${OAUTH_SECRET}",
+        "${env:OAUTH_SECRET}",
+        "${input:oauth-secret}",
+        "$OAUTH_SECRET",
+        "%OAUTH_SECRET%",
+    ],
+)
+def test_oauth_client_secret_placeholders_are_not_reported(placeholder: str) -> None:
+    payload = {
+        "servers": {
+            "demo": {
+                "type": "http",
+                "url": "https://example.test/mcp",
+                "oauthClientSecret": placeholder,
+            }
+        }
+    }
+
+    findings = scan_document(parse_config_text(json.dumps(payload))).findings
+
+    assert "MCP-CFG-007" not in {item.rule_id for item in findings}
