@@ -130,6 +130,30 @@ def test_secret_value_is_never_in_finding() -> None:
 
 
 @pytest.mark.parametrize(
+    "environment_key",
+    ["SUBSCRIPTION_KEY", "OCP_APIM_SUBSCRIPTION_KEY", "subscription-key"],
+)
+def test_subscription_key_environment_values_are_redacted(environment_key: str) -> None:
+    secret = "subscription-environment-secret-must-not-leak"
+    payload = {
+        "mcpServers": {
+            "demo": {"command": "python", "env": {environment_key: secret}},
+        }
+    }
+    result = scan_document(parse_config_text(json.dumps(payload)))
+    rendered_reports = (
+        result.model_dump_json(),
+        to_csv(result),
+        json.dumps(to_sarif(result)),
+        to_html(result),
+    )
+
+    assert "MCP-CFG-001" in result.model_dump_json()
+    assert environment_key in result.model_dump_json()
+    assert all(secret not in report for report in rendered_reports)
+
+
+@pytest.mark.parametrize(
     "placeholder",
     ["${API_KEY}", "${input:api-key}", "${env:API_KEY}", "$API_KEY", "%API_KEY%"],
 )
