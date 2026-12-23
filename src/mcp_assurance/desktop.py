@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 import tempfile
@@ -395,10 +396,8 @@ class AssuranceWindow:
             temporary_path.replace(destination)
         except OSError as exc:
             if temporary_path is not None:
-                try:
+                with contextlib.suppress(OSError):
                     temporary_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
             messagebox.showerror("Export failed", str(exc), parent=self.root)
             self.status_label.configure(text="Export failed")
             return
