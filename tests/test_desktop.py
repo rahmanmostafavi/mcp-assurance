@@ -619,3 +619,41 @@ def test_format_finding_details_omits_empty_references_section() -> None:
     assert "127.0.0.1" in details
     assert "No action required." in details
     assert "References" not in details
+
+
+def test_export_report_handles_atomic_write_failure(monkeypatch, tmp_path) -> None:
+    class FakeStatus:
+        def __init__(self) -> None:
+            self.configurations: list[dict[str, object]] = []
+
+        def configure(self, **kwargs: object) -> None:
+            self.configurations.append(kwargs)
+
+    window = desktop.AssuranceWindow.__new__(desktop.AssuranceWindow)
+    window.result = desktop.ScanResult(
+        scanner_version="0.1.0", target="config.json", findings=[], checks_run=1
+    )
+    window.status_label = FakeStatus()
+    destination = tmp_path / "report.json"
+    errors: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        desktop.filedialog,
+        "asksaveasfilename",
+        lambda **_kwargs: str(destination),
+    )
+
+    def fail_temporary_file(**_kwargs: object) -> None:
+        raise OSError("disk is full")
+
+    monkeypatch.setattr(desktop.tempfile, "NamedTemporaryFile", fail_temporary_file)
+    monkeypatch.setattr(
+        desktop.messagebox,
+        "showerror",
+        lambda title, message, **_kwargs: errors.append((title, message)),
+    )
+
+    window.export_report()
+
+    assert not destination.exists()
+    assert errors == [("Export failed", "disk is full")]
+    assert window.status_label.configurations == [{"text": "Export failed"}]
