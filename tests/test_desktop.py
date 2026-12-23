@@ -633,6 +633,7 @@ def test_export_report_handles_atomic_write_failure(monkeypatch, tmp_path) -> No
     window.result = desktop.ScanResult(
         scanner_version="0.1.0", target="config.json", findings=[], checks_run=1
     )
+    window.root = object()
     window.status_label = FakeStatus()
     destination = tmp_path / "report.json"
     errors: list[tuple[str, str]] = []
