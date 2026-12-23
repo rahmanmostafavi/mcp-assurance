@@ -71,7 +71,11 @@ This roadmap describes intended work, not completed capabilities. Items move to 
 - [x] GitHub Actions example and reusable workflow
 
 ## 0.6 — Desktop and release
-- [ ] Windows desktop application (initial one-file executable build and runtime smoke test are in CI; clean-machine validation, UX hardening, and installer remain pending)
+- [ ] Windows desktop application
+  - [x] Build one-file executable and smoke-test bundled Python/Tcl runtime in CI
+  - [x] Write exported reports atomically and show explicit failure feedback
+  - [ ] Manual launch/close validation on a clean Windows machine (no config, MCP server, network, or secrets required)
+  - [ ] Broader UX hardening and installer
 - [x] Validate wheel and source distribution builds in CI and smoke-test wheel installation
 - [x] Add automated dependency vulnerability auditing and CodeQL analysis
 - [x] Configure Dependabot for Python dependencies and GitHub Actions
