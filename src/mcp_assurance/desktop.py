@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import tkinter as tk
 from collections.abc import Sequence
 from pathlib import Path
@@ -378,10 +379,28 @@ class AssuranceWindow:
             report = json.dumps(to_sarif(self.result), indent=2, ensure_ascii=False)
         else:
             report = self.result.model_dump_json(indent=2)
+        temporary_path: Path | None = None
         try:
-            destination.write_text(report + "\n", encoding="utf-8")
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                newline="",
+                dir=destination.parent,
+                prefix=f".{destination.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+                temporary_file.write(report + "\n")
+            temporary_path.replace(destination)
         except OSError as exc:
+            if temporary_path is not None:
+                try:
+                    temporary_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
             messagebox.showerror("Export failed", str(exc), parent=self.root)
+            self.status_label.configure(text="Export failed")
             return
         self.status_label.configure(text=f"Report saved: {destination.name}")
 
