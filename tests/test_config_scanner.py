@@ -264,7 +264,8 @@ def test_query_parameters_without_literal_secret_values_are_not_reported(query: 
     ],
 )
 def test_flags_url_embedded_credentials_without_echoing_values(endpoint: str, secret: str) -> None:
-    result = scan_document(parse_config_text(json.dumps({"mcpServers": {"remote": {"url": endpoint}}})))
+    payload = {"mcpServers": {"remote": {"url": endpoint}}}
+    result = scan_document(parse_config_text(json.dumps(payload)))
     reports = (
         result.model_dump_json(),
         to_csv(result),
