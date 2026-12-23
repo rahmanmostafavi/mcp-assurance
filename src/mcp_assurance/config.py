@@ -207,8 +207,6 @@ def _validate_server_shape(name: str, server: dict[str, Any], config_format: str
         try:
             parsed_url = urlparse(server["url"])
             hostname = parsed_url.hostname
-            username = parsed_url.username
-            password = parsed_url.password
         except ValueError:
             invalid("url", "a syntactically valid absolute HTTP(S) URL")
         if parsed_url.scheme not in {"http", "https"} or not hostname:
