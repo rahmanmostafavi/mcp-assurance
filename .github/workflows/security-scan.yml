@@ -85,7 +85,7 @@ jobs:
 
       - name: Upload SARIF to GitHub code scanning
         if: always() && inputs.upload-sarif && hashFiles('mcp-assurance.sarif') != ''
-        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: mcp-assurance.sarif
           category: mcp-assurance
